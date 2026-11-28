@@ -865,6 +865,159 @@ void main() {
     });
   });
 
+  group('Gym mode forward progression', () {
+    void seedRoutine({
+      bool timers = true,
+      bool overviews = true,
+      int slotCount = 3,
+      bool superset = false,
+    }) {
+      final exercises = getTestExercises();
+      final routine = getTestRoutine();
+      SetConfigData config(int index) => SetConfigData(
+        exerciseId: exercises[index].id,
+        exercise: exercises[index],
+        slotEntryId: exercises[index].id,
+        repetitions: 8,
+        weight: 40,
+        restTime: 60,
+        textRepr: '8x40kg',
+      );
+      routine.dayDataGym = [
+        DayData(
+          iteration: 1,
+          date: DateTime(2026, 11, 27),
+          day: routine.days.first,
+          slots: [
+            for (var index = 0; index < slotCount; index++)
+              SlotData(
+                isSuperset: superset && index == 1,
+                exerciseIds: superset && index == 1
+                    ? [exercises[1].id, exercises[2].id]
+                    : [exercises[index].id],
+                setConfigs: superset && index == 1
+                    ? [config(1), config(2), config(1), config(2)]
+                    : [config(index)],
+              ),
+          ],
+        ),
+      ];
+      notifier.state = notifier.state.copyWith(
+        routine: routine,
+        showTimerPages: timers,
+        showExercisePages: overviews,
+      );
+      notifier.calculatePages();
+    }
+
+    List<PageEntry> slots() => notifier.state.pages.where((p) => p.type == PageType.set).toList();
+    List<SlotPageEntry> logs(PageEntry slot) =>
+        slot.slotPages.where((p) => p.type == SlotPageType.log).toList();
+
+    Future<void> complete(PageEntry slot) async {
+      for (final log in logs(slot)) {
+        notifier.setCurrentPage(log.pageIndex);
+        await notifier.logCurrentSet();
+      }
+    }
+
+    for (final timers in [false, true]) {
+      for (final overviews in [false, true]) {
+        test('skips B completed before A (timers=$timers, overviews=$overviews)', () async {
+          seedRoutine(timers: timers, overviews: overviews);
+          final [a, b, c] = slots();
+          await complete(b);
+          expect(notifier.state.allLogsDone(b), isTrue);
+
+          await complete(a);
+
+          if (timers) {
+            final rest = a.slotPages.last;
+            expect(notifier.state.currentPage, rest.pageIndex);
+            expect(rest.type, SlotPageType.timer);
+            expect(notifier.state.restStartedAt, isNotNull);
+            expect(notifier.state.getNextLogPage(rest.pageIndex)!.key, logs(c).first.key);
+            notifier.skipRest();
+          }
+          expect(notifier.state.currentPage, c.pageIndex);
+
+          // Skipping a slot must not remove it or prevent deliberate revisits.
+          notifier.setCurrentPage(logs(b).first.pageIndex);
+          expect(notifier.state.currentPage, logs(b).first.pageIndex);
+          expect(notifier.state.getSlotEntryPageByIndex()!.key, logs(b).first.key);
+          expect(notifier.state.allLogsDone(b), isTrue);
+        });
+      }
+
+      test('skips consecutive completed slots (timers=$timers)', () async {
+        seedRoutine(timers: timers, slotCount: 4);
+        final [a, b, c, d] = slots();
+        await complete(b);
+        await complete(c);
+
+        await complete(a);
+        if (timers) {
+          notifier.skipRest();
+        }
+
+        expect(notifier.state.currentPage, d.pageIndex);
+      });
+
+      test('continues to the session when no slot ahead is unfinished (timers=$timers)', () async {
+        seedRoutine(timers: timers);
+        final [a, b, c] = slots();
+        await complete(c);
+        await complete(b);
+        if (timers) {
+          expect(notifier.state.getNextLogPage(notifier.state.currentPage), isNull);
+          notifier.skipRest();
+        }
+
+        final session = notifier.state.pages.firstWhere((p) => p.type == PageType.session);
+        expect(notifier.state.currentPage, session.pageIndex);
+        expect(notifier.state.allLogsDone(a), isFalse, reason: 'Do not wrap to earlier slots');
+      });
+    }
+
+    test('keeps the normal entry and order of a partially completed superset', () async {
+      seedRoutine(superset: true);
+      final [a, b, _] = slots();
+      final supersetLogs = logs(b);
+      notifier.markSlotPageAsDone(supersetLogs.first.key, isDone: true);
+      expect(notifier.state.allLogsDone(b), isFalse);
+
+      await complete(a);
+      final rest = notifier.state.currentPage;
+      expect(notifier.state.getNextLogPage(rest)!.key, supersetLogs.first.key);
+      notifier.skipRest();
+      expect(notifier.state.currentPage, b.pageIndex, reason: 'Keep the overview pages');
+
+      notifier.setCurrentPage(supersetLogs.first.pageIndex);
+      await notifier.logCurrentSet();
+      notifier.skipRest();
+      expect(notifier.state.currentPage, supersetLogs[1].pageIndex);
+      expect(notifier.state.getNextLogPage(supersetLogs[1].pageIndex)!.key, supersetLogs[2].key);
+    });
+
+    for (final overviews in [false, true]) {
+      test('notification logging respects the next destination (overviews=$overviews)', () async {
+        seedRoutine(overviews: overviews);
+        final [a, b, c] = slots();
+        await complete(b);
+        await complete(a);
+        final rest = notifier.state.currentPage;
+
+        expect(await notifier.logPlannedSet(logs(b).first.key), isFalse);
+        expect(await notifier.logPlannedSet(logs(c).first.key), !overviews);
+        expect(
+          notifier.state.currentPage,
+          overviews ? rest : c.slotPages.last.pageIndex,
+          reason: 'An overview must not be bypassed by a notification action',
+        );
+      });
+    }
+  });
+
   group('GymStateNotifier logging and skipping', () {
     final start = DateTime.utc(2024, 5, 1, 17, 30);
 

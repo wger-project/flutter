@@ -532,7 +532,7 @@ class GymStateNotifier extends _$GymStateNotifier {
     if (state.getSlotEntryPageByIndex()?.type != SlotPageType.timer) {
       return;
     }
-    setCurrentPage(state.currentPage + 1);
+    setCurrentPage(state.getNextPageIndex(state.currentPage));
   }
 
   /// Adds [extra] to the running countdown, counted from now if the rest is
@@ -579,12 +579,12 @@ class GymStateNotifier extends _$GymStateNotifier {
 
     // The user may have moved on or left gym mode during the write
     if (state.currentPage == slotPage.pageIndex) {
-      setCurrentPage(slotPage.pageIndex + 1);
+      setCurrentPage(state.getNextPageIndex(slotPage.pageIndex));
     }
   }
 
   /// Logs the set of the log page [slotPageKey] without the UI, e.g. from a
-  /// notification. From the rest right before it the planned values are logged,
+  /// notification. From a rest whose next page is the target, planned values are logged,
   /// on the page itself the current draft, in both cases the values of
   /// [valuesFrom] if given. False if stale, done or incomplete.
   Future<bool> logPlannedSet(String slotPageKey, {Log? valuesFrom}) async {
@@ -595,8 +595,8 @@ class GymStateNotifier extends _$GymStateNotifier {
 
     final onTarget = state.currentPage == target.pageIndex;
     final onRestBefore =
-        state.currentPage == target.pageIndex - 1 &&
-        state.getSlotEntryPageByIndex()?.type == SlotPageType.timer;
+        state.getSlotEntryPageByIndex()?.type == SlotPageType.timer &&
+        state.getNextPageIndex(state.currentPage) == target.pageIndex;
     if (!onTarget && !onRestBefore) {
       return false;
     }

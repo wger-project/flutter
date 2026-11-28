@@ -109,6 +109,31 @@ void main() {
       expect(find.text('Up next'), findsNothing);
     });
 
+    for (final countsUp in [false, true]) {
+      testWidgets('up next skips a completed slot (countsUp=$countsUp)', (tester) async {
+        final routine = testdata.getTestRoutine();
+        // Repeat the first exercise as a third, distinct slot without changing shared fixtures.
+        routine.dayDataGym.first.slots.add(routine.dayDataGym.first.slots.first);
+        final notifier = container.read(gymStateProvider.notifier);
+        notifier.initData(routine, routine.days.first.id!, 1);
+        notifier.calculatePages();
+        final slots = notifier.state.pages.where((p) => p.type == PageType.set).toList();
+        expect(slots, hasLength(3));
+        for (final slot in slots.take(2)) {
+          for (final log in slot.slotPages.where((p) => p.type == SlotPageType.log)) {
+            notifier.markSlotPageAsDone(log.key, isDone: true);
+          }
+        }
+
+        await pumpTimer(tester, slots.first.slotPages.last.pageIndex, countsUp: countsUp);
+
+        expect(find.text('Up next'), findsOneWidget);
+        expect(find.text('Bench press'), findsOneWidget);
+        expect(find.text('Side raises'), findsNothing);
+        expect(find.text('1 / 3'), findsOneWidget);
+      });
+    }
+
     testWidgets('countdown continues when the page is disposed and re-created', (tester) async {
       final t0 = DateTime(2024, 5, 2, 12);
 
