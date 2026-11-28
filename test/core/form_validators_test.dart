@@ -28,25 +28,39 @@ void main() {
   final i18n = AppLocalizationsEn();
 
   group('validateOptionalIntegerInRange', () {
+    final en = NumberFormat.decimalPattern('en')..turnOffGrouping();
+
     test('accepts empty input (optional)', () {
-      expect(validateOptionalIntegerInRange(null, 0, 1800, i18n), isNull);
-      expect(validateOptionalIntegerInRange('', 0, 1800, i18n), isNull);
+      expect(validateOptionalIntegerInRange(null, en, 0, 1800, i18n), isNull);
+      expect(validateOptionalIntegerInRange('', en, 0, 1800, i18n), isNull);
     });
 
     test('accepts an integer within range, including the bounds', () {
-      expect(validateOptionalIntegerInRange('0', 0, 1800, i18n), isNull);
-      expect(validateOptionalIntegerInRange('900', 0, 1800, i18n), isNull);
-      expect(validateOptionalIntegerInRange('1800', 0, 1800, i18n), isNull);
+      expect(validateOptionalIntegerInRange('0', en, 0, 1800, i18n), isNull);
+      expect(validateOptionalIntegerInRange('900', en, 0, 1800, i18n), isNull);
+      expect(validateOptionalIntegerInRange('1800', en, 0, 1800, i18n), isNull);
     });
 
     test('rejects a non-integer', () {
-      expect(validateOptionalIntegerInRange('12.5', 0, 1800, i18n), i18n.enterValidNumber);
-      expect(validateOptionalIntegerInRange('abc', 0, 1800, i18n), i18n.enterValidNumber);
+      expect(validateOptionalIntegerInRange('12.5', en, 0, 1800, i18n), i18n.enterValidNumber);
+      expect(validateOptionalIntegerInRange('abc', en, 0, 1800, i18n), i18n.enterValidNumber);
     });
 
     test('rejects values outside the range', () {
-      expect(validateOptionalIntegerInRange('-1', 0, 1800, i18n), i18n.formMinMaxValues(0, 1800));
-      expect(validateOptionalIntegerInRange('1801', 0, 1800, i18n), i18n.formMinMaxValues(0, 1800));
+      expect(
+        validateOptionalIntegerInRange('-1', en, 0, 1800, i18n),
+        i18n.formMinMaxValues(0, 1800),
+      );
+      expect(
+        validateOptionalIntegerInRange('1801', en, 0, 1800, i18n),
+        i18n.formMinMaxValues(0, 1800),
+      );
+    });
+
+    test('reads the digits of the locale', () {
+      final fa = NumberFormat.decimalPattern('fa')..turnOffGrouping();
+      expect(validateOptionalIntegerInRange('۹۰', fa, 0, 1800, i18n), isNull);
+      expect(validateOptionalIntegerInRange('90', fa, 0, 1800, i18n), i18n.enterValidNumber);
     });
   });
 

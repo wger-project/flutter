@@ -243,6 +243,49 @@ void main() {
     expect(capturedArgs[(1 * 3) + 1], 2.5);
   });
 
+  testWidgets('Rest time survives a no-op save in a locale with its own digits', (
+    WidgetTester tester,
+  ) async {
+    final entry = getTestRoutine().days[0].slots[0].entries[0];
+    entry.restTimeConfigs = [BaseConfig.firstIteration(90, 1)];
+
+    await tester.pumpWidget(renderWidget(simpleMode: false, locale: 'fa', entry: entry));
+    await tester.pumpAndSettle();
+
+    expect(find.text('۹۰'), findsOneWidget);
+
+    // Save without touching anything
+    await tester.tap(find.byKey(const ValueKey(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pumpAndSettle();
+
+    final capturedArgs = verify(
+      mockRoutinesRepository.handleConfigServer(captureAny, captureAny, captureAny),
+    ).captured;
+
+    expect(capturedArgs[(5 * 3) + 2], ConfigType.rest);
+    expect(capturedArgs[(5 * 3) + 1], 90);
+  });
+
+  testWidgets('reads a rest time typed in Latin digits in a locale with its own', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(renderWidget(simpleMode: false, locale: 'fa'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const ValueKey('field-rest')), '120');
+    expect(find.text('۱۲۰'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pumpAndSettle();
+
+    final capturedArgs = verify(
+      mockRoutinesRepository.handleConfigServer(captureAny, captureAny, captureAny),
+    ).captured;
+
+    expect(capturedArgs[(5 * 3) + 2], ConfigType.rest);
+    expect(capturedArgs[(5 * 3) + 1], 120);
+  });
+
   testWidgets('Fractional RiR survives a no-op save', (WidgetTester tester) async {
     final entry = getTestRoutine().days[0].slots[0].entries[0];
     entry.rirConfigs = [BaseConfig.firstIteration(2.5, 1)];

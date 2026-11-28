@@ -24,6 +24,7 @@ import 'package:wger/core/exceptions/http_exception.dart';
 import 'package:wger/core/form_validators.dart';
 import 'package:wger/core/formatting/formatting.dart';
 import 'package:wger/core/network/network_provider.dart';
+import 'package:wger/core/number_input.dart';
 import 'package:wger/core/widgets/decimal_input.dart';
 import 'package:wger/core/widgets/form_submit_button.dart';
 import 'package:wger/core/widgets/progress_indicator.dart';
@@ -102,11 +103,15 @@ class _SlotEntryFormState extends ConsumerState<SlotEntryForm> {
       _maxReps = widget.entry.maxRepetitionsConfigs.first.value;
     }
 
+    // In the locale's digits, which is what the validator and the save read
+    final numberFormat = localizedInputNumberFormat(context);
     if (widget.entry.restTimeConfigs.isNotEmpty) {
-      restController.text = widget.entry.restTimeConfigs.first.value.round().toString();
+      restController.text = numberFormat.format(widget.entry.restTimeConfigs.first.value.round());
     }
     if (widget.entry.maxRestTimeConfigs.isNotEmpty) {
-      maxRestController.text = widget.entry.maxRestTimeConfigs.first.value.round().toString();
+      maxRestController.text = numberFormat.format(
+        widget.entry.maxRestTimeConfigs.first.value.round(),
+      );
     }
 
     if (widget.entry.rirConfigs.isNotEmpty) {
@@ -129,7 +134,12 @@ class _SlotEntryFormState extends ConsumerState<SlotEntryForm> {
   Widget build(BuildContext context) {
     final i18n = AppLocalizations.of(context);
     final languageCode = Localizations.localeOf(context).languageCode;
-    final numberFormat = localizedNumberFormat(context);
+    final numberFormat = localizedInputNumberFormat(context);
+    final integerFormatter = LocalizedDecimalInputFormatter(
+      numberFormat.symbols.DECIMAL_SEP,
+      zeroDigit: numberFormat.symbols.ZERO_DIGIT,
+      maxDecimalPlaces: 0,
+    );
 
     final provider = ref.read(routinesRiverpodProvider.notifier);
     final isOnline = ref.watch(networkStatusProvider);
@@ -293,9 +303,15 @@ class _SlotEntryFormState extends ConsumerState<SlotEntryForm> {
                     key: const ValueKey('field-rest'),
                     controller: restController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [integerFormatter],
                     decoration: InputDecoration(labelText: i18n.restTime),
-                    validator: (value) =>
-                        validateOptionalIntegerInRange(value, 0, BaseConfig.MAX_REST, i18n),
+                    validator: (value) => validateOptionalIntegerInRange(
+                      value,
+                      numberFormat,
+                      0,
+                      BaseConfig.MAX_REST,
+                      i18n,
+                    ),
                   ),
                 ),
                 Flexible(
@@ -303,9 +319,15 @@ class _SlotEntryFormState extends ConsumerState<SlotEntryForm> {
                     key: const ValueKey('field-max-rest'),
                     controller: maxRestController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [integerFormatter],
                     decoration: InputDecoration(labelText: i18n.max),
-                    validator: (value) =>
-                        validateOptionalIntegerInRange(value, 0, BaseConfig.MAX_REST_TARGET, i18n),
+                    validator: (value) => validateOptionalIntegerInRange(
+                      value,
+                      numberFormat,
+                      0,
+                      BaseConfig.MAX_REST_TARGET,
+                      i18n,
+                    ),
                   ),
                 ),
               ],

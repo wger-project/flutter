@@ -47,7 +47,8 @@ class LocalizedDecimalInputFormatter extends TextInputFormatter {
   final String zeroDigit;
 
   /// Maximum digits kept after the separator; extra fractional digits are
-  /// dropped, mirroring the backend's `decimal_places`.
+  /// dropped, mirroring the backend's `decimal_places`. With 0 the separator
+  /// is dropped as well, for whole-number fields.
   final int maxDecimalPlaces;
 
   @override
@@ -94,7 +95,10 @@ class LocalizedDecimalInputFormatter extends TextInputFormatter {
         buffer.writeCharCode(zero + digit);
       } else if (char == '.' || char == ',' || char == decimalSeparator) {
         if (!hasSeparator) {
-          buffer.write(decimalSeparator);
+          // A whole number keeps no separator, the digits after it still go
+          if (maxDecimalPlaces > 0) {
+            buffer.write(decimalSeparator);
+          }
           hasSeparator = true;
         }
       }

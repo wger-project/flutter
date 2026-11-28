@@ -47,9 +47,11 @@ String? validateOptionalDecimal(
 }
 
 /// Validates an optional whole-number field. Empty input is allowed and returns
-/// `null`; otherwise the value must be an integer within [min]..[max] inclusive.
+/// `null`; otherwise the value, read with [numberFormat], must be an integer
+/// within [min]..[max] inclusive.
 String? validateOptionalIntegerInRange(
   String? value,
+  NumberFormat numberFormat,
   int min,
   int max,
   AppLocalizations i18n,
@@ -57,8 +59,8 @@ String? validateOptionalIntegerInRange(
   if (value == null || value.isEmpty) {
     return null;
   }
-  final parsed = int.tryParse(value);
-  if (parsed == null) {
+  final parsed = numberFormat.tryParse(value);
+  if (parsed == null || parsed != parsed.truncate()) {
     return i18n.enterValidNumber;
   }
   if (parsed < min || parsed > max) {

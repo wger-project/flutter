@@ -80,6 +80,12 @@ void main() {
       expect(apply(fa, '۸۰٫۵').text, '۸۰٫۵');
     });
 
+    test('drops the separator when no decimals are allowed', () {
+      final integer = LocalizedDecimalInputFormatter(',', maxDecimalPlaces: 0);
+      expect(apply(integer, '90.5').text, '90');
+      expect(apply(integer, '1,5').text, '1');
+    });
+
     test('keeps the cursor after the edited character', () {
       final result = apply(de, '8.5', cursor: 2);
       expect(result.text, '8,5');
