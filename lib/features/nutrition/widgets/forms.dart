@@ -200,7 +200,7 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
       _ingredientController.text = ingredient.name;
       _ingredientIdController.text = ingredient.id.toString();
       if (amount != null) {
-        _amountController.text = amount.toStringAsFixed(0);
+        _amountController.text = localizedInputNumberFormat(context).format(amount.round());
         _mealItem.amount = amount;
       }
       _selectedWeightUnit = null;
@@ -257,7 +257,7 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
     final suggestions = widget.recent
         .where((e) => e.ingredient?.name.toLowerCase().contains(queryLower) ?? false)
         .toList();
-    final numberFormat = localizedNumberFormat(context);
+    final numberFormat = localizedInputNumberFormat(context);
 
     return Container(
       margin: const EdgeInsets.all(20),
@@ -331,7 +331,10 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
                 controller: _amountController,
                 keyboardType: textInputTypeDecimal,
                 inputFormatters: [
-                  LocalizedDecimalInputFormatter(numberFormat.symbols.DECIMAL_SEP),
+                  LocalizedDecimalInputFormatter(
+                    numberFormat.symbols.DECIMAL_SEP,
+                    zeroDigit: numberFormat.symbols.ZERO_DIGIT,
+                  ),
                 ],
                 onChanged: (value) {
                   setState(() {

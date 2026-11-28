@@ -126,8 +126,9 @@ void main() {
     await tester.pumpWidget(createNutritionalPlanScreen(planWithGoals, locale: 'de'));
     await tester.pumpAndSettle();
 
-    // The field shows the locale-formatted value, not the invariant "2000.0"
-    expect(find.text('2.000'), findsOneWidget);
+    // The field shows the locale-formatted value, not the invariant "2000.0",
+    // and without grouping, which an edit would turn into a decimal separator
+    expect(find.text('2000'), findsOneWidget);
 
     // Save without touching anything
     await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));

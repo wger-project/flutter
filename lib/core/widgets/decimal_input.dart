@@ -88,7 +88,7 @@ class _DecimalInputWidgetState extends State<DecimalInputWidget> {
       _seeded = true;
       final value = widget.value;
       if (value != null) {
-        _controller.text = localizedNumberFormat(context).format(value);
+        _controller.text = localizedInputNumberFormat(context).format(value);
       }
     }
   }
@@ -102,7 +102,7 @@ class _DecimalInputWidgetState extends State<DecimalInputWidget> {
   /// Adds [delta] to what the field currently holds, unless that leaves the
   /// valid range or the field holds nothing to add to.
   void _step(num delta) {
-    final numberFormat = localizedNumberFormat(context);
+    final numberFormat = localizedInputNumberFormat(context);
     final parsed = numberFormat.tryParse(_controller.text);
     if (parsed == null) {
       return;
@@ -140,7 +140,7 @@ class _DecimalInputWidgetState extends State<DecimalInputWidget> {
   @override
   Widget build(BuildContext context) {
     final i18n = AppLocalizations.of(context);
-    final numberFormat = localizedNumberFormat(context);
+    final numberFormat = localizedInputNumberFormat(context);
     final hasSteppers = widget.steppers.isNotEmpty;
 
     return TextFormField(
@@ -162,7 +162,12 @@ class _DecimalInputWidgetState extends State<DecimalInputWidget> {
             : null,
       ),
       keyboardType: textInputTypeDecimal,
-      inputFormatters: [LocalizedDecimalInputFormatter(numberFormat.symbols.DECIMAL_SEP)],
+      inputFormatters: [
+        LocalizedDecimalInputFormatter(
+          numberFormat.symbols.DECIMAL_SEP,
+          zeroDigit: numberFormat.symbols.ZERO_DIGIT,
+        ),
+      ],
       onChanged: (text) {
         final trimmed = text.trim();
         widget.onChanged(trimmed.isEmpty ? null : numberFormat.tryParse(trimmed));

@@ -27,12 +27,24 @@ import 'package:flutter/services.dart';
 /// `NumberFormat.parse`. Digits are kept, at most one separator is allowed,
 /// at most [maxDecimalPlaces] digits are kept after it, and every other
 /// character (grouping separators, spaces, letters) is dropped.
+///
+/// Latin, Arabic-Indic and Persian digits are all accepted and written in the
+/// locale's own ones ([zeroDigit]), which is what `NumberFormat.parse` expects:
+/// a Persian format does not read "80".
 class LocalizedDecimalInputFormatter extends TextInputFormatter {
-  LocalizedDecimalInputFormatter(this.decimalSeparator, {this.maxDecimalPlaces = 2});
+  LocalizedDecimalInputFormatter(
+    this.decimalSeparator, {
+    this.zeroDigit = '0',
+    this.maxDecimalPlaces = 2,
+  });
 
   /// Decimal separator of the active locale, e.g. obtained from
   /// `NumberFormat.decimalPattern(locale).symbols.DECIMAL_SEP`.
   final String decimalSeparator;
+
+  /// Zero digit of the active locale, e.g. obtained from
+  /// `NumberFormat.decimalPattern(locale).symbols.ZERO_DIGIT`.
+  final String zeroDigit;
 
   /// Maximum digits kept after the separator; extra fractional digits are
   /// dropped, mirroring the backend's `decimal_places`.
@@ -54,22 +66,33 @@ class LocalizedDecimalInputFormatter extends TextInputFormatter {
     );
   }
 
+  /// The value of a Latin, Arabic-Indic or Persian digit, null for anything else
+  static int? _digitValue(int codeUnit) {
+    for (final zero in const [0x30, 0x0660, 0x06F0]) {
+      if (codeUnit >= zero && codeUnit <= zero + 9) {
+        return codeUnit - zero;
+      }
+    }
+    return null;
+  }
+
   String _filter(String input) {
-    const digits = '0123456789';
+    final zero = zeroDigit.codeUnitAt(0);
     final buffer = StringBuffer();
     var hasSeparator = false;
     var decimals = 0;
     for (var i = 0; i < input.length; i++) {
       final char = input[i];
-      if (digits.contains(char)) {
+      final digit = _digitValue(char.codeUnitAt(0));
+      if (digit != null) {
         if (hasSeparator) {
           if (decimals >= maxDecimalPlaces) {
             continue;
           }
           decimals++;
         }
-        buffer.write(char);
-      } else if (char == '.' || char == ',') {
+        buffer.writeCharCode(zero + digit);
+      } else if (char == '.' || char == ',' || char == decimalSeparator) {
         if (!hasSeparator) {
           buffer.write(decimalSeparator);
           hasSeparator = true;

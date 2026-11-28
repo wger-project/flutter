@@ -73,7 +73,7 @@ integration_test/         screenshot driver
   - After mutations that change server state, `ref.invalidate(...)` the affected provider(s).
   - Reading an `AsyncValue` requires handling `loading` and `error` — don't shortcut with `.value!`.
   - Don't leak providers across screens — keep scope tight (`autoDispose` where appropriate).
-- **Decimal number inputs:** never wire a raw `TextFormField` straight to `NumberFormat.parse` — keyboards can't be pinned to a locale, so a typed `.` in a `,`-locale is silently mis-read as grouping (`80.5` → `805`). Use `DecimalInputWidget`, or for a plain field add `inputFormatters: [LocalizedDecimalInputFormatter(numberFormat.symbols.DECIMAL_SEP)]`.
+- **Decimal number inputs:** never wire a raw `TextFormField` straight to `NumberFormat.parse` — keyboards can't be pinned to a locale, so a typed `.` in a `,`-locale is silently mis-read as grouping (`80.5` → `805`). Use `DecimalInputWidget`, or for a plain field take `localizedInputNumberFormat(context)` (no grouping, which the formatter would read as a decimal separator) to seed and parse, and add `inputFormatters: [LocalizedDecimalInputFormatter(numberFormat.symbols.DECIMAL_SEP, zeroDigit: numberFormat.symbols.ZERO_DIGIT)]` (Persian reads only its own digits).
 - **Codegen drift:** if a `*.g.dart` / `*.freezed.dart` is committed without the matching source change (or vice versa), the build is broken. Re-run `build_runner` and stage both.
 - **`// ignore:` comments:** don't add new ones to silence the analyzer. Fix the underlying issue. If genuinely unfixable, explain why in the same line.
 - **Drift migrations:** schema bumps need a `MigrationStrategy` that handles existing data. Don't drop and recreate.

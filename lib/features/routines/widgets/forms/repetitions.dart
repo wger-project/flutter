@@ -120,7 +120,7 @@ class _RepetitionInputWidgetState extends ConsumerState<RepetitionInputWidget> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _numberFormat = localizedNumberFormat(context);
+    _numberFormat = localizedInputNumberFormat(context);
     // Seeded here and not in initState: the text must use the same locale
     // the validator parses with, and that is only available from the context
     if (!_seeded) {
@@ -223,7 +223,12 @@ class _RepetitionInputWidgetState extends ConsumerState<RepetitionInputWidget> {
             enabled: true,
             controller: _controller,
             keyboardType: textInputTypeDecimal,
-            inputFormatters: [LocalizedDecimalInputFormatter(_numberFormat.symbols.DECIMAL_SEP)],
+            inputFormatters: [
+              LocalizedDecimalInputFormatter(
+                _numberFormat.symbols.DECIMAL_SEP,
+                zeroDigit: _numberFormat.symbols.ZERO_DIGIT,
+              ),
+            ],
             onChanged: (text) {
               if (text.isEmpty) {
                 widget.onChanged(null);

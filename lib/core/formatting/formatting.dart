@@ -31,6 +31,12 @@ DateFormat localizedDate(BuildContext context) =>
 NumberFormat localizedNumberFormat(BuildContext context) =>
     NumberFormat.decimalPattern(Localizations.localeOf(context).toString());
 
+/// The number format of an editable field: as [localizedNumberFormat], without
+/// thousands grouping. LocalizedDecimalInputFormatter drops grouping on every
+/// edit and would read a seeded "1.500" as 1,50.
+NumberFormat localizedInputNumberFormat(BuildContext context) =>
+    localizedNumberFormat(context)..turnOffGrouping();
+
 /// The localized label of the profile's weight unit (kg or lb).
 String weightUnit(bool isMetric, BuildContext context) {
   return isMetric ? AppLocalizations.of(context).kg : AppLocalizations.of(context).lb;
