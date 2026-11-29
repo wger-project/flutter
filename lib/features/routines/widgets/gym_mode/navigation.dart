@@ -19,7 +19,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/consts.dart';
-import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/widgets/gym_mode/elapsed_time.dart';
 import 'package:wger/features/routines/widgets/gym_mode/workout_menu.dart';
@@ -124,14 +123,11 @@ class NavigationFooter extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.chevron_right),
             onPressed: () {
-              if (gymState.getSlotEntryPageByIndex()?.type == SlotPageType.timer) {
-                ref.read(gymStateProvider.notifier).skipRest();
-                return;
-              }
-              _controller.nextPage(
-                duration: DEFAULT_ANIMATION_DURATION,
-                curve: DEFAULT_ANIMATION_CURVE,
-              );
+              ref
+                  .read(gymStateProvider.notifier)
+                  .setCurrentPage(
+                    gymState.getNextPageIndex(gymState.currentPage),
+                  );
             },
           )
         else

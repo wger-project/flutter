@@ -33,6 +33,7 @@ import 'package:wger/core/widgets/error.dart';
 import 'package:wger/features/account/providers/user_profile_repository.dart';
 import 'package:wger/features/exercises/providers/exercise_repository.dart';
 import 'package:wger/features/exercises/providers/exercises_notifier.dart';
+import 'package:wger/features/routines/models/log.dart';
 import 'package:wger/features/routines/models/repetition_unit.dart';
 import 'package:wger/features/routines/models/session.dart';
 import 'package:wger/features/routines/models/weight_unit.dart';
@@ -528,6 +529,191 @@ void main() {
 
     return riverpod.ProviderScope.containerOf(tester.element(find.byType(PageView)));
   }
+
+  group('Gym mode directional navigation', () {
+    Future<riverpod.ProviderContainer> openWorkout(
+      WidgetTester tester, {
+      bool timers = true,
+      bool overviews = true,
+    }) async {
+      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await PreferenceHelper.asyncPref.setBool(PREFS_SHOW_TIMER, timers);
+      await PreferenceHelper.asyncPref.setBool(PREFS_SHOW_EXERCISES, overviews);
+      final routine = getTestRoutine();
+      routine.dayDataGym.first.slots.add(routine.dayDataGym.first.slots.first);
+      when(mockRoutinesRepo.watchAllDrift()).thenAnswer((_) => Stream.value([routine]));
+      when(mockRoutinesRepo.fetchAndSetRoutineFullServer(any)).thenAnswer((_) async => routine);
+      await tester.pumpWidget(renderGymMode());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextButton));
+      await tester.pumpAndSettle();
+      final container = riverpod.ProviderScope.containerOf(tester.element(find.byType(PageView)));
+      expect(
+        container.read(gymStateProvider).pages.where((p) => p.type == PageType.set),
+        hasLength(3),
+      );
+      return container;
+    }
+
+    List<PageEntry> slots(GymStateNotifier notifier) =>
+        notifier.state.pages.where((p) => p.type == PageType.set).toList();
+
+    void markDone(GymStateNotifier notifier, PageEntry slot) {
+      for (final log in slot.slotPages.where((p) => p.type == SlotPageType.log)) {
+        notifier.markSlotPageAsDone(log.key, isDone: true);
+      }
+    }
+
+    Future<void> swipe(WidgetTester tester, {required bool forward}) async {
+      // Keep the gesture clear of the RiR slider and the exercise image carousel.
+      await tester.dragFrom(
+        Offset(forward ? 700 : 100, 180),
+        Offset(forward ? -550 : 550, 0),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final timers in [false, true]) {
+      for (final overviews in [false, true]) {
+        testWidgets(
+          'forward swipes skip completed slots (timers=$timers, overviews=$overviews)',
+          (tester) async {
+            final container = await openWorkout(tester, timers: timers, overviews: overviews);
+            final notifier = container.read(gymStateProvider.notifier);
+            final [a, b, c] = slots(notifier);
+            markDone(notifier, a);
+            markDone(notifier, b);
+            final from = a.slotPages.last;
+            notifier.setCurrentPage(from.pageIndex);
+            await tester.pumpAndSettle();
+            final nextLog = c.slotPages.firstWhere((p) => p.type == SlotPageType.log);
+            expect(notifier.state.getNextLogPage(from.pageIndex)!.key, nextLog.key);
+
+            await swipe(tester, forward: true);
+
+            expect(notifier.state.currentPage, c.pageIndex);
+            expect(tester.widget<PageView>(find.byType(PageView)).controller!.page, c.pageIndex);
+            expect(notifier.state.getSlotEntryPageByIndex()!.key, c.slotPages.first.key);
+          },
+          semanticsEnabled: false,
+        );
+      }
+    }
+
+    testWidgets('the forward button skips completed slots without timers', (tester) async {
+      final container = await openWorkout(tester, timers: false, overviews: false);
+      final notifier = container.read(gymStateProvider.notifier);
+      final [a, b, c] = slots(notifier);
+      markDone(notifier, b);
+      notifier.setCurrentPage(a.slotPages.last.pageIndex);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pumpAndSettle();
+
+      expect(notifier.state.currentPage, c.pageIndex);
+      expect(tester.widget<PageView>(find.byType(PageView)).controller!.page, c.pageIndex);
+    }, semanticsEnabled: false);
+
+    testWidgets('the menu can open a completed slot ahead', (tester) async {
+      final container = await openWorkout(tester);
+      final notifier = container.read(gymStateProvider.notifier);
+      final [a, b, _] = slots(notifier);
+      markDone(notifier, b);
+      notifier.setCurrentPage(a.slotPages.last.pageIndex);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Side raises'));
+      await tester.pumpAndSettle();
+
+      expect(notifier.state.currentPage, b.pageIndex);
+      expect(tester.widget<PageView>(find.byType(PageView)).controller!.page, b.pageIndex);
+    }, semanticsEnabled: false);
+
+    testWidgets('backward swipes reach completed slots in routine order', (tester) async {
+      final container = await openWorkout(tester);
+      final notifier = container.read(gymStateProvider.notifier);
+      final [_, b, c] = slots(notifier);
+      markDone(notifier, b);
+      notifier.setCurrentPage(c.pageIndex);
+      await tester.pumpAndSettle();
+
+      await swipe(tester, forward: false);
+      expect(notifier.state.currentPage, b.slotPages.last.pageIndex);
+      await swipe(tester, forward: false);
+
+      final lastLog = b.slotPages.lastWhere((p) => p.type == SlotPageType.log);
+      expect(notifier.state.currentPage, lastLog.pageIndex);
+      expect(find.byKey(ValueKey('log-form-${lastLog.key}')), findsOneWidget);
+    }, semanticsEnabled: false);
+
+    for (final addSet in [false, true]) {
+      testWidgets('swipe back to a completed exercise to edit or add a set (addSet=$addSet)', (
+        tester,
+      ) async {
+        final container = await openWorkout(tester);
+        final notifier = container.read(gymStateProvider.notifier);
+        final [a, b, c] = slots(notifier);
+        var writes = 0;
+        when(mockLogRepo.addLocalDrift(any, dayId: anyNamed('dayId'))).thenAnswer((
+          invocation,
+        ) async {
+          (invocation.positionalArguments.first as Log).id = 'saved-${++writes}';
+        });
+        when(mockLogRepo.updateLocalDrift(any)).thenAnswer((_) async {});
+        clearInteractions(mockLogRepo);
+        markDone(notifier, a);
+        markDone(notifier, b);
+        final lastLog = a.slotPages.lastWhere((p) => p.type == SlotPageType.log);
+        notifier.setCurrentPage(lastLog.pageIndex);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('save-log-button')));
+        await tester.pumpAndSettle();
+        expect(notifier.state.currentPage, a.slotPages.last.pageIndex);
+
+        await swipe(tester, forward: false);
+        expect(notifier.state.currentPage, lastLog.pageIndex);
+        expect(find.text('Edit'), findsOneWidget);
+        if (addSet) {
+          await tester.tap(find.byKey(const ValueKey('add-set-button')));
+          await tester.pumpAndSettle();
+        }
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(const ValueKey('logs-reps-widget')),
+            matching: find.byType(TextFormField),
+          ),
+          '17',
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('save-log-button')));
+        await tester.pumpAndSettle();
+
+        expect(writes, addSet ? 2 : 1);
+        if (addSet) {
+          final added =
+              verify(
+                    mockLogRepo.addLocalDrift(captureAny, dayId: anyNamed('dayId')),
+                  ).captured.last
+                  as Log;
+          expect(added.id, 'saved-2');
+          expect(added.repetitions, 17);
+          verifyNever(mockLogRepo.updateLocalDrift(any));
+        } else {
+          final updated = verify(mockLogRepo.updateLocalDrift(captureAny)).captured.single as Log;
+          expect(updated.id, 'saved-1');
+          expect(updated.repetitions, 17);
+        }
+        expect(notifier.state.currentPage, a.slotPages.last.pageIndex);
+        await swipe(tester, forward: true);
+        expect(notifier.state.currentPage, c.pageIndex);
+      }, semanticsEnabled: false);
+    }
+  });
 
   testWidgets(
     'the PageView follows page changes made in the gym state',
