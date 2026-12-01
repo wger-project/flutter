@@ -4145,6 +4145,28 @@ class MockAppLocalizations extends _i1.Mock implements _i2.AppLocalizations {
           as String);
 
   @override
+  String get personalExercisesWarningTitle =>
+      (super.noSuchMethod(
+            Invocation.getter(#personalExercisesWarningTitle),
+            returnValue: _i3.dummyValue<String>(
+              this,
+              Invocation.getter(#personalExercisesWarningTitle),
+            ),
+          )
+          as String);
+
+  @override
+  String get personalExercisesWarningBody =>
+      (super.noSuchMethod(
+            Invocation.getter(#personalExercisesWarningBody),
+            returnValue: _i3.dummyValue<String>(
+              this,
+              Invocation.getter(#personalExercisesWarningBody),
+            ),
+          )
+          as String);
+
+  @override
   String get translation =>
       (super.noSuchMethod(
             Invocation.getter(#translation),
@@ -5765,6 +5787,17 @@ class MockAppLocalizations extends _i1.Mock implements _i2.AppLocalizations {
           as String);
 
   @override
+  String workoutNotificationExtendRest(int? seconds) =>
+      (super.noSuchMethod(
+            Invocation.method(#workoutNotificationExtendRest, [seconds]),
+            returnValue: _i3.dummyValue<String>(
+              this,
+              Invocation.method(#workoutNotificationExtendRest, [seconds]),
+            ),
+          )
+          as String);
+
+  @override
   String durationHoursMinutes(int? hours, int? minutes) =>
       (super.noSuchMethod(
             Invocation.method(#durationHoursMinutes, [hours, minutes]),
@@ -5782,6 +5815,17 @@ class MockAppLocalizations extends _i1.Mock implements _i2.AppLocalizations {
             returnValue: _i3.dummyValue<String>(
               this,
               Invocation.method(#gymModeLogScopeWeeks, [weeks]),
+            ),
+          )
+          as String);
+
+  @override
+  String portionAmountRange(String? names) =>
+      (super.noSuchMethod(
+            Invocation.method(#portionAmountRange, [names]),
+            returnValue: _i3.dummyValue<String>(
+              this,
+              Invocation.method(#portionAmountRange, [names]),
             ),
           )
           as String);
@@ -6057,6 +6101,17 @@ class MockAppLocalizations extends _i1.Mock implements _i2.AppLocalizations {
             returnValue: _i3.dummyValue<String>(
               this,
               Invocation.method(#enterMinCharacters, [min]),
+            ),
+          )
+          as String);
+
+  @override
+  String enterMinWords(int? min) =>
+      (super.noSuchMethod(
+            Invocation.method(#enterMinWords, [min]),
+            returnValue: _i3.dummyValue<String>(
+              this,
+              Invocation.method(#enterMinWords, [min]),
             ),
           )
           as String);
