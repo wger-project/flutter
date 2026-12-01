@@ -57,6 +57,7 @@ class GymMode extends ConsumerStatefulWidget {
 class _GymModeState extends ConsumerState<GymMode> {
   late Future<int> _initData;
   bool _initialPageJumped = false;
+  bool _isUserScroll = false;
   late final PageController _controller;
   late final GymModeVisibleNotifier _visibility;
 
@@ -220,18 +221,37 @@ class _GymModeState extends ConsumerState<GymMode> {
             ..._getContent(state),
           ];
 
-          return PageView(
-            controller: _controller,
-            onPageChanged: (page) {
-              ref.read(gymStateProvider.notifier).setCurrentPage(page);
-
-              // Check if the last page is reached
-              if (page == children.length - 1) {
-                widget._logger.finer('Last page reached, clearing gym state');
-                ref.read(gymStateProvider.notifier).clear();
+          return NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification.depth == 0) {
+                if (notification is ScrollStartNotification) {
+                  _isUserScroll = notification.dragDetails != null;
+                } else if (notification is ScrollEndNotification) {
+                  _isUserScroll = false;
+                }
               }
+              return false;
             },
-            children: children,
+            child: PageView(
+              controller: _controller,
+              onPageChanged: (page) {
+                final gymState = ref.read(gymStateProvider);
+                // Only forward gestures follow workout progression. Backward
+                // swipes and explicit menu jumps keep every page reachable.
+                final destination =
+                    gymState.isInitialized && _isUserScroll && page > gymState.currentPage
+                    ? gymState.getNextPageIndex(gymState.currentPage)
+                    : page;
+                ref.read(gymStateProvider.notifier).setCurrentPage(destination);
+
+                // Check if the last page is reached
+                if (destination == children.length - 1) {
+                  widget._logger.finer('Last page reached, clearing gym state');
+                  ref.read(gymStateProvider.notifier).clear();
+                }
+              },
+              children: children,
+            ),
           );
         }
 

@@ -18,7 +18,6 @@
 
 import 'dart:convert';
 
-import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 import 'package:wger/core/consts.dart';
 import 'package:wger/core/misc.dart';
@@ -307,7 +306,6 @@ WorkoutNotificationTarget buildWorkoutNotification(
     return WorkoutNotificationTarget.none;
   }
 
-  final slotPages = state.pages.expand((p) => p.slotPages).toList();
   final current = state.getSlotEntryPageByIndex();
 
   // The rest and RiR in the full text don't fit a notification
@@ -360,11 +358,11 @@ WorkoutNotificationTarget buildWorkoutNotification(
       );
 
   if (current?.type == SlotPageType.timer) {
-    final following = slotPages.firstWhereOrNull(
-      (p) => p.type == SlotPageType.log && p.pageIndex > current!.pageIndex,
-    );
-    // The set right after the rest, the one the rest end is about
-    final next = following?.pageIndex == current!.pageIndex + 1 ? following : null;
+    final following = state.getNextLogPage(current!.pageIndex);
+    // An overview can be next even though the preview already names its first set.
+    final next = following?.pageIndex == state.getNextPageIndex(current.pageIndex)
+        ? following
+        : null;
     final actionPayload = payload(logSlotKey: next?.key, restSlotKey: current.key);
 
     final nextText = following == null ? '' : i18n.workoutNotificationNext(setText(following));

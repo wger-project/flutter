@@ -123,10 +123,11 @@ class NavigationFooter extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.chevron_right),
             onPressed: () {
-              _controller.nextPage(
-                duration: DEFAULT_ANIMATION_DURATION,
-                curve: DEFAULT_ANIMATION_CURVE,
-              );
+              ref
+                  .read(gymStateProvider.notifier)
+                  .setCurrentPage(
+                    gymState.getNextPageIndex(gymState.currentPage),
+                  );
             },
           )
         else
