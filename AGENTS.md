@@ -6,7 +6,7 @@ Flutter (SDK 3.10+) with flutter_riverpod v3, drift, freezed + json_serializable
 
 - `flutter analyze` — must be zero issues
 - `flutter test` — or scope: `flutter test test/<feature>_test.dart`
-- After touching anything with `@freezed` / `@JsonSerializable` / drift annotations: `dart run build_runner build --delete-conflicting-outputs`, then `dart format .`. A rebuild always rewrites the riverpod debug hashes in `app_settings_notifier.g.dart`, `auth_notifier.g.dart`, `powersync.g.dart` and `health_sync.g.dart`; revert those unless you touched their source.
+- After touching anything with `@freezed` / `@JsonSerializable` / drift annotations: `dart run build_runner build --delete-conflicting-outputs`, then `dart format .`.
 
 ## Layout
 

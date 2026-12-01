@@ -56,7 +56,7 @@ final class HealthSyncNotifierProvider
   }
 }
 
-String _$healthSyncNotifierHash() => r'b423c6bec19a9481e4d7b22dae0fd5a190e2ead3';
+String _$healthSyncNotifierHash() => r'd246d82f76b3c11cf74e095e9c64900e2d584aef';
 
 /// Drives the health import: the user's preference, when a run happens, and
 /// what the settings screen shows about it.

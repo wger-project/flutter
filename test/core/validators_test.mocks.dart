@@ -5820,17 +5820,6 @@ class MockAppLocalizations extends _i1.Mock implements _i2.AppLocalizations {
           as String);
 
   @override
-  String portionAmountRange(String? names) =>
-      (super.noSuchMethod(
-            Invocation.method(#portionAmountRange, [names]),
-            returnValue: _i3.dummyValue<String>(
-              this,
-              Invocation.method(#portionAmountRange, [names]),
-            ),
-          )
-          as String);
-
-  @override
   String planDateRange(String? startDate, String? endDate) =>
       (super.noSuchMethod(
             Invocation.method(#planDateRange, [startDate, endDate]),

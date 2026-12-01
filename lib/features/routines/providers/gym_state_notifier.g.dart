@@ -40,7 +40,7 @@ final class GymStateNotifierProvider extends $NotifierProvider<GymStateNotifier,
   }
 }
 
-String _$gymStateNotifierHash() => r'c03c5ee5ca6f1db5d63193e15744589f12486ea4';
+String _$gymStateNotifierHash() => r'70d386c0cc0b0e2015028b627a36e94f227e4e6b';
 
 abstract class _$GymStateNotifier extends $Notifier<GymModeState> {
   GymModeState build();
