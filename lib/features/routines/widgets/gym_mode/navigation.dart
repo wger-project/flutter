@@ -24,13 +24,11 @@ import 'package:wger/features/routines/widgets/gym_mode/elapsed_time.dart';
 import 'package:wger/features/routines/widgets/gym_mode/workout_menu.dart';
 
 class NavigationHeader extends StatelessWidget {
-  final PageController _controller;
   final String _title;
   final bool showEndWorkoutButton;
 
   const NavigationHeader(
-    this._title,
-    this._controller, {
+    this._title, {
     this.showEndWorkoutButton = true,
     super.key,
   });
@@ -60,7 +58,7 @@ class NavigationHeader extends StatelessWidget {
           onPressed: () {
             showDialog(
               context: context,
-              builder: (ctx) => WorkoutMenuDialog(_controller),
+              builder: (ctx) => const WorkoutMenuDialog(),
             );
           },
         ),
@@ -92,10 +90,16 @@ class NavigationFooter extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.chevron_left),
             onPressed: () {
-              _controller.previousPage(
-                duration: DEFAULT_ANIMATION_DURATION,
-                curve: DEFAULT_ANIMATION_CURVE,
-              );
+              // On the summary the workout is already cleared and the gym
+              // state has no pages left to move through
+              if (!ref.read(gymStateProvider).isInitialized) {
+                _controller.previousPage(
+                  duration: DEFAULT_ANIMATION_DURATION,
+                  curve: DEFAULT_ANIMATION_CURVE,
+                );
+                return;
+              }
+              ref.read(gymStateProvider.notifier).previousPage();
             },
           )
         else
@@ -108,7 +112,7 @@ class NavigationFooter extends ConsumerWidget {
           child: GestureDetector(
             onTap: () => showDialog(
               context: context,
-              builder: (ctx) => WorkoutMenuDialog(_controller, initialIndex: 1),
+              builder: (ctx) => const WorkoutMenuDialog(initialIndex: 1),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 15),
@@ -122,13 +126,9 @@ class NavigationFooter extends ConsumerWidget {
         if (showNext)
           IconButton(
             icon: const Icon(Icons.chevron_right),
-            onPressed: () {
-              ref
-                  .read(gymStateProvider.notifier)
-                  .setCurrentPage(
-                    gymState.getNextPageIndex(gymState.currentPage),
-                  );
-            },
+            // Reads the state on tap, not the one this build saw: a second tap
+            // can arrive before the rebuild
+            onPressed: () => ref.read(gymStateProvider.notifier).nextPage(),
           )
         else
           const SizedBox(width: 48),

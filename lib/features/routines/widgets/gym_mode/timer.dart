@@ -83,7 +83,6 @@ class _TimerWidgetState extends ConsumerState<TimerWidget> {
       children: [
         NavigationHeader(
           AppLocalizations.of(context).pause,
-          widget._controller,
         ),
         Expanded(
           child: Column(
@@ -196,7 +195,6 @@ class _TimerCountdownWidgetState extends ConsumerState<TimerCountdownWidget> {
       children: [
         NavigationHeader(
           AppLocalizations.of(context).pause,
-          widget._controller,
         ),
         Expanded(
           child: Column(

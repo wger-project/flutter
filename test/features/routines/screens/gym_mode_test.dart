@@ -713,6 +713,95 @@ void main() {
         expect(notifier.state.currentPage, c.pageIndex);
       }, semanticsEnabled: false);
     }
+
+    PageController pageController(WidgetTester tester) =>
+        tester.widget<PageView>(find.byType(PageView)).controller!;
+
+    testWidgets('two quick taps on the forward button move two pages', (tester) async {
+      final container = await openWorkout(tester);
+      final notifier = container.read(gymStateProvider.notifier);
+      final [a, _, _] = slots(notifier);
+      notifier.setCurrentPage(a.pageIndex);
+      await tester.pumpAndSettle();
+
+      // The second tap lands before the first one rebuilt the footer
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pumpAndSettle();
+
+      expect(notifier.state.currentPage, a.slotPages[2].pageIndex);
+      expect(pageController(tester).page, notifier.state.currentPage);
+    }, semanticsEnabled: false);
+
+    testWidgets('a touch that catches the page animation keeps the new page', (tester) async {
+      final container = await openWorkout(tester);
+      final notifier = container.read(gymStateProvider.notifier);
+      final [a, _, _] = slots(notifier);
+      notifier.setCurrentPage(a.pageIndex);
+      await tester.pumpAndSettle();
+      // The PageView only animates to a neighbouring page in the foreground
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pump(const Duration(milliseconds: 20));
+      // The footer sits inside the PageView: a second quick tap catches the
+      // running animation as a drag that ends where it started
+      final gesture = await tester.startGesture(const Offset(700, 180));
+      await gesture.moveBy(const Offset(-30, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      await gesture.moveBy(const Offset(30, 0));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(notifier.state.currentPage, a.slotPages[1].pageIndex);
+      expect(pageController(tester).page, notifier.state.currentPage);
+    }, semanticsEnabled: false);
+
+    testWidgets('a swipe pulled back before release stays on its page', (tester) async {
+      final container = await openWorkout(tester);
+      final notifier = container.read(gymStateProvider.notifier);
+      final [a, b, _] = slots(notifier);
+      markDone(notifier, b);
+      final rest = a.slotPages.last.pageIndex;
+      notifier.setCurrentPage(rest);
+      await tester.pumpAndSettle();
+
+      // Past the middle, where a page change used to be reported, and back
+      final gesture = await tester.startGesture(const Offset(700, 180));
+      for (var step = 0; step < 6; step++) {
+        await gesture.moveBy(const Offset(-100, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      for (var step = 0; step < 6; step++) {
+        await gesture.moveBy(const Offset(100, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(notifier.state.currentPage, rest);
+      expect(pageController(tester).page, rest);
+    }, semanticsEnabled: false);
+
+    testWidgets('a jump through the menu starts no rest on the way', (tester) async {
+      final container = await openWorkout(tester);
+      final notifier = container.read(gymStateProvider.notifier);
+      final [a, b, _] = slots(notifier);
+      notifier.setCurrentPage(a.pageIndex);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Side raises'));
+      await tester.pumpAndSettle();
+
+      expect(notifier.state.currentPage, b.pageIndex);
+      final rests = a.slotPages.where((p) => p.type == SlotPageType.timer);
+      expect(rests, isNotEmpty);
+      for (final rest in rests) {
+        expect(notifier.state.progressOf(rest.key).timerStartedAt, isNull, reason: rest.key);
+      }
+    }, semanticsEnabled: false);
   });
 
   testWidgets(

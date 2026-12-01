@@ -1754,6 +1754,79 @@ void main() {
     });
   });
 
+  group('GymStateNotifier navigation', () {
+    // Same page structure as in the getNextLogPage group below:
+    // start(0), slot 1 (1-7), slot 2 (8-14), session(15), summary(16)
+    List<PageEntry> slots() => notifier.state.pages.where((p) => p.type == PageType.set).toList();
+
+    void markDone(PageEntry slot) {
+      for (final log in slot.slotPages.where((p) => p.type == SlotPageType.log)) {
+        notifier.markSlotPageAsDone(log.key, isDone: true);
+      }
+    }
+
+    setUp(() {
+      notifier.state = notifier.state.copyWith(isInitialized: true);
+    });
+
+    test('nextPage skips a slot whose sets are all done', () {
+      markDone(slots()[1]);
+      notifier.setCurrentPage(7);
+
+      notifier.nextPage();
+
+      expect(notifier.state.currentPage, 15);
+    });
+
+    test('previousPage steps back into a completed slot', () {
+      markDone(slots()[0]);
+      notifier.setCurrentPage(8);
+
+      notifier.previousPage();
+
+      expect(notifier.state.currentPage, 7);
+    });
+
+    test('reaching the summary ends the workout', () {
+      notifier.goTo(15);
+      expect(notifier.state.isInitialized, isTrue);
+
+      notifier.goTo(16);
+
+      expect(notifier.state.isInitialized, isFalse);
+      expect(notifier.state.pages, isEmpty);
+    });
+
+    test('a forward swipe follows the workout progression', () {
+      markDone(slots()[1]);
+      notifier.setCurrentPage(7);
+
+      notifier.swipedTo(8);
+
+      expect(notifier.state.currentPage, 15);
+    });
+
+    test('a backward swipe follows the routine order', () {
+      markDone(slots()[0]);
+      notifier.setCurrentPage(8);
+
+      notifier.swipedTo(7);
+
+      expect(notifier.state.currentPage, 7);
+    });
+
+    test('a swipe back onto the current page keeps the edited draft', () {
+      // A pulled-back swipe settles where it started; reseeding the page
+      // would drop what the user typed
+      notifier.setCurrentPage(2);
+      container.read(gymLogProvider.notifier).setRepetitions(99);
+
+      notifier.swipedTo(2);
+
+      expect(container.read(gymLogProvider)!.repetitions, 99);
+    });
+  });
+
   group('GymModeState.getNextLogPage', () {
     // Page structure of the test routine (exercise + timer pages enabled):
     //   start(0)
