@@ -82,7 +82,6 @@ class _WorkoutSummaryState extends ConsumerState<WorkoutSummary> {
       children: [
         NavigationHeader(
           AppLocalizations.of(context).workoutCompleted,
-          widget._controller,
           showEndWorkoutButton: false,
         ),
         Expanded(

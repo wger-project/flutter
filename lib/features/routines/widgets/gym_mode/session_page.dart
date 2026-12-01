@@ -20,7 +20,6 @@ import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wger/core/consts.dart';
 import 'package:wger/core/date.dart';
 import 'package:wger/core/widgets/async_value_widget.dart';
 import 'package:wger/features/routines/models/session.dart';
@@ -47,7 +46,7 @@ class _SessionPageState extends ConsumerState<SessionPage> {
 
     return Column(
       children: [
-        NavigationHeader(i18n.workoutSession, widget._controller),
+        NavigationHeader(i18n.workoutSession),
         Expanded(
           child: AsyncValueWidget<List<WorkoutSession>>(
             value: ref.watch(workoutSessionProvider),
@@ -86,10 +85,7 @@ class _SessionPageState extends ConsumerState<SessionPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 15),
                     child: SessionForm(
                       gymState.routine.id,
-                      onSaved: () => widget._controller.nextPage(
-                        duration: DEFAULT_ANIMATION_DURATION,
-                        curve: DEFAULT_ANIMATION_CURVE,
-                      ),
+                      onSaved: () => ref.read(gymStateProvider.notifier).nextPage(),
                       session: session,
                     ),
                   ),

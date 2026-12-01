@@ -57,7 +57,7 @@ void main() {
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: ProgressionTab(PageController()),
+          body: ProgressionTab(),
         ),
       ),
     );
