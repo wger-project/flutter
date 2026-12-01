@@ -4771,15 +4771,15 @@ class $MeasurementCategoryTableTable extends MeasurementCategoryTable
     requiredDuringInsert: true,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<MetricType?, String> metricType =
+  late final GeneratedColumnWithTypeConverter<MetricType, String> metricType =
       GeneratedColumn<String>(
         'metric_type',
         aliasedName,
-        true,
+        false,
         type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      ).withConverter<MetricType?>(
-        $MeasurementCategoryTableTable.$convertermetricTypen,
+        requiredDuringInsert: true,
+      ).withConverter<MetricType>(
+        $MeasurementCategoryTableTable.$convertermetricType,
       );
   @override
   late final GeneratedColumnWithTypeConverter<ChartType, String> chartType =
@@ -4822,7 +4822,7 @@ class $MeasurementCategoryTableTable extends MeasurementCategoryTable
   late final GeneratedColumn<int> order = GeneratedColumn<int>(
     'order',
     aliasedName,
-    true,
+    false,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
@@ -4958,16 +4958,16 @@ class $MeasurementCategoryTableTable extends MeasurementCategoryTable
         DriftSqlType.string,
         data['${effectivePrefix}unit'],
       )!,
+      metricType: $MeasurementCategoryTableTable.$convertermetricType.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}metric_type'],
+        )!,
+      ),
       chartType: $MeasurementCategoryTableTable.$converterchartType.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}chart_type'],
-        ),
-      ),
-      metricType: $MeasurementCategoryTableTable.$convertermetricTypen.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}metric_type'],
         ),
       ),
       chartConfig: $MeasurementCategoryTableTable.$converterchartConfign.fromSql(
@@ -4983,7 +4983,7 @@ class $MeasurementCategoryTableTable extends MeasurementCategoryTable
       order: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}order'],
-      ),
+      )!,
       isOfficial: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_official'],
@@ -5008,9 +5008,6 @@ class $MeasurementCategoryTableTable extends MeasurementCategoryTable
 
   static TypeConverter<MetricType, String> $convertermetricType =
       const MeasurementMetricTypeConverter();
-  static TypeConverter<MetricType?, String?> $convertermetricTypen = NullAwareTypeConverter.wrap(
-    $convertermetricType,
-  );
   static TypeConverter<ChartType, String?> $converterchartType =
       const MeasurementChartTypeConverter();
   static TypeConverter<Map<String, dynamic>, String> $converterchartConfig =
@@ -5029,11 +5026,11 @@ class MeasurementCategoryTableCompanion extends UpdateCompanion<MeasurementCateg
   final Value<String> id;
   final Value<String> name;
   final Value<String> unit;
-  final Value<MetricType?> metricType;
+  final Value<MetricType> metricType;
   final Value<ChartType> chartType;
   final Value<Map<String, dynamic>?> chartConfig;
   final Value<String?> parentId;
-  final Value<int?> order;
+  final Value<int> order;
   final Value<bool?> isOfficial;
   final Value<String?> dynamicType;
   final Value<Map<String, dynamic>?> dynamicParams;
@@ -5056,7 +5053,7 @@ class MeasurementCategoryTableCompanion extends UpdateCompanion<MeasurementCateg
     this.id = const Value.absent(),
     required String name,
     required String unit,
-    this.metricType = const Value.absent(),
+    required MetricType metricType,
     this.chartType = const Value.absent(),
     this.chartConfig = const Value.absent(),
     this.parentId = const Value.absent(),
@@ -5066,7 +5063,8 @@ class MeasurementCategoryTableCompanion extends UpdateCompanion<MeasurementCateg
     this.dynamicParams = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : name = Value(name),
-       unit = Value(unit);
+       unit = Value(unit),
+       metricType = Value(metricType);
   static Insertable<MeasurementCategory> custom({
     Expression<String>? id,
     Expression<String>? name,
@@ -5101,11 +5099,11 @@ class MeasurementCategoryTableCompanion extends UpdateCompanion<MeasurementCateg
     Value<String>? id,
     Value<String>? name,
     Value<String>? unit,
-    Value<MetricType?>? metricType,
+    Value<MetricType>? metricType,
     Value<ChartType>? chartType,
     Value<Map<String, dynamic>?>? chartConfig,
     Value<String?>? parentId,
-    Value<int?>? order,
+    Value<int>? order,
     Value<bool?>? isOfficial,
     Value<String?>? dynamicType,
     Value<Map<String, dynamic>?>? dynamicParams,
@@ -5141,7 +5139,7 @@ class MeasurementCategoryTableCompanion extends UpdateCompanion<MeasurementCateg
     }
     if (metricType.present) {
       map['metric_type'] = Variable<String>(
-        $MeasurementCategoryTableTable.$convertermetricTypen.toSql(
+        $MeasurementCategoryTableTable.$convertermetricType.toSql(
           metricType.value,
         ),
       );
@@ -5266,7 +5264,7 @@ class $MeasurementEntryTableTable extends MeasurementEntryTable
   late final GeneratedColumn<String> source = GeneratedColumn<String>(
     'source',
     aliasedName,
-    true,
+    false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     defaultValue: const Constant('user'),
@@ -5363,7 +5361,7 @@ class $MeasurementEntryTableTable extends MeasurementEntryTable
   @override
   MeasurementEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return MeasurementEntry.fromDb(
+    return MeasurementEntry(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -5389,7 +5387,7 @@ class $MeasurementEntryTableTable extends MeasurementEntryTable
       source: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source'],
-      ),
+      )!,
       externalId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}external_id'],
@@ -5420,7 +5418,7 @@ class MeasurementEntryTableCompanion extends UpdateCompanion<MeasurementEntry> {
   final Value<DateTime> date;
   final Value<double> value;
   final Value<String> notes;
-  final Value<String?> source;
+  final Value<String> source;
   final Value<String?> externalId;
   final Value<Map<String, dynamic>?> extraData;
   final Value<int> rowid;
@@ -5479,7 +5477,7 @@ class MeasurementEntryTableCompanion extends UpdateCompanion<MeasurementEntry> {
     Value<DateTime>? date,
     Value<double>? value,
     Value<String>? notes,
-    Value<String?>? source,
+    Value<String>? source,
     Value<String?>? externalId,
     Value<Map<String, dynamic>?>? extraData,
     Value<int>? rowid,
@@ -6585,15 +6583,15 @@ class $WorkoutSessionTableTable extends WorkoutSessionTable
         $WorkoutSessionTableTable.$converterimpression,
       );
   @override
-  late final GeneratedColumnWithTypeConverter<DateTime?, String> datetimeStart =
+  late final GeneratedColumnWithTypeConverter<DateTime, String> datetimeStart =
       GeneratedColumn<String>(
         'datetime_start',
         aliasedName,
-        true,
+        false,
         type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      ).withConverter<DateTime?>(
-        $WorkoutSessionTableTable.$converterdatetimeStartn,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>(
+        $WorkoutSessionTableTable.$converterdatetimeStart,
       );
   @override
   late final GeneratedColumnWithTypeConverter<DateTime?, String> datetimeEnd =
@@ -6657,22 +6655,30 @@ class $WorkoutSessionTableTable extends WorkoutSessionTable
   @override
   WorkoutSession map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return WorkoutSession.fromDb(
+    return WorkoutSession(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      routineId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}routine_id'],
-      ),
       dayId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}day_id'],
       ),
-      notes: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}notes'],
+      routineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}routine_id'],
+      ),
+      datetimeStart: $WorkoutSessionTableTable.$converterdatetimeStart.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}datetime_start'],
+        )!,
+      ),
+      datetimeEnd: $WorkoutSessionTableTable.$converterdatetimeEndn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}datetime_end'],
+        ),
       ),
       impression: $WorkoutSessionTableTable.$converterimpression.fromSql(
         attachedDatabase.typeMapping.read(
@@ -6680,17 +6686,9 @@ class $WorkoutSessionTableTable extends WorkoutSessionTable
           data['${effectivePrefix}impression'],
         )!,
       ),
-      datetimeStart: $WorkoutSessionTableTable.$converterdatetimeStartn.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}datetime_start'],
-        ),
-      ),
-      datetimeEnd: $WorkoutSessionTableTable.$converterdatetimeEndn.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}datetime_end'],
-        ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
       ),
     );
   }
@@ -6703,9 +6701,6 @@ class $WorkoutSessionTableTable extends WorkoutSessionTable
   static TypeConverter<WorkoutImpression, String> $converterimpression =
       const WorkoutImpressionConverter();
   static TypeConverter<DateTime, String> $converterdatetimeStart = const DateTimeTextConverter();
-  static TypeConverter<DateTime?, String?> $converterdatetimeStartn = NullAwareTypeConverter.wrap(
-    $converterdatetimeStart,
-  );
   static TypeConverter<DateTime, String> $converterdatetimeEnd = const DateTimeTextConverter();
   static TypeConverter<DateTime?, String?> $converterdatetimeEndn = NullAwareTypeConverter.wrap(
     $converterdatetimeEnd,
@@ -6718,7 +6713,7 @@ class WorkoutSessionTableCompanion extends UpdateCompanion<WorkoutSession> {
   final Value<int?> dayId;
   final Value<String?> notes;
   final Value<WorkoutImpression> impression;
-  final Value<DateTime?> datetimeStart;
+  final Value<DateTime> datetimeStart;
   final Value<DateTime?> datetimeEnd;
   final Value<int> rowid;
   const WorkoutSessionTableCompanion({
@@ -6737,10 +6732,11 @@ class WorkoutSessionTableCompanion extends UpdateCompanion<WorkoutSession> {
     this.dayId = const Value.absent(),
     this.notes = const Value.absent(),
     required WorkoutImpression impression,
-    this.datetimeStart = const Value.absent(),
+    required DateTime datetimeStart,
     this.datetimeEnd = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : impression = Value(impression);
+  }) : impression = Value(impression),
+       datetimeStart = Value(datetimeStart);
   static Insertable<WorkoutSession> custom({
     Expression<String>? id,
     Expression<int>? routineId,
@@ -6769,7 +6765,7 @@ class WorkoutSessionTableCompanion extends UpdateCompanion<WorkoutSession> {
     Value<int?>? dayId,
     Value<String?>? notes,
     Value<WorkoutImpression>? impression,
-    Value<DateTime?>? datetimeStart,
+    Value<DateTime>? datetimeStart,
     Value<DateTime?>? datetimeEnd,
     Value<int>? rowid,
   }) {
@@ -6807,7 +6803,7 @@ class WorkoutSessionTableCompanion extends UpdateCompanion<WorkoutSession> {
     }
     if (datetimeStart.present) {
       map['datetime_start'] = Variable<String>(
-        $WorkoutSessionTableTable.$converterdatetimeStartn.toSql(
+        $WorkoutSessionTableTable.$converterdatetimeStart.toSql(
           datetimeStart.value,
         ),
       );
@@ -16533,11 +16529,11 @@ typedef $$MeasurementCategoryTableTableCreateCompanionBuilder =
       Value<String> id,
       required String name,
       required String unit,
-      Value<MetricType?> metricType,
+      required MetricType metricType,
       Value<ChartType> chartType,
       Value<Map<String, dynamic>?> chartConfig,
       Value<String?> parentId,
-      Value<int?> order,
+      Value<int> order,
       Value<bool?> isOfficial,
       Value<String?> dynamicType,
       Value<Map<String, dynamic>?> dynamicParams,
@@ -16548,11 +16544,11 @@ typedef $$MeasurementCategoryTableTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<String> unit,
-      Value<MetricType?> metricType,
+      Value<MetricType> metricType,
       Value<ChartType> chartType,
       Value<Map<String, dynamic>?> chartConfig,
       Value<String?> parentId,
-      Value<int?> order,
+      Value<int> order,
       Value<bool?> isOfficial,
       Value<String?> dynamicType,
       Value<Map<String, dynamic>?> dynamicParams,
@@ -16637,7 +16633,7 @@ class $$MeasurementCategoryTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<MetricType?, MetricType, String> get metricType =>
+  ColumnWithTypeConverterFilters<MetricType, MetricType, String> get metricType =>
       $composableBuilder(
         column: $table.metricType,
         builder: (column) => ColumnWithTypeConverterFilters(column),
@@ -16822,7 +16818,7 @@ class $$MeasurementCategoryTableTableAnnotationComposer
   GeneratedColumn<String> get unit =>
       $composableBuilder(column: $table.unit, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<MetricType?, String> get metricType => $composableBuilder(
+  GeneratedColumnWithTypeConverter<MetricType, String> get metricType => $composableBuilder(
     column: $table.metricType,
     builder: (column) => column,
   );
@@ -16944,11 +16940,11 @@ class $$MeasurementCategoryTableTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> unit = const Value.absent(),
-                Value<MetricType?> metricType = const Value.absent(),
+                Value<MetricType> metricType = const Value.absent(),
                 Value<ChartType> chartType = const Value.absent(),
                 Value<Map<String, dynamic>?> chartConfig = const Value.absent(),
                 Value<String?> parentId = const Value.absent(),
-                Value<int?> order = const Value.absent(),
+                Value<int> order = const Value.absent(),
                 Value<bool?> isOfficial = const Value.absent(),
                 Value<String?> dynamicType = const Value.absent(),
                 Value<Map<String, dynamic>?> dynamicParams = const Value.absent(),
@@ -16972,11 +16968,11 @@ class $$MeasurementCategoryTableTableTableManager
                 Value<String> id = const Value.absent(),
                 required String name,
                 required String unit,
-                Value<MetricType?> metricType = const Value.absent(),
+                required MetricType metricType,
                 Value<ChartType> chartType = const Value.absent(),
                 Value<Map<String, dynamic>?> chartConfig = const Value.absent(),
                 Value<String?> parentId = const Value.absent(),
-                Value<int?> order = const Value.absent(),
+                Value<int> order = const Value.absent(),
                 Value<bool?> isOfficial = const Value.absent(),
                 Value<String?> dynamicType = const Value.absent(),
                 Value<Map<String, dynamic>?> dynamicParams = const Value.absent(),
@@ -17091,7 +17087,7 @@ typedef $$MeasurementEntryTableTableCreateCompanionBuilder =
       required DateTime date,
       required double value,
       required String notes,
-      Value<String?> source,
+      Value<String> source,
       Value<String?> externalId,
       Value<Map<String, dynamic>?> extraData,
       Value<int> rowid,
@@ -17103,7 +17099,7 @@ typedef $$MeasurementEntryTableTableUpdateCompanionBuilder =
       Value<DateTime> date,
       Value<double> value,
       Value<String> notes,
-      Value<String?> source,
+      Value<String> source,
       Value<String?> externalId,
       Value<Map<String, dynamic>?> extraData,
       Value<int> rowid,
@@ -17370,7 +17366,7 @@ class $$MeasurementEntryTableTableTableManager
                 Value<DateTime> date = const Value.absent(),
                 Value<double> value = const Value.absent(),
                 Value<String> notes = const Value.absent(),
-                Value<String?> source = const Value.absent(),
+                Value<String> source = const Value.absent(),
                 Value<String?> externalId = const Value.absent(),
                 Value<Map<String, dynamic>?> extraData = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -17392,7 +17388,7 @@ class $$MeasurementEntryTableTableTableManager
                 required DateTime date,
                 required double value,
                 required String notes,
-                Value<String?> source = const Value.absent(),
+                Value<String> source = const Value.absent(),
                 Value<String?> externalId = const Value.absent(),
                 Value<Map<String, dynamic>?> extraData = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -18186,7 +18182,7 @@ typedef $$WorkoutSessionTableTableCreateCompanionBuilder =
       Value<int?> dayId,
       Value<String?> notes,
       required WorkoutImpression impression,
-      Value<DateTime?> datetimeStart,
+      required DateTime datetimeStart,
       Value<DateTime?> datetimeEnd,
       Value<int> rowid,
     });
@@ -18197,7 +18193,7 @@ typedef $$WorkoutSessionTableTableUpdateCompanionBuilder =
       Value<int?> dayId,
       Value<String?> notes,
       Value<WorkoutImpression> impression,
-      Value<DateTime?> datetimeStart,
+      Value<DateTime> datetimeStart,
       Value<DateTime?> datetimeEnd,
       Value<int> rowid,
     });
@@ -18237,7 +18233,7 @@ class $$WorkoutSessionTableTableFilterComposer
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
-  ColumnWithTypeConverterFilters<DateTime?, DateTime, String> get datetimeStart =>
+  ColumnWithTypeConverterFilters<DateTime, DateTime, String> get datetimeStart =>
       $composableBuilder(
         column: $table.datetimeStart,
         builder: (column) => ColumnWithTypeConverterFilters(column),
@@ -18320,7 +18316,7 @@ class $$WorkoutSessionTableTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumnWithTypeConverter<DateTime?, String> get datetimeStart => $composableBuilder(
+  GeneratedColumnWithTypeConverter<DateTime, String> get datetimeStart => $composableBuilder(
     column: $table.datetimeStart,
     builder: (column) => column,
   );
@@ -18373,7 +18369,7 @@ class $$WorkoutSessionTableTableTableManager
                 Value<int?> dayId = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<WorkoutImpression> impression = const Value.absent(),
-                Value<DateTime?> datetimeStart = const Value.absent(),
+                Value<DateTime> datetimeStart = const Value.absent(),
                 Value<DateTime?> datetimeEnd = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkoutSessionTableCompanion(
@@ -18393,7 +18389,7 @@ class $$WorkoutSessionTableTableTableManager
                 Value<int?> dayId = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 required WorkoutImpression impression,
-                Value<DateTime?> datetimeStart = const Value.absent(),
+                required DateTime datetimeStart,
                 Value<DateTime?> datetimeEnd = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkoutSessionTableCompanion.insert(

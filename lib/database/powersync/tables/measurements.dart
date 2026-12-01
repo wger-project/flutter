@@ -34,12 +34,8 @@ class MeasurementCategoryTable extends Table {
 
   TextColumn get name => text()();
   TextColumn get unit => text()();
-  // The new 2.7 columns (metricType, order, isOfficial, source) are nullable:
-  // rows synced before the schema change lack the keys in their local ps_data
-  // and read as NULL until the full re-sync replaces them. The `fromDb`
-  // constructors map NULL to the defaults so the UI keeps working meanwhile.
   TextColumn get metricType =>
-      text().named('metric_type').map(const MeasurementMetricTypeConverter()).nullable()();
+      text().named('metric_type').map(const MeasurementMetricTypeConverter())();
 
   /// Chart the user picked, NULL for the one derived from the metric type.
   TextColumn get chartType =>
@@ -56,7 +52,12 @@ class MeasurementCategoryTable extends Table {
       text().named('parent_id').nullable().references(MeasurementCategoryTable, #id)();
 
   /// Position in the category list; for children, the position within the group
-  IntColumn get order => integer().withDefault(const Constant(0)).nullable()();
+  IntColumn get order => integer().withDefault(const Constant(0))();
+
+  // isOfficial and dynamicType are nullable: the server's backfill touch ran
+  // before their columns were added, so rows not changed since lack the keys
+  // in their ps_data and read as NULL. MeasurementCategory.fromDb maps NULL to
+  // the defaults.
 
   /// Server-managed official category (max. one per metric type and user).
   /// Body weight entries live in the official `body_weight` category.
@@ -97,7 +98,7 @@ const PowersyncMeasurementCategoryTable = ps.Table(
   ],
 );
 
-@UseRowClass(MeasurementEntry, constructor: 'fromDb')
+@UseRowClass(MeasurementEntry)
 class MeasurementEntryTable extends Table {
   @override
   String get tableName => 'measurements_measurement';
@@ -112,7 +113,7 @@ class MeasurementEntryTable extends Table {
 
   /// Where the reading came from; one of the server's `source` values:
   /// `user` for manual entries or a health platform (`apple`, `google`).
-  TextColumn get source => text().withDefault(const Constant('user')).nullable()();
+  TextColumn get source => text().withDefault(const Constant('user'))();
 
   /// Platform record UUID, used to deduplicate re-imports. `null` for manual
   /// entries.

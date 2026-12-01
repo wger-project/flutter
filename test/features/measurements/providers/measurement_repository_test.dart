@@ -219,27 +219,19 @@ void main() {
       );
     });
 
-    test('maps the NULL columns of a pre-2.7 row to the defaults', () async {
-      // A row synced before the 2.7 schema change carries no value for the new
-      // columns and reads NULL until a re-sync replaces it
+    test('maps NULL in is_official and dynamic_type to the defaults', () async {
+      // The server's backfill ran before these columns were added, so rows not
+      // changed since carry no value for them in their ps_data
       await db.customStatement(
-        'INSERT INTO measurements_category (id, name, unit, metric_type, "order", is_official) '
-        "VALUES ('legacy', 'Old category', 'cm', NULL, NULL, NULL)",
-      );
-      await db.customStatement(
-        'INSERT INTO measurements_measurement (id, category_id, date, value, notes, source) '
-        "VALUES ('legacy-entry', 'legacy', '2026-01-01T00:00:00.000Z', 42, '', NULL)",
+        'INSERT INTO measurements_category '
+        '(id, name, unit, metric_type, "order", is_official, dynamic_type) '
+        "VALUES ('legacy', 'Old category', 'cm', 'custom', 0, NULL, NULL)",
       );
 
       final category = (await repo.watchAllWithoutEntries().first).single;
-      expect(category.metricType, MetricType.custom);
-      expect(category.order, 0);
       expect(category.isOfficial, isFalse);
       expect(category.dynamicType, noDynamicType);
       expect(category.isCalculated, isFalse);
-
-      final entry = (await repo.watchEntries('legacy', limit: 10).first).single;
-      expect(entry.source, 'user');
     });
   });
 

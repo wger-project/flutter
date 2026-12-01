@@ -610,18 +610,18 @@ class MeasurementCategory with _$MeasurementCategory {
          order: order,
        );
 
-  /// Maps a row of the local database. Rows synced before the 2.7 schema
-  /// change lack the new columns and read as NULL; they fall back to the
-  /// defaults until the full re-sync replaces them.
+  /// Maps a row of the local database. [isOfficial] and [dynamicType] read as
+  /// NULL for rows the server's backfill didn't cover (see the table) and fall
+  /// back to the defaults.
   MeasurementCategory.fromDb({
     required String id,
     required String name,
     required String unit,
+    required MetricType metricType,
     required ChartType chartType,
-    MetricType? metricType,
     Map<String, dynamic>? chartConfig,
     String? parentId,
-    int? order,
+    required int order,
     bool? isOfficial,
     String? dynamicType,
     Map<String, dynamic>? dynamicParams,
@@ -629,11 +629,11 @@ class MeasurementCategory with _$MeasurementCategory {
          id: id,
          name: name,
          unit: unit,
-         metricType: metricType ?? MetricType.custom,
+         metricType: metricType,
          chartType: chartType,
          chartConfig: chartConfig,
          parentId: parentId,
-         order: order ?? 0,
+         order: order,
          isOfficial: isOfficial ?? false,
          dynamicType: dynamicType ?? noDynamicType,
          dynamicParams: dynamicParams,

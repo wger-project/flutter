@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:wger/core/consts.dart';
@@ -24,35 +23,11 @@ import 'package:wger/features/routines/models/log.dart';
 import 'package:wger/features/routines/models/session.dart';
 
 void main() {
-  group('WorkoutSession.fromDb', () {
-    test('takes the new columns when they are set', () {
-      final session = WorkoutSession.fromDb(
-        routineId: 1,
-        datetimeStart: DateTime(2026, 4, 15, 18, 30),
-        datetimeEnd: DateTime(2026, 4, 15, 19, 45),
-      );
-
-      expect(session.datetimeStart, DateTime(2026, 4, 15, 18, 30));
-      expect(session.datetimeEnd, DateTime(2026, 4, 15, 19, 45));
-    });
-
-    test('a row without a start starts now', () {
-      final now = DateTime(2026, 4, 15, 18, 30);
-      final session = withClock(
-        Clock.fixed(now),
-        () => WorkoutSession.fromDb(routineId: 1, datetimeEnd: null),
-      );
-
-      expect(session.datetimeStart, now);
-      expect(session.datetimeEnd, isNull);
-    });
-  });
-
   group('WorkoutSession.localDayIn', () {
     setUpAll(tzdata.initializeTimeZones);
 
     test('cuts the day in the owner zone, not the device one', () {
-      final session = WorkoutSession.fromDb(
+      final session = WorkoutSession(
         routineId: 1,
         datetimeStart: DateTime.utc(2026, 8, 10, 12, 30),
       );
@@ -61,7 +36,7 @@ void main() {
     });
 
     test('falls back to the device day while no zone is reported', () {
-      final session = WorkoutSession.fromDb(
+      final session = WorkoutSession(
         routineId: 1,
         datetimeStart: DateTime(2026, 8, 10, 23, 30),
       );
