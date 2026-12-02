@@ -264,7 +264,9 @@ void showGeneralErrorDialog(dynamic error, StackTrace? stackTrace, {BuildContext
                 final Uri reportUri = Uri.parse(githubIssueUrl);
 
                 try {
-                  await launchUrl(reportUri, mode: LaunchMode.externalApplication);
+                  // Not externalApplication: github.com is a verified App Link of the
+                  // GitHub app, which drops the template and description (#1437)
+                  await launchUrl(reportUri, mode: LaunchMode.inAppBrowserView);
                 } catch (e) {
                   if (kDebugMode) {
                     logger.warning('Error launching URL: $e');
