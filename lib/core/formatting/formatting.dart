@@ -23,10 +23,25 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
-/// A short date format (`DateFormat.yMd`) bound to the current locale's
-/// language. Chain further patterns (e.g. `.add_Hm()`) as needed.
-DateFormat localizedDate(BuildContext context) =>
-    DateFormat.yMd(Localizations.localeOf(context).languageCode);
+/// The locale a date is written in.
+///
+/// The app is only translated to `en`, so a phone set to English (Australia)
+/// still reads as `en` through [Localizations.localeOf] and loses the region
+/// that decides whether the day or the month comes first. The device's own
+/// locale keeps it, but only when it speaks the language the app is shown in,
+/// otherwise a German date would sit next to English labels.
+Locale dateLocale(Locale appLocale, Locale deviceLocale) =>
+    deviceLocale.languageCode == appLocale.languageCode ? deviceLocale : appLocale;
+
+/// [dateLocale] for the app's current locale and the device's.
+Locale dateLocaleOf(BuildContext context) => dateLocale(
+  Localizations.localeOf(context),
+  WidgetsBinding.instance.platformDispatcher.locale,
+);
+
+/// A short date format (`DateFormat.yMd`) bound to the locale dates are written
+/// in, see [dateLocale]. Chain further patterns (e.g. `.add_Hm()`) as needed.
+DateFormat localizedDate(BuildContext context) => DateFormat.yMd(dateLocaleOf(context).toString());
 
 /// A decimal number format bound to the current locale.
 NumberFormat localizedNumberFormat(BuildContext context) =>
