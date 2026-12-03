@@ -458,6 +458,54 @@ void main() {
       expect(result.issue, HealthSyncIssue.failed);
     });
 
+    test('without an owner of the local database nothing is read', () async {
+      // The category ids are derived from the user, without one another
+      // device could not recognise the categories this run would create
+      when(credentials.dbOwnerUserId()).thenAnswer((_) async => null);
+
+      final result = await createImporter().run();
+
+      expect(result, (imported: 0, issue: HealthSyncIssue.failed, completed: false));
+      verifyNever(measurements.getCategoriesOnce());
+      verifyNever(
+        health.read(
+          types: anyNamed('types'),
+          start: anyNamed('start'),
+          end: anyNamed('end'),
+          window: anyNamed('window'),
+          onBatch: anyNamed('onBatch'),
+          onWindow: anyNamed('onWindow'),
+        ),
+      );
+    });
+
+    group('giving up before the first metric', () {
+      test('a refused authorization is a permission issue', () async {
+        when(health.readableTypes(any)).thenThrow(
+          PlatformException(
+            code: 'HEALTH_ERROR',
+            message: 'Error getting health data: Authorization not determined',
+          ),
+        );
+
+        final result = await createImporter().run();
+
+        expect(result, (
+          imported: 0,
+          issue: HealthSyncIssue.permissionsMissing,
+          completed: false,
+        ));
+      });
+
+      test('anything else is a plain failure', () async {
+        when(measurements.getCategoriesOnce()).thenThrow(Exception('database closed'));
+
+        final result = await createImporter().run();
+
+        expect(result, (imported: 0, issue: HealthSyncIssue.failed, completed: false));
+      });
+    });
+
     test('one failing metric does not cost the others their import', () async {
       // Writing the body fat entry fails; height must still make it in, and
       // the watermark must stay put so the lost readings stay in the window

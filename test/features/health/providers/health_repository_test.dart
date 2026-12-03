@@ -479,6 +479,63 @@ void main() {
     });
   });
 
+  group('ensureAuthorized', () {
+    const types = [HealthDataType.WEIGHT, HealthDataType.HEART_RATE];
+    late Set<HealthDataType> granted;
+
+    /// Answers the permission checks from [granted]; the dialog grants
+    /// [grantedByDialog] and, like Android, reports success whatever was ticked
+    void stubPlatform({Set<HealthDataType> grantedByDialog = const {}}) {
+      when(health.hasPermissions(any)).thenAnswer((invocation) async {
+        final asked = invocation.positionalArguments.first as List<HealthDataType>;
+        return granted.containsAll(asked);
+      });
+      when(
+        health.requestAuthorization(any, permissions: anyNamed('permissions')),
+      ).thenAnswer((_) async {
+        granted.addAll(grantedByDialog);
+        return true;
+      });
+    }
+
+    setUp(() => granted = {});
+
+    test('with everything granted, no dialog is shown', () async {
+      granted = {...types};
+      stubPlatform();
+
+      expect(await repository.ensureAuthorized(types), isTrue);
+      verifyNever(health.requestAuthorization(any, permissions: anyNamed('permissions')));
+    });
+
+    test('a missing type asks for read access to all of them', () async {
+      granted = {HealthDataType.WEIGHT};
+      stubPlatform(grantedByDialog: {...types});
+
+      expect(await repository.ensureAuthorized(types), isTrue);
+      final captured = verify(
+        health.requestAuthorization(captureAny, permissions: captureAnyNamed('permissions')),
+      ).captured;
+      expect(captured, [
+        types,
+        [HealthDataAccess.READ, HealthDataAccess.READ],
+      ]);
+    });
+
+    test('a dialog closed without granting anything is a refusal', () async {
+      // Android reports success as soon as the dialog closes
+      stubPlatform();
+
+      expect(await repository.ensureAuthorized(types), isFalse);
+    });
+
+    test('a part of the types is enough to go on', () async {
+      stubPlatform(grantedByDialog: {HealthDataType.WEIGHT});
+
+      expect(await repository.ensureAuthorized(types), isTrue);
+    });
+  });
+
   group('isAuthorizationMissing', () {
     PlatformException healthKitError(int nativeCode, String message) => PlatformException(
       code: 'PERMISSION_DENIED',
