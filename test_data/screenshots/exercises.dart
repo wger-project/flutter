@@ -20,7 +20,7 @@ import 'package:wger/features/exercises/models/exercise.dart';
 import 'package:wger/features/exercises/models/muscle.dart';
 
 import '../exercises.dart';
-import '../screenshots_exercises.dart';
+import 'exercise_translations.dart';
 
 // Real muscles instead of the joke names of the unit-test fixtures; the gym
 // mode summary prints them as 'name (nameEn)' in the muscle distribution.

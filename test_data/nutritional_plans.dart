@@ -80,27 +80,6 @@ final ingredient3 = Ingredient(
   fiber: 1,
   sodium: 10,
 );
-final muesli = Ingredient(
-  remoteId: '1',
-  sourceName: 'Built-in testdata',
-  sourceUrl: 'https://example.com/ingredient/1',
-  id: 1,
-  code: '123456787',
-  name: 'Müsli',
-  brand: 'Spar Gourmet',
-  created: DateTime(2021, 5, 1),
-  energy: 500,
-  carbohydrates: 10,
-  carbohydratesSugar: 2,
-  protein: 5,
-  fat: 20,
-  fatSaturated: 7,
-  fiber: 12,
-  sodium: 0.5,
-  isVegan: true,
-  isVegetarian: true,
-  nutriscore: NutriScore.b,
-);
 final milk = Ingredient(
   remoteId: '1',
   sourceName: 'Built-in testdata',
@@ -120,40 +99,6 @@ final milk = Ingredient(
   sodium: 0.5,
   isVegetarian: true,
   nutriscore: NutriScore.c,
-);
-final apple = Ingredient(
-  remoteId: '1',
-  sourceName: 'Built-in testdata',
-  sourceUrl: 'https://example.com/ingredient/1',
-  id: 1,
-  code: '123456787',
-  name: 'Apple',
-  created: DateTime(2021, 5, 1),
-  energy: 500,
-  carbohydrates: 10,
-  carbohydratesSugar: 2,
-  protein: 5,
-  fat: 20,
-  fatSaturated: 7,
-  fiber: 12,
-  sodium: 0.5,
-);
-final cake = Ingredient(
-  remoteId: '1',
-  sourceName: 'Built-in testdata',
-  sourceUrl: 'https://example.com/ingredient/1',
-  id: 1,
-  code: '111111111',
-  name: 'Lemon CAke',
-  created: DateTime(2021, 5, 1),
-  energy: 400,
-  carbohydrates: 53,
-  carbohydratesSugar: 37,
-  protein: 4,
-  fat: 12,
-  fatSaturated: 0,
-  fiber: 0,
-  sodium: 0,
 );
 
 /// Stable UUIDs for the test plans and meals so cross-references

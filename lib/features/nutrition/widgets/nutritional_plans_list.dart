@@ -93,12 +93,17 @@ class NutritionalPlansList extends riverpod.ConsumerWidget {
     final String weightChangeText;
     final Color weightChangeColor;
     final unit = weightUnit(profile.isMetric, context);
+    final formatted =
+        (localizedNumberFormat(context)
+              ..minimumFractionDigits = 1
+              ..maximumFractionDigits = 1)
+            .format(weightDifference);
 
     if (weightDifference > 0) {
-      weightChangeText = '+${weightDifference.toStringAsFixed(1)} $unit';
+      weightChangeText = '+$formatted $unit';
       weightChangeColor = Colors.red;
     } else if (weightDifference < 0) {
-      weightChangeText = '${weightDifference.toStringAsFixed(1)} $unit';
+      weightChangeText = '$formatted $unit';
       weightChangeColor = Colors.green;
     } else {
       weightChangeText = '0 $unit';

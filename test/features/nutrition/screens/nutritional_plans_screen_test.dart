@@ -229,4 +229,19 @@ void main() {
 
     expect(find.text('Weight change: '), findsWidgets);
   });
+
+  testWidgets('The body weight change uses the decimal separator of the locale', (
+    WidgetTester tester,
+  ) async {
+    stubMeasurementReads(
+      mockMeasurementRepository,
+      [getBodyWeightCategory()],
+      bodyWeightEntries(),
+    );
+    await tester.pumpWidget(createHomeScreen(locale: 'de'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining(RegExp(r'^[+-]\d+,\d kg$')), findsWidgets);
+    expect(find.textContaining(RegExp(r'\d\.\d kg$')), findsNothing);
+  });
 }
