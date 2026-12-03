@@ -40,53 +40,189 @@ const RepetitionUnit testRepetitionUnit1 = RepetitionUnit(id: 1, name: 'Repetiti
 const RepetitionUnit testRepetitionUnit2 = RepetitionUnit(id: 2, name: 'Hours');
 const testRepetitionUnits = [testRepetitionUnit1, testRepetitionUnit2];
 
+// Builders for the routine models. Every parameter has a default, so a test
+// names only the values it is about. Structural variants (a superset, a rest
+// day, an extra slot) are built with these in the test itself instead of
+// mutating what getTestRoutine() returns.
+
+SetConfigData makeSetConfig({
+  required Exercise exercise,
+  int slotEntryId = 1,
+  SlotEntryType type = SlotEntryType.normal,
+  num? nrOfSets = 1,
+  num? repetitions = 10,
+  num? weight = 50,
+  num? rir,
+  num? rpe,
+  num? restTime,
+  String textRepr = '',
+  WeightUnit weightUnit = testWeightUnit1,
+  RepetitionUnit repetitionsUnit = testRepetitionUnit1,
+}) {
+  return SetConfigData(
+    exerciseId: exercise.id,
+    exercise: exercise,
+    slotEntryId: slotEntryId,
+    type: type,
+    nrOfSets: nrOfSets,
+    repetitions: repetitions,
+    repetitionsUnit: repetitionsUnit,
+    weight: weight,
+    weightUnit: weightUnit,
+    restTime: restTime,
+    rir: rir,
+    rpe: rpe,
+    textRepr: textRepr,
+  );
+}
+
+/// A slot of a [DayData]; the exercise ids follow from [setConfigs].
+SlotData makeSlotData({
+  required List<SetConfigData> setConfigs,
+  String comment = '',
+  bool isSuperset = false,
+}) {
+  return SlotData(
+    comment: comment,
+    isSuperset: isSuperset,
+    exerciseIds: setConfigs.map((config) => config.exerciseId).toSet().toList(),
+    setConfigs: setConfigs,
+  );
+}
+
+/// A slot entry whose sets, repetitions and weight are set for the first
+/// iteration; pass [weightConfigs] for a progression.
+SlotEntry makeSlotEntry({
+  required Exercise exercise,
+  int? id,
+  int slotId = 1,
+  int order = 1,
+  SlotEntryType type = SlotEntryType.normal,
+  num nrOfSets = 3,
+  num repetitions = 10,
+  num weight = 50,
+  List<BaseConfig>? weightConfigs,
+  num repetitionRounding = 1,
+  num weightRounding = 1.25,
+  String comment = '',
+}) {
+  final configId = id ?? 1;
+  return SlotEntry(
+    id: id,
+    slotId: slotId,
+    type: type,
+    order: order,
+    exerciseId: exercise.id,
+    repetitionUnitId: testRepetitionUnit1.id,
+    repetitionRounding: repetitionRounding,
+    weightUnitId: testWeightUnit1.id,
+    weightRounding: weightRounding,
+    comment: comment,
+    repetitionUnit: testRepetitionUnit1,
+    weightUnit: testWeightUnit1,
+    exercise: exercise,
+    nrOfSetsConfigs: [BaseConfig.firstIteration(nrOfSets, configId)],
+    repetitionsConfigs: [BaseConfig.firstIteration(repetitions, configId)],
+    weightConfigs: weightConfigs ?? [BaseConfig.firstIteration(weight, configId)],
+  );
+}
+
+/// A slot holding [entries], with their exercises attached.
+Slot makeSlot({
+  required List<SlotEntry> entries,
+  int? id,
+  int day = 1,
+  int order = 1,
+  String comment = '',
+}) {
+  return Slot.withData(
+    id: id,
+    day: day,
+    order: order,
+    comment: comment,
+    exercises: entries.map((entry) => entry.exerciseObj).toList(),
+    entries: entries,
+  );
+}
+
+Log makeLog({
+  String? id,
+  Exercise? exercise,
+  int exerciseId = 1,
+  int? routineId = 100,
+  String? sessionId,
+  int? slotEntryId,
+  int? iteration,
+  num? repetitions = 10,
+  int repetitionsUnitId = 1,
+  num? weight = 50,
+  int weightUnitId = 1,
+  num? rir,
+  DateTime? date,
+}) {
+  final log = Log(
+    id: id,
+    exerciseId: exercise?.id ?? exerciseId,
+    routineId: routineId,
+    sessionId: sessionId,
+    slotEntryId: slotEntryId,
+    iteration: iteration,
+    repetitions: repetitions,
+    repetitionsUnitId: repetitionsUnitId,
+    weight: weight,
+    weightUnitId: weightUnitId,
+    rir: rir,
+    date: date ?? DateTime.utc(2026, 4, 15, 10, 30),
+  );
+  if (exercise != null) {
+    log.exercise = exercise;
+    log.weightUnit = testWeightUnit1;
+    log.repetitionUnit = testRepetitionUnit1;
+  }
+  return log;
+}
+
 Routine getTestRoutine({List<Exercise>? exercises}) {
   final testExercises = exercises ?? getTestExercises();
+  final benchPress = testExercises[0];
+  final crunches = testExercises[1];
+  final squats = testExercises[4];
+  final sideRaises = testExercises[5];
 
-  final log1 = Log(
+  final log1 = makeLog(
     id: '1',
-    exerciseId: 1,
+    exercise: benchPress,
+    routineId: 1,
+    sessionId: '1',
     iteration: 2,
-    slotEntryId: 3,
+    slotEntryId: 1,
     weight: 10,
     rir: 1.5,
     date: DateTime(2021, 5, 1),
     repetitions: 10,
-    routineId: 1,
   );
-  log1.exercise = testExercises[0];
-  log1.weightUnit = testWeightUnit1;
-  log1.repetitionUnit = testRepetitionUnit1;
-
-  final log2 = Log(
+  final log2 = makeLog(
     id: '2',
-    exerciseId: 1,
+    exercise: benchPress,
+    routineId: 1,
+    sessionId: '1',
     iteration: 4,
     slotEntryId: 1,
     weight: 10,
     rir: 2,
     date: DateTime(2021, 5, 1),
     repetitions: 12,
-    routineId: 1,
   );
-  log2.exercise = testExercises[0];
-  log2.weightUnit = testWeightUnit1;
-  log2.repetitionUnit = testRepetitionUnit1;
-
-  final log3 = Log(
+  final log3 = makeLog(
     id: '3',
-    exerciseId: 2,
+    exercise: crunches,
+    routineId: 1,
+    sessionId: '2',
     iteration: 5,
-    slotEntryId: 1,
     weight: 50,
-    rir: null,
     date: DateTime(2021, 5, 2),
     repetitions: 8,
-    routineId: 1,
   );
-  log3.exercise = testExercises[1];
-  log3.weightUnit = testWeightUnit1;
-  log3.repetitionUnit = testRepetitionUnit1;
 
   final session1 = WorkoutSession(
     id: '1',
@@ -108,84 +244,68 @@ Routine getTestRoutine({List<Exercise>? exercises}) {
     logs: [log3],
   );
 
-  final slotEntryBenchPress = SlotEntry(
-    slotId: 1,
-    type: SlotEntryType.normal,
-    order: 1,
-    exerciseId: 1,
-    repetitionUnitId: 1,
-    repetitionRounding: 1,
-    weightUnitId: 1,
-    weightRounding: 1.25,
-    comment: 'ddd',
-    repetitionUnit: testRepetitionUnit1,
-    weightUnit: testWeightUnit1,
-    exercise: testExercises[0],
-    nrOfSetsConfigs: [BaseConfig.firstIteration(4, 1)],
-    repetitionsConfigs: [BaseConfig.firstIteration(3, 1)],
-    weightConfigs: [
-      BaseConfig.firstIteration(100, 1),
-      BaseConfig(
+  final slotBenchPress = makeSlot(
+    id: 1,
+    comment: 'Make sure to warm up',
+    entries: [
+      makeSlotEntry(
         id: 1,
-        slotEntryId: 1,
-        iteration: 2,
-        value: 5,
-        operation: '+',
-        step: 'abs',
-        requirements: null,
-        repeat: true,
+        exercise: benchPress,
+        slotId: 1,
+        nrOfSets: 4,
+        repetitions: 3,
+        weightConfigs: [
+          BaseConfig.firstIteration(100, 1),
+          BaseConfig(
+            id: 1,
+            slotEntryId: 1,
+            iteration: 2,
+            value: 5,
+            operation: '+',
+            step: 'abs',
+            requirements: null,
+            repeat: true,
+          ),
+        ],
+        comment: 'ddd',
       ),
     ],
   );
 
-  final slotBenchPress = Slot.withData(id: 1, day: 1, order: 1, comment: 'Make sure to warm up');
-  slotBenchPress.addExerciseBase(testExercises[0]);
-  slotBenchPress.entries.add(slotEntryBenchPress);
-
-  final slotEntrySquat = SlotEntry(
-    slotId: 2,
-    type: SlotEntryType.normal,
-    order: 1,
-    exerciseId: testExercises[4].id,
-    repetitionUnitId: 1,
-    repetitionRounding: 0.25,
-    weightUnitId: 1,
-    weightRounding: 0.25,
-    comment: 'ddd',
-    repetitionUnit: testRepetitionUnit1,
-    weightUnit: testWeightUnit1,
-    exercise: testExercises[4],
-    weightConfigs: [BaseConfig.firstIteration(80, 1)],
-    repetitionsConfigs: [BaseConfig.firstIteration(5, 1)],
-    nrOfSetsConfigs: [BaseConfig.firstIteration(3, 1)],
+  final slotSquat = makeSlot(
+    id: 2,
+    entries: [
+      makeSlotEntry(
+        id: 2,
+        exercise: squats,
+        slotId: 2,
+        nrOfSets: 3,
+        repetitions: 5,
+        weight: 80,
+        repetitionRounding: 0.25,
+        weightRounding: 0.25,
+        comment: 'ddd',
+      ),
+    ],
   );
 
-  final slotSquat = Slot.withData(id: 2, day: 1, order: 1);
-  slotSquat.addExerciseBase(testExercises[4]);
-  slotSquat.entries.add(slotEntrySquat);
-
-  final slotEntrySideRaises = SlotEntry(
-    slotId: 2,
-    type: SlotEntryType.normal,
-    order: 1,
-    exerciseId: testExercises[5].id,
-    repetitionUnitId: 1,
-    repetitionRounding: 0.25,
-    weightUnitId: 1,
-    weightRounding: 0.25,
-    comment: 'ddd',
-    repetitionUnit: testRepetitionUnit1,
-    weightUnit: testWeightUnit1,
-    exercise: testExercises[5],
-    nrOfSetsConfigs: [BaseConfig.firstIteration(4, 1)],
-    repetitionsConfigs: [BaseConfig.firstIteration(12, 1)],
-    weightConfigs: [BaseConfig.firstIteration(10, 1)],
+  final slotSideRaises = makeSlot(
+    id: 3,
+    order: 2,
+    entries: [
+      makeSlotEntry(
+        id: 3,
+        exercise: sideRaises,
+        slotId: 3,
+        nrOfSets: 4,
+        repetitions: 12,
+        weight: 10,
+        repetitionRounding: 0.25,
+        weightRounding: 0.25,
+        comment: 'ddd',
+      ),
+    ],
   );
-  // settingSideRaises.weight = 6;
-
-  final slotSideRaises = Slot.withData(id: 3, day: 1, order: 1);
-  slotSideRaises.addExerciseBase(testExercises[5]);
-  slotSideRaises.entries.add(slotEntrySideRaises);
 
   final dayChestShoulders = Day(
     id: 1,
@@ -203,167 +323,62 @@ Routine getTestRoutine({List<Exercise>? exercises}) {
     slots: [slotSquat],
   );
 
+  // Gym mode gets one config per set, the overview one per exercise
+  List<SetConfigData> sets(SetConfigData Function() config) => List.generate(3, (_) => config());
+
   final List<DayData> dayDataGym = [
     DayData(
       iteration: 1,
       date: DateTime(2024, 11, 01),
-      label: '',
       day: dayChestShoulders,
       slots: [
-        SlotData(
+        makeSlotData(
           comment: 'Make sure to warm up',
-          isSuperset: false,
-          exerciseIds: [testExercises[0].id],
-          setConfigs: [
-            SetConfigData(
-              exerciseId: 1,
-              exercise: testExercises[0],
-              slotEntryId: 1,
-              nrOfSets: 1,
+          setConfigs: sets(
+            () => makeSetConfig(
+              exercise: benchPress,
               repetitions: 3,
-              repetitionsUnit: testRepetitionUnit1,
               weight: 100,
-              weightUnit: testWeightUnit1,
               restTime: 120,
               rir: 1.5,
               rpe: 8,
               textRepr: '3x100kg',
             ),
-            SetConfigData(
-              exerciseId: testExercises[0].id,
-              exercise: testExercises[0],
-              slotEntryId: 1,
-              nrOfSets: 1,
-              repetitions: 3,
-              repetitionsUnit: testRepetitionUnit1,
-              weight: 100,
-              weightUnit: testWeightUnit1,
-              restTime: 120,
-              rir: 1.5,
-              rpe: 8,
-              textRepr: '3x100kg',
-            ),
-            SetConfigData(
-              exerciseId: testExercises[0].id,
-              exercise: testExercises[0],
-              slotEntryId: 1,
-              nrOfSets: 1,
-              repetitions: 3,
-              repetitionsUnit: testRepetitionUnit1,
-              weight: 100,
-              weightUnit: testWeightUnit1,
-              restTime: 120,
-              rir: 1.5,
-              rpe: 8,
-              textRepr: '3x100kg',
-            ),
-          ],
+          ),
         ),
-        SlotData(
+        makeSlotData(
           comment: 'Side rises',
-          isSuperset: false,
-          exerciseIds: [testExercises[5].id],
-          setConfigs: [
-            SetConfigData(
-              exerciseId: testExercises[5].id,
-              exercise: testExercises[5],
-              slotEntryId: 1,
-              nrOfSets: 1,
+          setConfigs: sets(
+            () => makeSetConfig(
+              exercise: sideRaises,
+              slotEntryId: 3,
               repetitions: 12,
-              repetitionsUnit: testRepetitionUnit1,
               weight: 10,
-              weightUnit: testWeightUnit1,
-              restTime: null,
-              rir: null,
-              rpe: null,
               textRepr: '12x10kg',
             ),
-            SetConfigData(
-              exerciseId: testExercises[5].id,
-              exercise: testExercises[5],
-              slotEntryId: 1,
-              nrOfSets: 1,
-              repetitions: 12,
-              repetitionsUnit: testRepetitionUnit1,
-              weight: 10,
-              weightUnit: testWeightUnit1,
-              restTime: null,
-              rir: null,
-              rpe: null,
-              textRepr: '12x10kg',
-            ),
-            SetConfigData(
-              exerciseId: testExercises[5].id,
-              exercise: testExercises[5],
-              slotEntryId: 1,
-              nrOfSets: 1,
-              repetitions: 12,
-              repetitionsUnit: testRepetitionUnit1,
-              weight: 10,
-              weightUnit: testWeightUnit1,
-              restTime: null,
-              rir: null,
-              rpe: null,
-              textRepr: '12x10kg',
-            ),
-          ],
+          ),
         ),
       ],
     ),
     DayData(
       iteration: 1,
       date: DateTime(2024, 11, 02),
-      label: '',
       day: dayLegs,
       slots: [
-        SlotData(
+        makeSlotData(
           comment: 'Squats',
-          isSuperset: false,
-          exerciseIds: [testExercises[4].id],
-          setConfigs: [
-            SetConfigData(
-              exerciseId: testExercises[4].id,
-              exercise: testExercises[4],
-              slotEntryId: 1,
-              nrOfSets: 1,
+          setConfigs: sets(
+            () => makeSetConfig(
+              exercise: squats,
+              slotEntryId: 2,
               repetitions: 3,
-              repetitionsUnit: testRepetitionUnit1,
               weight: 100,
-              weightUnit: testWeightUnit1,
               restTime: 120,
               rir: 1.5,
               rpe: 8,
               textRepr: '3x100kg',
             ),
-            SetConfigData(
-              exerciseId: testExercises[4].id,
-              exercise: testExercises[4],
-              slotEntryId: 1,
-              nrOfSets: 1,
-              repetitions: 3,
-              repetitionsUnit: testRepetitionUnit1,
-              weight: 100,
-              weightUnit: testWeightUnit1,
-              restTime: 120,
-              rir: 1.5,
-              rpe: 8,
-              textRepr: '3x100kg',
-            ),
-            SetConfigData(
-              exerciseId: testExercises[4].id,
-              exercise: testExercises[4],
-              slotEntryId: 1,
-              nrOfSets: 1,
-              repetitions: 3,
-              repetitionsUnit: testRepetitionUnit1,
-              weight: 100,
-              weightUnit: testWeightUnit1,
-              restTime: 120,
-              rir: 1.5,
-              rpe: 8,
-              textRepr: '3x100kg',
-            ),
-          ],
+          ),
         ),
       ],
     ),
@@ -373,23 +388,15 @@ Routine getTestRoutine({List<Exercise>? exercises}) {
     DayData(
       iteration: 1,
       date: DateTime(2024, 11, 01),
-      label: '',
       day: dayChestShoulders,
       slots: [
-        SlotData(
-          comment: '',
-          isSuperset: false,
-          exerciseIds: [1],
+        makeSlotData(
           setConfigs: [
-            SetConfigData(
-              exerciseId: 1,
-              exercise: testExercises[0],
-              slotEntryId: 1,
+            makeSetConfig(
+              exercise: benchPress,
               nrOfSets: 4,
               repetitions: 3,
-              repetitionsUnit: testRepetitionUnit1,
               weight: 100,
-              weightUnit: testWeightUnit1,
               restTime: 120,
               rir: 1.5,
               rpe: 8,
@@ -397,23 +404,15 @@ Routine getTestRoutine({List<Exercise>? exercises}) {
             ),
           ],
         ),
-        SlotData(
-          comment: '',
-          isSuperset: false,
-          exerciseIds: [6],
+        makeSlotData(
           setConfigs: [
-            SetConfigData(
-              exerciseId: 6,
-              exercise: testExercises[5],
-              slotEntryId: 1,
+            makeSetConfig(
+              exercise: sideRaises,
+              slotEntryId: 3,
               nrOfSets: 4,
               repetitions: 12,
-              repetitionsUnit: testRepetitionUnit1,
               weight: 10,
-              weightUnit: testWeightUnit1,
               restTime: 60,
-              rir: null,
-              rpe: null,
               textRepr: '4 sets 12x10kg',
             ),
           ],
@@ -423,23 +422,17 @@ Routine getTestRoutine({List<Exercise>? exercises}) {
     DayData(
       iteration: 1,
       date: DateTime(2024, 11, 02),
-      label: '',
       day: dayLegs,
       slots: [
-        SlotData(
+        makeSlotData(
           comment: 'Make sure to go deep. Slow down, and push through your heels',
-          isSuperset: false,
-          exerciseIds: [testExercises[4].id],
           setConfigs: [
-            SetConfigData(
-              exerciseId: testExercises[4].id,
-              exercise: testExercises[4],
-              slotEntryId: 1,
+            makeSetConfig(
+              exercise: squats,
+              slotEntryId: 2,
               nrOfSets: 4,
               repetitions: 3,
-              repetitionsUnit: testRepetitionUnit1,
               weight: 100,
-              weightUnit: testWeightUnit1,
               restTime: 120,
               rir: 1.5,
               rpe: 8,
@@ -449,23 +442,17 @@ Routine getTestRoutine({List<Exercise>? exercises}) {
         ),
       ],
     ),
-    DayData(
-      iteration: 1,
-      date: DateTime(2024, 11, 02),
-      label: 'null day (filled because of fitInWeek flag)',
-      day: null,
-      slots: [],
-    ),
-    DayData(
-      iteration: 1,
-      date: DateTime(2024, 11, 02),
-      label: 'null day (filled because of fitInWeek flag)',
-      day: null,
-      slots: [],
-    ),
+    for (var i = 0; i < 2; i++)
+      DayData(
+        iteration: 1,
+        date: DateTime(2024, 11, 02),
+        label: 'null day (filled because of fitInWeek flag)',
+        day: null,
+        slots: [],
+      ),
   ];
 
-  final routine = Routine(
+  return Routine(
     id: 1,
     created: DateTime(2021, 01, 01),
     name: '3 day workout',
@@ -480,6 +467,4 @@ Routine getTestRoutine({List<Exercise>? exercises}) {
     dayDataGym: dayDataGym,
     isHydrated: true,
   );
-
-  return routine;
 }

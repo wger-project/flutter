@@ -51,7 +51,7 @@ class _StubRoutinesRiverpod extends RoutinesRiverpod {
 
   @override
   Stream<RoutinesState> build() =>
-      Stream.value(RoutinesState(routines: [getTestRoutine()..sessions = _sessions]));
+      Stream.value(RoutinesState(routines: [getTestRoutine().copyWith(sessions: _sessions)]));
 }
 
 class _StubNutritionNotifier extends NutritionNotifier {

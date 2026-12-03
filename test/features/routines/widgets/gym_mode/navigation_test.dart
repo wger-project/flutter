@@ -21,6 +21,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:wger/features/routines/models/day_data.dart';
+import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/widgets/gym_mode/elapsed_time.dart';
@@ -28,6 +30,32 @@ import 'package:wger/features/routines/widgets/gym_mode/navigation.dart';
 
 import '../../../../../test_data/routines.dart';
 import '../../../../helpers/pump_app.dart';
+
+/// The test routine with a third slot on the first gym day, repeating its
+/// first slot under a slot entry of its own
+Routine withThirdSlot(Routine routine) {
+  final firstDay = routine.dayDataGym.first;
+  final firstSlot = firstDay.slots.first;
+  return routine.copyWith(
+    dayDataGym: [
+      DayData(
+        iteration: firstDay.iteration,
+        date: firstDay.date,
+        day: firstDay.day,
+        slots: [
+          ...firstDay.slots,
+          makeSlotData(
+            comment: firstSlot.comment,
+            setConfigs: [
+              for (final config in firstSlot.setConfigs) config.copyWith(slotEntryId: 4),
+            ],
+          ),
+        ],
+      ),
+      ...routine.dayDataGym.skip(1),
+    ],
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -77,8 +105,7 @@ void main() {
   });
 
   testWidgets('continuing from rest skips a completed slot', (tester) async {
-    final routine = getTestRoutine();
-    routine.dayDataGym.first.slots.add(routine.dayDataGym.first.slots.first);
+    final routine = withThirdSlot(getTestRoutine());
     final notifier = container.read(gymStateProvider.notifier);
     notifier.initData(routine, routine.days.first.id!, 1);
     final slots = notifier.state.pages.where((p) => p.type == PageType.set).toList();

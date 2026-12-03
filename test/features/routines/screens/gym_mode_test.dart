@@ -34,6 +34,7 @@ import 'package:wger/features/account/providers/user_profile_repository.dart';
 import 'package:wger/features/exercises/models/exercise.dart';
 import 'package:wger/features/exercises/providers/exercise_repository.dart';
 import 'package:wger/features/exercises/providers/exercises_notifier.dart';
+import 'package:wger/features/routines/models/day_data.dart';
 import 'package:wger/features/routines/models/log.dart';
 import 'package:wger/features/routines/models/repetition_unit.dart';
 import 'package:wger/features/routines/models/routine.dart';
@@ -73,6 +74,32 @@ import 'gym_mode_test.mocks.dart';
   UserProfileRepository,
   WorkoutNotificationService,
 ])
+/// The test routine with a third slot on the first gym day, repeating its
+/// first slot under a slot entry of its own
+Routine withThirdSlot(Routine routine) {
+  final firstDay = routine.dayDataGym.first;
+  final firstSlot = firstDay.slots.first;
+  return routine.copyWith(
+    dayDataGym: [
+      DayData(
+        iteration: firstDay.iteration,
+        date: firstDay.date,
+        day: firstDay.day,
+        slots: [
+          ...firstDay.slots,
+          makeSlotData(
+            comment: firstSlot.comment,
+            setConfigs: [
+              for (final config in firstSlot.setConfigs) config.copyWith(slotEntryId: 4),
+            ],
+          ),
+        ],
+      ),
+      ...routine.dayDataGym.skip(1),
+    ],
+  );
+}
+
 void main() {
   installFakeConnectivity();
 
@@ -540,8 +567,7 @@ void main() {
       setTestViewSize(tester, const Size(800, 1000));
       await PreferenceHelper.asyncPref.setBool(PREFS_SHOW_TIMER, timers);
       await PreferenceHelper.asyncPref.setBool(PREFS_SHOW_EXERCISES, overviews);
-      final routine = getTestRoutine();
-      routine.dayDataGym.first.slots.add(routine.dayDataGym.first.slots.first);
+      final routine = withThirdSlot(getTestRoutine());
       when(mockRoutinesRepo.watchAllDrift()).thenAnswer((_) => Stream.value([routine]));
       when(mockRoutinesRepo.fetchAndSetRoutineFullServer(any)).thenAnswer((_) async => routine);
       await tester.pumpWidget(renderGymMode());

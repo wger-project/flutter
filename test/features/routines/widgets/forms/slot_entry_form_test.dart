@@ -147,7 +147,7 @@ void main() {
       mockRoutinesRepository.editSlotEntryServer(
         argThat(
           isA<SlotEntry>()
-              .having((d) => d.id, 'id', null)
+              .having((d) => d.id, 'id', 1)
               .having((d) => d.slotId, 'slotId', 1)
               .having((d) => d.order, 'order', 1)
               .having((d) => d.type, 'type', SlotEntryType.myo)

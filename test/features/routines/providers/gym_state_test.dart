@@ -873,7 +873,7 @@ void main() {
       bool superset = false,
     }) {
       final exercises = getTestExercises();
-      final routine = getTestRoutine();
+      final base = getTestRoutine();
       SetConfigData config(int index) => SetConfigData(
         exerciseId: exercises[index].id,
         exercise: exercises[index],
@@ -883,25 +883,27 @@ void main() {
         restTime: 60,
         textRepr: '8x40kg',
       );
-      routine.dayDataGym = [
-        DayData(
-          iteration: 1,
-          date: DateTime(2026, 11, 27),
-          day: routine.days.first,
-          slots: [
-            for (var index = 0; index < slotCount; index++)
-              SlotData(
-                isSuperset: superset && index == 1,
-                exerciseIds: superset && index == 1
-                    ? [exercises[1].id, exercises[2].id]
-                    : [exercises[index].id],
-                setConfigs: superset && index == 1
-                    ? [config(1), config(2), config(1), config(2)]
-                    : [config(index)],
-              ),
-          ],
-        ),
-      ];
+      final routine = base.copyWith(
+        dayDataGym: [
+          DayData(
+            iteration: 1,
+            date: DateTime(2026, 11, 27),
+            day: base.days.first,
+            slots: [
+              for (var index = 0; index < slotCount; index++)
+                SlotData(
+                  isSuperset: superset && index == 1,
+                  exerciseIds: superset && index == 1
+                      ? [exercises[1].id, exercises[2].id]
+                      : [exercises[index].id],
+                  setConfigs: superset && index == 1
+                      ? [config(1), config(2), config(1), config(2)]
+                      : [config(index)],
+                ),
+            ],
+          ),
+        ],
+      );
       notifier.state = notifier.state.copyWith(
         routine: routine,
         showTimerPages: timers,

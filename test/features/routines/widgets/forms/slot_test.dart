@@ -42,33 +42,15 @@ void main() {
     final benchPress = routine.days[0].slots[0].entries[0].exerciseObj;
     final sideRaises = routine.days[0].slots[1].entries[0].exerciseObj;
 
-    SlotEntry makeEntry(int slotId, int exerciseId, {required exerciseObj}) {
-      return SlotEntry(
-        slotId: slotId,
-        type: SlotEntryType.normal,
-        order: 1,
-        exerciseId: exerciseId,
-        repetitionUnitId: 1,
-        repetitionRounding: 1,
-        weightUnitId: 1,
-        weightRounding: 1,
-        exercise: exerciseObj,
-      );
-    }
-
-    Slot makeSlot(int id, int order, SlotEntry entry) {
-      final s = Slot.withData(id: id, day: 1, order: order);
-      s.entries.add(entry);
-      return s;
-    }
-
     test('empty list returns empty map', () {
       final groups = computeSlotGroups([], 'en');
       expect(groups, isEmpty);
     });
 
     test('single slot is not grouped', () {
-      final slots = [makeSlot(1, 1, makeEntry(1, benchPress.id, exerciseObj: benchPress))];
+      final slots = [
+        makeSlot(id: 1, order: 1, entries: [makeSlotEntry(slotId: 1, exercise: benchPress)]),
+      ];
       final groups = computeSlotGroups(slots, 'en');
 
       expect(groups[0]!.groupSize, 1);
@@ -78,8 +60,8 @@ void main() {
 
     test('two consecutive same-exercise slots form a group', () {
       final slots = [
-        makeSlot(1, 1, makeEntry(1, benchPress.id, exerciseObj: benchPress)),
-        makeSlot(2, 2, makeEntry(2, benchPress.id, exerciseObj: benchPress)),
+        makeSlot(id: 1, order: 1, entries: [makeSlotEntry(slotId: 1, exercise: benchPress)]),
+        makeSlot(id: 2, order: 2, entries: [makeSlotEntry(slotId: 2, exercise: benchPress)]),
       ];
       final groups = computeSlotGroups(slots, 'en');
 
@@ -93,8 +75,8 @@ void main() {
 
     test('different exercises are not grouped', () {
       final slots = [
-        makeSlot(1, 1, makeEntry(1, benchPress.id, exerciseObj: benchPress)),
-        makeSlot(2, 2, makeEntry(2, sideRaises.id, exerciseObj: sideRaises)),
+        makeSlot(id: 1, order: 1, entries: [makeSlotEntry(slotId: 1, exercise: benchPress)]),
+        makeSlot(id: 2, order: 2, entries: [makeSlotEntry(slotId: 2, exercise: sideRaises)]),
       ];
       final groups = computeSlotGroups(slots, 'en');
 
@@ -105,10 +87,10 @@ void main() {
     test('only consecutive same-exercise slots are grouped', () {
       // Bench, Bench, Side raises, Bench → group[2], single, single
       final slots = [
-        makeSlot(1, 1, makeEntry(1, benchPress.id, exerciseObj: benchPress)),
-        makeSlot(2, 2, makeEntry(2, benchPress.id, exerciseObj: benchPress)),
-        makeSlot(3, 3, makeEntry(3, sideRaises.id, exerciseObj: sideRaises)),
-        makeSlot(4, 4, makeEntry(4, benchPress.id, exerciseObj: benchPress)),
+        makeSlot(id: 1, order: 1, entries: [makeSlotEntry(slotId: 1, exercise: benchPress)]),
+        makeSlot(id: 2, order: 2, entries: [makeSlotEntry(slotId: 2, exercise: benchPress)]),
+        makeSlot(id: 3, order: 3, entries: [makeSlotEntry(slotId: 3, exercise: sideRaises)]),
+        makeSlot(id: 4, order: 4, entries: [makeSlotEntry(slotId: 4, exercise: benchPress)]),
       ];
       final groups = computeSlotGroups(slots, 'en');
 
@@ -119,13 +101,17 @@ void main() {
     });
 
     test('superset slots (multiple entries) are never grouped', () {
-      final supersetSlot = Slot.withData(id: 1, day: 1, order: 1);
-      supersetSlot.entries.add(makeEntry(1, benchPress.id, exerciseObj: benchPress));
-      supersetSlot.entries.add(makeEntry(1, sideRaises.id, exerciseObj: sideRaises));
+      final supersetSlot = makeSlot(
+        id: 1,
+        entries: [
+          makeSlotEntry(slotId: 1, exercise: benchPress),
+          makeSlotEntry(slotId: 1, exercise: sideRaises),
+        ],
+      );
 
       final slots = [
         supersetSlot,
-        makeSlot(2, 2, makeEntry(2, benchPress.id, exerciseObj: benchPress)),
+        makeSlot(id: 2, order: 2, entries: [makeSlotEntry(slotId: 2, exercise: benchPress)]),
       ];
       final groups = computeSlotGroups(slots, 'en');
 

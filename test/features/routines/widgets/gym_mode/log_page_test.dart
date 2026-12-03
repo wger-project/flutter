@@ -156,37 +156,39 @@ void main() {
 
     testWidgets('handles null reps/weight without crashing', (tester) async {
       final notifier = container.read(gymStateProvider.notifier);
-      final routine = testdata.getTestRoutine();
-      routine.dayDataGym = [
-        DayData(
-          iteration: 1,
-          date: DateTime(2024, 11, 01),
-          label: '',
-          day: routine.dayDataGym.first.day,
-          slots: [
-            SlotData(
-              isSuperset: false,
-              exerciseIds: [testExercises[0].id],
-              setConfigs: [
-                SetConfigData(
-                  exerciseId: testExercises[0].id,
-                  exercise: testExercises[0],
-                  slotEntryId: 1,
-                  nrOfSets: 1,
-                  repetitions: null,
-                  repetitionsUnit: null,
-                  weight: null,
-                  weightUnit: null,
-                  restTime: 120,
-                  rir: 1.5,
-                  rpe: 8,
-                  textRepr: '3x100kg',
-                ),
-              ],
-            ),
-          ],
-        ),
-      ];
+      final base = testdata.getTestRoutine();
+      final routine = base.copyWith(
+        dayDataGym: [
+          DayData(
+            iteration: 1,
+            date: DateTime(2024, 11, 01),
+            label: '',
+            day: base.dayDataGym.first.day,
+            slots: [
+              SlotData(
+                isSuperset: false,
+                exerciseIds: [testExercises[0].id],
+                setConfigs: [
+                  SetConfigData(
+                    exerciseId: testExercises[0].id,
+                    exercise: testExercises[0],
+                    slotEntryId: 1,
+                    nrOfSets: 1,
+                    repetitions: null,
+                    repetitionsUnit: null,
+                    weight: null,
+                    weightUnit: null,
+                    restTime: 120,
+                    rir: 1.5,
+                    rpe: 8,
+                    textRepr: '3x100kg',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
       notifier.initData(routine, routine.days.first.id!, 1);
       notifier.setCurrentPage(2);
 

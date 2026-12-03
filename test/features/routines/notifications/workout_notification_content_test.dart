@@ -23,14 +23,42 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:wger/core/consts.dart';
 import 'package:wger/features/exercises/models/image.dart';
+import 'package:wger/features/routines/models/day_data.dart';
 import 'package:wger/features/routines/models/log.dart';
 import 'package:wger/features/routines/models/page_progress.dart';
+import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/notifications/workout_notification_content.dart';
 import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
 import '../../../../test_data/routines.dart';
+
+/// The test routine with a third slot on the first gym day, repeating its
+/// first slot under a slot entry of its own
+Routine withThirdSlot(Routine routine) {
+  final firstDay = routine.dayDataGym.first;
+  final firstSlot = firstDay.slots.first;
+  return routine.copyWith(
+    dayDataGym: [
+      DayData(
+        iteration: firstDay.iteration,
+        date: firstDay.date,
+        day: firstDay.day,
+        slots: [
+          ...firstDay.slots,
+          makeSlotData(
+            comment: firstSlot.comment,
+            setConfigs: [
+              for (final config in firstSlot.setConfigs) config.copyWith(slotEntryId: 4),
+            ],
+          ),
+        ],
+      ),
+      ...routine.dayDataGym.skip(1),
+    ],
+  );
+}
 
 void main() {
   final now = DateTime.utc(2025, 3, 29, 14, 33);
@@ -90,8 +118,7 @@ void main() {
   group('Rest', () {
     for (final overviews in [false, true]) {
       test('next notification skips completed slots (overviews=$overviews)', () {
-        final routine = getTestRoutine();
-        routine.dayDataGym.first.slots.add(routine.dayDataGym.first.slots.first);
+        final routine = withThirdSlot(getTestRoutine());
         notifier.state = notifier.state.copyWith(routine: routine, showExercisePages: overviews);
         notifier.calculatePages();
         final slots = notifier.state.pages.where((p) => p.type == PageType.set).toList();
