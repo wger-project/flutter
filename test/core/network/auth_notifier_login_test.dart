@@ -17,9 +17,7 @@
  */
 
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -40,6 +38,7 @@ import 'package:wger/features/account/providers/account_notifier.dart';
 import 'package:wger/features/account/providers/account_repository.dart';
 import 'package:wger/features/account/providers/timezone_sync.dart';
 
+import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/fake_auth_environment.dart';
 import 'auth_notifier_login_test.mocks.dart';
 
@@ -71,16 +70,12 @@ void main() {
   late MockAccountRepository mockAccountRepo;
 
   // Backing dir for the on-disk PowerSync wipe path (instance never built in
-  // these tests). When [failDbPathLookup] is set, the path lookup throws so
-  // tests can exercise a failed wipe.
-  late Directory tmpDir;
-  var failDbPathLookup = false;
-  const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
+  // these tests). Set its `failLookup` so tests can exercise a failed wipe.
+  late FakePathProvider pathProvider;
 
-  const serverUrl = 'https://wger.example';
+  const serverUrl = testServerUrl;
   const username = 'alice';
   const password = 'hunter2';
-  const powerSyncUrl = 'https://ps.example/';
 
   const tAccount = Account(
     username: username,
@@ -91,18 +86,7 @@ void main() {
 
   final tHeadlessLogin = Uri.parse('$serverUrl/allauth/app/v1/auth/login');
   final tHeadlessSignup = Uri.parse('$serverUrl/allauth/app/v1/auth/signup');
-  final tVersion = Uri.parse('$serverUrl/api/v2/version/');
-  final tMinAppVersion = Uri.parse('$serverUrl/api/v2/min-app-version/');
-  final tPowerSyncToken = Uri.parse('$serverUrl/api/v2/powersync-token');
-  final tLiveness = Uri.parse('${powerSyncUrl}probes/liveness');
-
-  /// Builds a JWT-shaped string with the given payload. Signature is a sham,
-  /// we only decode the middle segment.
-  String makeJwt(Map<String, dynamic> payload) {
-    String enc(Map<String, dynamic> m) =>
-        base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
-    return '${enc({'alg': 'HS256', 'typ': 'JWT'})}.${enc(payload)}.signature';
-  }
+  final tVersion = const AuthBackendUris().version;
 
   ProviderContainer makeContainer() {
     final c = ProviderContainer(
@@ -127,51 +111,15 @@ void main() {
 
     // Point the on-disk wipe path at a real temp dir so the user-switch wipe
     // succeeds (no file present -> no-op), mirroring a device with no DB yet.
-    failDbPathLookup = false;
-    tmpDir = Directory.systemTemp.createTempSync('wger_login_ps');
-    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(pathProviderChannel, (call) async {
-      if (failDbPathLookup) {
-        throw PlatformException(code: 'unavailable', message: 'simulated path lookup failure');
-      }
-      return call.method == 'getApplicationSupportDirectory' ? tmpDir.path : null;
-    });
-    addTearDown(() {
-      messenger.setMockMethodCallHandler(pathProviderChannel, null);
-      if (tmpDir.existsSync()) {
-        tmpDir.deleteSync(recursive: true);
-      }
-    });
+    pathProvider = FakePathProvider.install(prefix: 'wger_login_ps');
 
-    // Default gating-chain mocks (happy path). Login-flow tests override
-    // only what they care about.
-    when(mockClient.get(tVersion)).thenAnswer((_) async => Response('"99.99.99"', 200));
-    when(mockClient.get(tMinAppVersion)).thenAnswer((_) async => Response('"0.0.1"', 200));
-    when(
-      mockClient.get(tPowerSyncToken, headers: anyNamed('headers')),
-    ).thenAnswer(
-      (_) async => Response(
-        jsonEncode({'token': 'ps-jwt', 'powersync_url': powerSyncUrl}),
-        200,
-      ),
-    );
-    when(mockClient.get(tLiveness)).thenAnswer((_) async => Response('OK', 200));
     // _serverConfigSane probe → null `next` means clean.
     when(
       mockClient.get(any, headers: anyNamed('headers')),
     ).thenAnswer((_) async => Response(jsonEncode({'next': null}), 200));
-    // Re-stub the explicit ones (any-match above otherwise wins).
-    when(mockClient.get(tVersion)).thenAnswer((_) async => Response('"99.99.99"', 200));
-    when(mockClient.get(tMinAppVersion)).thenAnswer((_) async => Response('"0.0.1"', 200));
-    when(
-      mockClient.get(tPowerSyncToken, headers: anyNamed('headers')),
-    ).thenAnswer(
-      (_) async => Response(
-        jsonEncode({'token': 'ps-jwt', 'powersync_url': powerSyncUrl}),
-        200,
-      ),
-    );
-    when(mockClient.get(tLiveness)).thenAnswer((_) async => Response('OK', 200));
+    // Default gating-chain mocks (happy path), after the any-match above so
+    // they win. Login-flow tests override only what they care about.
+    stubAuthBackend(mockClient);
   });
 
   group('login: headless happy path', () {
@@ -499,7 +447,7 @@ void main() {
       // next start re-detect the switch and retry.
       await PreferenceHelper.asyncPref.setString(PREFS_DB_OWNER_USER_ID, '5');
       stubLoginSuccess(makeJwt({'sub': '7', 'exp': 1900000000}));
-      failDbPathLookup = true;
+      pathProvider.failLookup = true;
 
       final container = makeContainer();
       await container.read(authProvider.future);

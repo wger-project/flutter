@@ -20,8 +20,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/measurements/models/measurement_calculation.dart';
 import 'package:wger/features/measurements/models/measurement_category.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../../helpers/pump_app.dart';
 
 void main() {
   group('the table', () {
@@ -73,10 +73,8 @@ void main() {
       // added to the table without a string would otherwise show a wrong name
       late BuildContext ctx;
       await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
+        testApp(
+          Builder(
             builder: (context) {
               ctx = context;
               return const SizedBox.shrink();

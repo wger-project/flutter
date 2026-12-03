@@ -29,12 +29,11 @@ import 'package:wger/features/account/providers/user_profile_repository.dart';
 import 'package:wger/features/measurements/models/measurement_entry.dart';
 import 'package:wger/features/measurements/providers/measurement_repository.dart';
 import 'package:wger/features/measurements/widgets/weight_form.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/body_weight.dart';
 import '../../../../test_data/profile.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'weight_form_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository, UserProfileRepository])
@@ -57,20 +56,16 @@ void main() {
     MeasurementEntry? entry,
     List<Override> overrides = const [],
   }) {
-    return ProviderScope(
+    return testApp(
+      Scaffold(
+        body: SingleChildScrollView(child: WeightForm(getBodyWeightCategory(), entry)),
+      ),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockRepo),
         userProfileRepositoryProvider.overrideWithValue(mockProfileRepo),
         ...overrides,
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(child: WeightForm(getBodyWeightCategory(), entry)),
-        ),
-      ),
+      locale: Locale(locale),
     );
   }
 
@@ -182,17 +177,13 @@ void main() {
       await tester.runAsync(pumpEventQueue);
 
       await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: WeightForm(getBodyWeightCategory()),
-              ),
+        testApp(
+          Scaffold(
+            body: SingleChildScrollView(
+              child: WeightForm(getBodyWeightCategory()),
             ),
           ),
+          container: container,
         ),
       );
       await tester.pumpAndSettle();
@@ -224,17 +215,13 @@ void main() {
       await tester.runAsync(pumpEventQueue);
 
       await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: WeightForm(getBodyWeightCategory()),
-              ),
+        testApp(
+          Scaffold(
+            body: SingleChildScrollView(
+              child: WeightForm(getBodyWeightCategory()),
             ),
           ),
+          container: container,
         ),
       );
       await tester.pumpAndSettle();

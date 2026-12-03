@@ -55,7 +55,7 @@ features/<feature>/
 ```
 test/
 ├── features/<feature>/..., core/, database/, powersync/   mirror lib/ one file per source file (<name>_test.dart)
-├── helpers/              in_memory_drift, fake_auth_notifier, fake_auth_environment, ...
+├── helpers/              pump_app, fake_auth_backend, in_memory_drift, fake_auth_notifier, fake_auth_environment, dst, ...
 ├── fixtures/             raw JSON API responses (fixture_reader.dart)
 └── screenshots/          store screenshot scene builders
 test_data/                shared Dart fixtures (getTestRoutine(), ...), structural variants stay in the test
@@ -97,7 +97,7 @@ integration_test/         screenshot driver
 - **Assert instants, never the local wall clock.** `expect(converted, DateTime.parse('...11:15'))` only holds in one zone; use `isAtSameMomentAs` against a `DateTime.utc(...)`, or compare UTC components. CI pins `TZ=Europe/Berlin`, so a local-time assumption stays invisible there and turns the suite red for everyone else.
 - **Capture the payload on REST writes.** `verify(base.post(any, uri))` only pins the routing; a renamed or dropped field surfaces as a server-side 400. Use `verify(base.post(captureAny, uri)).captured` and assert the wire names.
 - **Structural fixture variants belong in the test**, not in the shared corpus in `test_data/`: growing `getTestRoutine()` shifts expectations in dozens of files. Build the superset slot, the rest day, the empty plan locally. (This is why supersets had no coverage at all: the shared fixture defined what was testable.)
-- **Widget tests:** `tester.view.physicalSize`/`devicePixelRatio` always with `addTearDown(tester.view.reset)`, and every test sets the size it needs itself — two log-screen tests were silently living off the one a previous test left behind. `installFakeAuthEnvironment()` registers a `setUp`, so it goes at the top of `main()`; calling it inside another `setUp` throws at runtime.
+- **Widget tests:** build the app shell with `testApp`/`pumpApp` from `test/helpers/pump_app.dart` (`pumpRoute` for a screen that needs a route below it or route arguments), not a hand-written `ProviderScope` + `MaterialApp`. Set sizes through `pumpApp(size: ...)`/`setTestViewSize`, or `tester.view.physicalSize`/`devicePixelRatio` always with `addTearDown(tester.view.reset)`; never `setSurfaceSize`, which `tester.view.reset` doesn't undo. Every test sets the size it needs itself — two log-screen tests were silently living off the one a previous test left behind. Auth tests stub the backend with `test/helpers/fake_auth_backend.dart` (`stubAuthBackend`, `makeJwt`, `seedSavedLogin`, `FakePathProvider`). `installFakeAuthEnvironment()` registers a `setUp`, so it goes at the top of `main()`; calling it inside another `setUp` throws at runtime.
 
 ## Scope
 

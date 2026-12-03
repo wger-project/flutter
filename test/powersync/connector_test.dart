@@ -33,6 +33,7 @@ import 'package:wger/database/converters/date_only_text_converter.dart';
 import 'package:wger/powersync/api_client.dart';
 import 'package:wger/powersync/connector.dart';
 
+import '../helpers/fake_auth_backend.dart';
 import '../helpers/in_memory_drift.dart';
 import 'connector_test.mocks.dart';
 
@@ -48,18 +49,6 @@ void main() {
   setUp(() {
     connector = DjangoConnector(baseUrl: 'http://example.invalid', apiClient: MockApiClient());
   });
-
-  /// Builds a JWT-shaped string with the given payload (signature is a sham,
-  /// we only ever decode the middle segment).
-  String makeJwt(Map<String, dynamic> payload) {
-    String enc(Map<String, dynamic> m) => base64Url
-        .encode(utf8.encode(jsonEncode(m)))
-        .replaceAll(
-          '=',
-          '',
-        );
-    return '${enc({'alg': 'HS256', 'typ': 'JWT'})}.${enc(payload)}.signature';
-  }
 
   group('genericTransform', () {
     test('injects the row id and copies all fields', () {

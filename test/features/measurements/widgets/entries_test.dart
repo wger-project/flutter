@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -31,12 +30,11 @@ import 'package:wger/features/measurements/widgets/charts/stacked_bar_chart.dart
 import 'package:wger/features/measurements/widgets/entries.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/measurements.dart';
 import '../../../helpers/measurement_chart_buckets.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'entries_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository, NutritionRepository, IngredientRepository])
@@ -66,7 +64,14 @@ void main() {
     final mockRepo = repo ?? MockMeasurementRepository();
     stubMeasurementReads(mockRepo, [category], entries);
 
-    return ProviderScope(
+    return testApp(
+      Scaffold(
+        body: EntriesList(
+          category,
+          range: ChartRange.last3Months,
+          onRangeChanged: (_) {},
+        ),
+      ),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockRepo),
         nutritionRepositoryProvider.overrideWithValue(MockNutritionRepository()),
@@ -75,17 +80,6 @@ void main() {
         measurementChartBucketsProvider.overrideWith(chartBucketsFrom(entries)),
         measurementGroupBucketsProvider.overrideWith(groupBucketsFrom([category], entries)),
       ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: EntriesList(
-            category,
-            range: ChartRange.last3Months,
-            onRangeChanged: (_) {},
-          ),
-        ),
-      ),
     );
   }
 

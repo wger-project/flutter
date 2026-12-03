@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -29,13 +28,12 @@ import 'package:wger/features/measurements/models/measurement_calculation.dart';
 import 'package:wger/features/measurements/models/measurement_category.dart';
 import 'package:wger/features/measurements/providers/measurement_repository.dart';
 import 'package:wger/features/measurements/widgets/forms/category.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/exercises.dart';
 import '../../../../../test_data/measurements.dart';
 import '../../../../helpers/fake_auth_environment.dart';
 import '../../../../helpers/measurement_repository_stubs.dart';
+import '../../../../helpers/pump_app.dart';
 import 'category_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository, ExerciseRepository, UserProfileRepository])
@@ -62,17 +60,13 @@ void main() {
   /// The form as the app shows it: the screen hands it the space and the form
   /// brings its own scrolling, see FormScreenArguments.hasListView
   Widget wrap(Widget child) {
-    return ProviderScope(
+    return testApp(
+      Scaffold(body: child),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockRepo),
         exerciseRepositoryProvider.overrideWithValue(mockExerciseRepo),
         userProfileRepositoryProvider.overrideWithValue(mockProfileRepo),
       ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: child),
-      ),
     );
   }
 

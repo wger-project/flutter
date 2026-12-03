@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +34,7 @@ import 'package:wger/core/shared_preferences.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 import 'package:wger/l10n/localizations_delegates.dart';
 
+import '../helpers/fake_auth_backend.dart';
 import '../helpers/fake_auth_environment.dart';
 import 'recovery_screens_test.mocks.dart';
 
@@ -48,15 +48,9 @@ void main() {
   late MockClient mockClient;
   late MockSecureTokenStorage mockSecureStorage;
 
-  const serverUrl = 'https://wger.example';
-  const accessToken = 'access-token-12345';
-  const powerSyncUrl = 'https://ps.example/';
-
-  final tProbe = Uri.parse('$serverUrl/api/v2/routine/?limit=1');
-  final tVersion = Uri.parse('$serverUrl/api/v2/version/');
-  final tMinAppVersion = Uri.parse('$serverUrl/api/v2/min-app-version/');
-  final tPowerSyncToken = Uri.parse('$serverUrl/api/v2/powersync-token');
-  final tLiveness = Uri.parse('${powerSyncUrl}probes/liveness');
+  const uris = AuthBackendUris();
+  final tProbe = uris.probe;
+  final tLiveness = uris.liveness;
 
   Widget wrap(Widget child) {
     return ProviderScope(
@@ -97,33 +91,15 @@ void main() {
     when(mockSecureStorage.readRefreshToken()).thenAnswer((_) async => null);
     when(mockSecureStorage.writeRefreshToken(any)).thenAnswer((_) async {});
 
-    // Wipe async prefs between tests (the platform instance is shared).
-    final prefs = PreferenceHelper.asyncPref;
-
     // Saved login → autoLogin runs the full probe path.
-    await prefs.setString(PREFS_ACCESS_TOKEN, accessToken);
-    await prefs.setInt(
-      PREFS_ACCESS_EXPIRES_AT,
-      DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
-    );
-    await prefs.setString(PREFS_SERVER_URL, serverUrl);
+    await seedSavedLogin();
 
     // Default happy-path mocks. Test groups override one of these to
     // steer the auth notifier into the targeted recovery state.
     when(
       mockClient.get(tProbe, headers: anyNamed('headers')),
     ).thenAnswer((_) async => Response('', 200));
-    when(mockClient.get(tVersion)).thenAnswer((_) async => Response('"99.99.99"', 200));
-    when(mockClient.get(tMinAppVersion)).thenAnswer((_) async => Response('"0.0.1"', 200));
-    when(
-      mockClient.get(tPowerSyncToken, headers: anyNamed('headers')),
-    ).thenAnswer(
-      (_) async => Response(
-        json.encode({'token': 'jwt', 'powersync_url': powerSyncUrl}),
-        200,
-      ),
-    );
-    when(mockClient.get(tLiveness)).thenAnswer((_) async => Response('OK', 200));
+    stubAuthBackend(mockClient, uris: uris);
   });
 
   group('PowerSyncUnreachableScreen', () {

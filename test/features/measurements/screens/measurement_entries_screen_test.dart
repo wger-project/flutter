@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -33,12 +32,11 @@ import 'package:wger/features/measurements/screens/measurement_entries_screen.da
 import 'package:wger/features/measurements/widgets/charts/line_chart.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/measurements.dart';
 import '../../../helpers/measurement_chart_buckets.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'measurement_entries_screen_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository, NutritionRepository, IngredientRepository])
@@ -78,7 +76,16 @@ void main() {
       stubMeasurementReads(mockMeasurementRepo, [getMeasurementCategories()[0]], entries);
     }
 
-    return ProviderScope(
+    return testApp(
+      TextButton(
+        onPressed: () => key.currentState!.push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(arguments: '1'),
+            builder: (_) => const MeasurementEntriesScreen(),
+          ),
+        ),
+        child: Container(),
+      ),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockMeasurementRepo),
         // A fresh accessor per test: the app-wide singleton keeps the
@@ -89,21 +96,8 @@ void main() {
         nutritionRepositoryProvider.overrideWithValue(mockNutritionRepo),
         ingredientRepositoryProvider.overrideWithValue(mockIngredientRepo),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: TextButton(
-          onPressed: () => key.currentState!.push(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(arguments: '1'),
-              builder: (_) => const MeasurementEntriesScreen(),
-            ),
-          ),
-          child: Container(),
-        ),
-      ),
+      locale: Locale(locale),
+      navigatorKey: key,
     );
   }
 

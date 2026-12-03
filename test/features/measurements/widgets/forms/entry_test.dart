@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -27,11 +26,10 @@ import 'package:wger/features/measurements/models/measurement_entry.dart';
 import 'package:wger/features/measurements/providers/measurement_repository.dart';
 import 'package:wger/features/measurements/widgets/forms/entry.dart';
 import 'package:wger/features/measurements/widgets/imported_entry_warning.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/measurements.dart';
 import '../../../../helpers/measurement_repository_stubs.dart';
+import '../../../../helpers/pump_app.dart';
 import 'entry_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository])
@@ -45,17 +43,13 @@ void main() {
   });
 
   Widget wrap(Widget child) {
-    return ProviderScope(
+    return testApp(
+      Scaffold(
+        body: SingleChildScrollView(child: child),
+      ),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockRepo),
       ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(child: child),
-        ),
-      ),
     );
   }
 

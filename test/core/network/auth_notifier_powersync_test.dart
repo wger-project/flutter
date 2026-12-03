@@ -40,6 +40,7 @@ import 'package:wger/core/network/powersync_session.dart';
 import 'package:wger/core/network/secure_token_storage.dart';
 import 'package:wger/core/shared_preferences.dart';
 
+import '../../helpers/fake_auth_backend.dart';
 import '../../helpers/fake_auth_environment.dart';
 import '../../helpers/fake_connectivity.dart';
 import 'auth_notifier_powersync_test.mocks.dart';
@@ -79,25 +80,20 @@ void main() {
   late MockSecureTokenStorage mockSecureStorage;
 
   // Backing dir for the on-disk PowerSync wipe path (instance never built in
-  // these tests). When [failDbPathLookup] is set, the path lookup throws so
-  // tests can exercise a failed wipe.
-  late Directory tmpDir;
-  var failDbPathLookup = false;
-  const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
+  // these tests). Set its `failLookup` so tests can exercise a failed wipe.
+  late FakePathProvider pathProvider;
 
-  const serverUrl = 'https://wger.example';
+  const serverUrl = testServerUrl;
   const accessToken = 'access-token-12345';
-  const powerSyncUrl = 'https://ps.example/';
 
-  // makeUri() defaults to a trailing slash; powersync-token is registered
-  // without one on the Django side.
-  final tProbe = Uri.parse('$serverUrl/api/v2/routine/?limit=1');
-  final tVersion = Uri.parse('$serverUrl/api/v2/version/');
-  final tMinAppVersion = Uri.parse('$serverUrl/api/v2/min-app-version/');
-  final tPowerSyncToken = Uri.parse('$serverUrl/api/v2/powersync-token');
-  final tLiveness = Uri.parse('${powerSyncUrl}probes/liveness');
-  final tFallbackLiveness = Uri.parse('$serverUrl/ps/probes/liveness');
-  final tHeadlessRefresh = Uri.parse('$serverUrl/allauth/app/v1/tokens/refresh');
+  const uris = AuthBackendUris();
+  final tProbe = uris.probe;
+  final tVersion = uris.version;
+  final tMinAppVersion = uris.minAppVersion;
+  final tPowerSyncToken = uris.powerSyncToken;
+  final tLiveness = uris.liveness;
+  final tFallbackLiveness = uris.fallbackLiveness;
+  final tHeadlessRefresh = uris.headlessRefresh;
 
   /// Builds a fresh ProviderContainer with the mock HTTP client wired into
   /// the auth notifier. Auto-disposes after the test.
@@ -121,55 +117,22 @@ void main() {
     when(mockSecureStorage.writeRefreshToken(any)).thenAnswer((_) async {});
 
     // Point the on-disk wipe path at a real temp dir so a wiping logout
-    // succeeds (no file present -> no-op). Set [failDbPathLookup] to make the
+    // succeeds (no file present -> no-op). Set its `failLookup` to make the
     // lookup throw and exercise a failed wipe.
-    failDbPathLookup = false;
-    tmpDir = Directory.systemTemp.createTempSync('wger_ps_auth');
-    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(pathProviderChannel, (call) async {
-      if (failDbPathLookup) {
-        throw PlatformException(code: 'unavailable', message: 'simulated path lookup failure');
-      }
-      return call.method == 'getApplicationSupportDirectory' ? tmpDir.path : null;
-    });
-    addTearDown(() {
-      messenger.setMockMethodCallHandler(pathProviderChannel, null);
-      if (tmpDir.existsSync()) {
-        tmpDir.deleteSync(recursive: true);
-      }
-    });
-
-    // Wipe async prefs between tests (the platform instance is shared).
-    final prefs = PreferenceHelper.asyncPref;
+    pathProvider = FakePathProvider.install(prefix: 'wger_ps_auth');
 
     // Persist a logged-in user so auto-login actually runs. The expiry sits
     // far enough in the future that no test trips the pre-emptive refresh
     // unless it re-seeds the bundle itself.
-    await prefs.setString(PREFS_ACCESS_TOKEN, accessToken);
-    await prefs.setInt(
-      PREFS_ACCESS_EXPIRES_AT,
-      DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
-    );
-    await prefs.setString(PREFS_SERVER_URL, serverUrl);
+    await seedSavedLogin(serverUrl: serverUrl, accessToken: accessToken);
 
     // Default happy-path mocks. Individual tests override what they need.
     when(
       mockClient.get(tProbe, headers: anyNamed('headers')),
     ).thenAnswer((_) async => Response('', 200));
 
-    when(mockClient.get(tVersion)).thenAnswer((_) async => Response('"99.99.99"', 200));
-    when(mockClient.get(tMinAppVersion)).thenAnswer((_) async => Response('"0.0.1"', 200));
+    stubAuthBackend(mockClient, uris: uris);
 
-    when(
-      mockClient.get(tPowerSyncToken, headers: anyNamed('headers')),
-    ).thenAnswer(
-      (_) async => Response(
-        json.encode({'token': 'jwt-token', 'powersync_url': powerSyncUrl}),
-        200,
-      ),
-    );
-
-    when(mockClient.get(tLiveness)).thenAnswer((_) async => Response('OK', 200));
     // When the advertised URL fails its probe, the resolution falls back to
     // <serverUrl>/ps/. A 404 keeps the "unreachable" scenarios unreachable;
     // fallback-specific tests override this.
@@ -634,12 +597,6 @@ void main() {
     // from a 403 the way AuthHttpClient does. An access token past its
     // lifetime (a retry from the PowerSync-unreachable screen a while after
     // the login) therefore has to be renewed before the probe runs.
-    String makeJwt(Map<String, dynamic> payload) {
-      String enc(Map<String, dynamic> m) =>
-          base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
-      return '${enc({'alg': 'HS256', 'typ': 'JWT'})}.${enc(payload)}.signature';
-    }
-
     late String newAccess;
 
     setUp(() async {
@@ -796,14 +753,9 @@ void main() {
     test('wipes the headless-JWT prefs bundle and the secure-storage refresh token', () async {
       // Seed both formats so we can assert each gets removed.
       final prefs = PreferenceHelper.asyncPref;
-      await prefs.setString(PREFS_ACCESS_TOKEN, 'jwt-access');
       // A live token: an expired one would send the never-synced auto-login
       // through a refresh first, which is not what this test is about
-      await prefs.setInt(
-        PREFS_ACCESS_EXPIRES_AT,
-        DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
-      );
-      await prefs.setString(PREFS_SERVER_URL, serverUrl);
+      await seedSavedLogin(accessToken: 'jwt-access');
 
       final container = makeContainer();
       await container.read(authProvider.future);
@@ -821,21 +773,8 @@ void main() {
       // logout from the PowerSync-unreachable screen) the wipe must remove the
       // on-disk file, otherwise the owner marker is reset to null while the
       // previous user's data lingers -> the next different user docks onto it.
-      final tmpDir = Directory.systemTemp.createTempSync('wger_ps_logout');
-      const channel = MethodChannel('plugins.flutter.io/path_provider');
-      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(
-        channel,
-        (call) async => call.method == 'getApplicationSupportDirectory' ? tmpDir.path : null,
-      );
-      addTearDown(() {
-        messenger.setMockMethodCallHandler(channel, null);
-        if (tmpDir.existsSync()) {
-          tmpDir.deleteSync(recursive: true);
-        }
-      });
-
-      final dbFile = File('${tmpDir.path}/powersync-wger.db')..writeAsStringSync('user-7-data');
+      final dbFile = File('${pathProvider.dir.path}/powersync-wger.db')
+        ..writeAsStringSync('user-7-data');
       final prefs = PreferenceHelper.asyncPref;
       await prefs.setString(PREFS_DB_OWNER_USER_ID, '7');
       // Logout keeps the local DB by default; opt out so the file is wiped.
@@ -863,7 +802,7 @@ void main() {
       await container.read(authProvider.notifier).revalidationDone;
 
       // Make the on-disk wipe fail.
-      failDbPathLookup = true;
+      pathProvider.failLookup = true;
       await container.read(authProvider.notifier).logout();
 
       // Credentials are still cleared (the user logged out), but the marker
@@ -968,12 +907,6 @@ void main() {
   group('background revalidation: headless pre-emptive refresh', () {
     final tRefresh = Uri.parse('$serverUrl/allauth/app/v1/tokens/refresh');
 
-    String makeJwt(Map<String, dynamic> payload) {
-      String enc(Map<String, dynamic> m) =>
-          base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
-      return '${enc({'alg': 'HS256', 'typ': 'JWT'})}.${enc(payload)}.signature';
-    }
-
     test(
       'expired access token + valid refresh token → refresh runs first, probe succeeds, '
       'session kept',
@@ -1060,23 +993,7 @@ void main() {
   group('refreshAccessToken', () {
     final tRefresh = Uri.parse('$serverUrl/allauth/app/v1/tokens/refresh');
 
-    /// Builds a JWT-shaped string with the given payload (signature is a sham,
-    /// we only ever decode the middle segment).
-    String makeJwt(Map<String, dynamic> payload) {
-      String enc(Map<String, dynamic> m) =>
-          base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
-      return '${enc({'alg': 'HS256', 'typ': 'JWT'})}.${enc(payload)}.signature';
-    }
-
-    Future<void> seedHeadlessBundle() async {
-      final prefs = PreferenceHelper.asyncPref;
-      await prefs.setString(PREFS_ACCESS_TOKEN, 'old-access');
-      await prefs.setInt(
-        PREFS_ACCESS_EXPIRES_AT,
-        DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
-      );
-      await prefs.setString(PREFS_SERVER_URL, serverUrl);
-    }
+    Future<void> seedHeadlessBundle() => seedSavedLogin(accessToken: 'old-access');
 
     test('happy path: persists rotated refresh + updates state with new access/exp', () async {
       await seedHeadlessBundle();
@@ -1512,12 +1429,6 @@ void main() {
   });
 
   group('involuntary logout surfacing', () {
-    String makeJwt(Map<String, dynamic> payload) {
-      String enc(Map<String, dynamic> m) =>
-          base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
-      return '${enc({'alg': 'HS256', 'typ': 'JWT'})}.${enc(payload)}.signature';
-    }
-
     /// Replaces the legacy seed from setUp with a restored headless-JWT
     /// session whose access token expires at [expiresAt].
     Future<void> seedJwtSession({required DateTime expiresAt}) async {

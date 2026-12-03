@@ -21,15 +21,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wger/core/network/jwt.dart';
 
-void main() {
-  /// Builds a JWT-shaped string with the given payload (signature is a sham,
-  /// we only ever decode the middle segment).
-  String makeJwt(Map<String, dynamic> payload) {
-    String enc(Map<String, dynamic> m) =>
-        base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
-    return '${enc({'alg': 'HS256', 'typ': 'JWT'})}.${enc(payload)}.signature';
-  }
+import '../../helpers/fake_auth_backend.dart';
 
+void main() {
   group('decodeJwtPayload', () {
     test('decodes the middle segment into a map', () {
       final jwt = makeJwt({'sub': '42', 'exp': 1700000000});

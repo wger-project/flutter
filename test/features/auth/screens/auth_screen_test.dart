@@ -38,6 +38,7 @@ import 'package:wger/features/auth/screens/mfa_challenge_screen.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 import 'package:wger/l10n/localizations_delegates.dart';
 
+import '../../../helpers/fake_auth_backend.dart';
 import '../../../helpers/fake_auth_environment.dart';
 import '../../../helpers/fake_connectivity.dart';
 import 'auth_screen_test.mocks.dart';
@@ -534,28 +535,7 @@ void main() {
       addTearDown(tester.view.reset);
       // The config check only runs once login fully reaches loggedIn, so the
       // version and PowerSync probes must all report a healthy server.
-      when(
-        mockClient.get(Uri.parse('https://wger.de/api/v2/version/')),
-      ).thenAnswer((_) => Future(() => Response('"99.99.99"', 200)));
-      when(
-        mockClient.get(Uri.parse('https://wger.de/api/v2/min-app-version/')),
-      ).thenAnswer((_) => Future(() => Response('"0.0.1"', 200)));
-      when(
-        mockClient.get(
-          Uri.parse('https://wger.de/api/v2/powersync-token'),
-          headers: anyNamed('headers'),
-        ),
-      ).thenAnswer(
-        (_) => Future(
-          () => Response(
-            json.encode({'token': 'ps-jwt', 'powersync_url': 'https://ps.example/'}),
-            200,
-          ),
-        ),
-      );
-      when(
-        mockClient.get(Uri.parse('https://ps.example/probes/liveness')),
-      ).thenAnswer((_) => Future(() => Response('OK', 200)));
+      stubAuthBackend(mockClient, uris: const AuthBackendUris(serverUrl: 'https://wger.de'));
       // _serverConfigSane fetches the exercise list; a `next` URL on a
       // different host than the server flags a reverse-proxy misconfiguration.
       when(

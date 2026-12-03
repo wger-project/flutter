@@ -31,16 +31,13 @@ import 'package:wger/features/measurements/widgets/charts/line_chart.dart';
 import 'package:wger/features/measurements/widgets/charts/overall_change.dart';
 import 'package:wger/features/measurements/widgets/charts/stacked_bar_chart.dart';
 import 'package:wger/features/measurements/widgets/helpers.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/measurements.dart';
 import '../../../helpers/measurement_chart_buckets.dart';
+import '../../../helpers/pump_app.dart';
 
-Widget _wrapChart(Widget chart) => MaterialApp(
-  localizationsDelegates: appLocalizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(
+Widget _wrapChart(Widget chart) => testApp(
+  Scaffold(
     body: SizedBox(width: 400, height: 300, child: chart),
   ),
 );
@@ -50,18 +47,14 @@ Future<void> _pumpWidgetList(
   WidgetTester tester,
   List<Widget> Function(BuildContext context) builder,
 ) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Builder(
-        builder: (ctx) => Scaffold(
-          body: SingleChildScrollView(child: Column(children: builder(ctx))),
-        ),
+  await pumpApp(
+    tester,
+    Builder(
+      builder: (ctx) => Scaffold(
+        body: SingleChildScrollView(child: Column(children: builder(ctx))),
       ),
     ),
   );
-  await tester.pumpAndSettle();
 }
 
 void main() {

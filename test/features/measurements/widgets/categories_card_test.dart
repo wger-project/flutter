@@ -17,7 +17,6 @@
  */
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/measurements/charts/range.dart';
@@ -25,11 +24,10 @@ import 'package:wger/features/measurements/models/measurement_category.dart';
 import 'package:wger/features/measurements/models/measurement_entry.dart';
 import 'package:wger/features/measurements/providers/measurement_notifier.dart';
 import 'package:wger/features/measurements/widgets/categories_card.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/measurements.dart';
 import '../../../helpers/measurement_chart_buckets.dart';
+import '../../../helpers/pump_app.dart';
 
 /// A category and the entries it holds, which it no longer carries itself.
 typedef _Seed = ({MeasurementCategory category, Map<String, List<MeasurementEntry>> entries});
@@ -40,7 +38,8 @@ Widget _wrap(
   List<MeasurementCategory> categories = const [],
   Map<String, List<MeasurementEntry>> entries = const {},
   Locale? locale,
-}) => ProviderScope(
+}) => testApp(
+  Scaffold(body: child),
   overrides: [
     // The component rows read their last known value from its own query
     latestMeasurementEntriesProvider.overrideWith((ref) => Stream.value(latest)),
@@ -48,12 +47,7 @@ Widget _wrap(
     measurementChartBucketsProvider.overrideWith(chartBucketsFrom(entries)),
     measurementGroupBucketsProvider.overrideWith(groupBucketsFrom(categories, entries)),
   ],
-  child: MaterialApp(
-    locale: locale,
-    localizationsDelegates: appLocalizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(body: child),
-  ),
+  locale: locale,
 );
 
 /// The newest entry per category, i.e. what the query behind the rows returns

@@ -22,13 +22,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/measurements/charts/series.dart';
 import 'package:wger/features/measurements/widgets/charts/bar_chart.dart';
 import 'package:wger/features/measurements/widgets/charts/line_chart.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
-Widget _wrap(Widget child) => MaterialApp(
-  localizationsDelegates: appLocalizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(
+import '../../../../helpers/pump_app.dart';
+
+Widget _wrap(Widget child) => testApp(
+  Scaffold(
     body: SizedBox(width: 400, height: 300, child: child),
   ),
 );
