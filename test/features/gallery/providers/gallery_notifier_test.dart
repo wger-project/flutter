@@ -18,6 +18,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:wger/features/gallery/models/image.dart';
@@ -91,5 +92,37 @@ void main() {
 
     verify(mockRepo.editLocalDrift(image1)).called(1);
     verifyNever(mockRepo.editImageServer(any, any));
+  });
+
+  test('addImage uploads and shows the saved image in date order right away', () async {
+    final container = await containerWithImages([image2, image1]);
+    final file = XFile('photo.jpg');
+    final draft = GalleryImage(date: DateTime(2022, 1, 20), description: 'new');
+    final saved = GalleryImage(
+      id: 60,
+      date: DateTime(2022, 1, 20),
+      imagePath: 'gallery/1/new.jpg',
+      description: 'new',
+    );
+    when(mockRepo.addImageServer(draft, file)).thenAnswer((_) async => saved);
+
+    await container.read(galleryProvider.notifier).addImage(draft, file);
+
+    expect(container.read(galleryProvider).requireValue.map((i) => i.id), [59, 60, 58]);
+  });
+
+  test('editImage with a file uploads it and shows the new path', () async {
+    final image = GalleryImage(id: 58, date: DateTime(2022, 1, 9), imagePath: 'gallery/1/1.jpg');
+    final container = await containerWithImages([image]);
+    final file = XFile('photo.jpg');
+    when(mockRepo.editImageServer(image, file)).thenAnswer((_) async => 'gallery/1/replaced.jpg');
+
+    final emitted = <List<GalleryImage>>[];
+    container.listen(galleryProvider, (_, next) => emitted.add(next.requireValue));
+    await container.read(galleryProvider.notifier).editImage(image, file);
+
+    expect(emitted, hasLength(1));
+    expect(emitted.single.single.imagePath, 'gallery/1/replaced.jpg');
+    verifyNever(mockRepo.editLocalDrift(any));
   });
 }
