@@ -17,6 +17,7 @@
  */
 
 import 'package:drift/drift.dart' as drift;
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/consts.dart';
 import 'package:wger/core/date.dart';
@@ -25,44 +26,42 @@ import 'package:wger/features/nutrition/models/log.dart';
 import 'package:wger/features/nutrition/models/meal_item.dart';
 import 'package:wger/features/nutrition/models/nutritional_values.dart';
 
-class Meal {
+part 'meal.freezed.dart';
+
+@freezed
+class Meal with _$Meal {
   /// Client-generated UUID, is `null` only before the first persist
-  String? id;
+  final String? id;
 
   /// FK to the parent plan
-  late String planId;
+  final String planId;
 
-  TimeOfDay? time;
+  final TimeOfDay? time;
 
-  late String name;
+  final String name;
 
   /// Server-side ordering inside the plan. Replicated down for completeness;
   /// the client computes new values as `MAX(order) + 1` on insert.
-  int order = 1;
+  final int order;
 
-  List<MealItem> mealItems = [];
+  /// Not synced, filled in by the repository hydration step
+  final List<MealItem> mealItems;
 
-  List<LogItem> diaryEntries = [];
+  /// Not synced, filled in by the notifier from the plan's diary entries
+  final List<LogItem> diaryEntries;
 
   List<LogItem> get diaryEntriesToday =>
       diaryEntries.where((element) => element.datetime.isSameDayAs(DateTime.now())).toList();
 
   Meal({
     this.id,
-    String? plan,
+    required this.planId,
     this.time,
-    String? name,
-    List<MealItem>? mealItems,
-    List<LogItem>? diaryEntries,
-  }) {
-    if (plan != null) {
-      planId = plan;
-    }
-
-    this.mealItems = mealItems ?? [];
-    this.diaryEntries = diaryEntries ?? [];
-    this.name = name ?? '';
-  }
+    this.name = '',
+    this.order = 1,
+    this.mealItems = const [],
+    this.diaryEntries = const [],
+  });
 
   /// Constructor used by Drift's generated row factory.
   ///
@@ -70,15 +69,12 @@ class Meal {
   /// here; `mealItems`/`diaryEntries` aren't synced and are filled in later
   /// by the repository hydration step.
   Meal.fromDrift({
-    this.id,
-    required this.planId,
-    required this.order,
-    this.time,
-    required this.name,
-  }) {
-    mealItems = [];
-    diaryEntries = [];
-  }
+    String? id,
+    required String planId,
+    required int order,
+    TimeOfDay? time,
+    required String name,
+  }) : this(id: id, planId: planId, order: order, time: time, name: name);
 
   /// Total nutritional values across all child meal items.
   NutritionalValues get plannedNutritionalValues {
@@ -105,26 +101,9 @@ class Meal {
       id: id != null ? drift.Value(id!) : const drift.Value.absent(),
       planId: drift.Value(planId),
       order: drift.Value(order),
+      // Explicit NULL, not absent: clearing the time has to clear the column
       time: drift.Value(time),
       name: drift.Value(name),
-    );
-  }
-
-  Meal copyWith({
-    String? id,
-    String? planId,
-    TimeOfDay? time,
-    String? name,
-    List<MealItem>? mealItems,
-    List<LogItem>? diaryEntries,
-  }) {
-    return Meal(
-      id: id ?? this.id,
-      plan: planId ?? this.planId,
-      time: time ?? this.time,
-      name: name ?? this.name,
-      mealItems: mealItems ?? this.mealItems,
-      diaryEntries: diaryEntries ?? this.diaryEntries,
     );
   }
 }

@@ -42,21 +42,33 @@ import 'package:wger/features/nutrition/widgets/ingredient_images.dart';
 import 'package:wger/features/nutrition/widgets/widgets.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
-class MealForm extends ConsumerWidget {
-  late final Meal _meal;
+class MealForm extends ConsumerStatefulWidget {
   final String _planId;
 
-  final _form = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
+  /// The meal to edit, `null` to create a new one. Never mutated, the form
+  /// works on a copy.
+  final Meal? _meal;
 
-  MealForm(this._planId, [meal]) {
-    _meal = meal ?? Meal(plan: _planId, time: TimeOfDay.fromDateTime(clock.now()));
-    _nameController.text = _meal.name;
+  const MealForm(this._planId, [this._meal]);
+
+  @override
+  ConsumerState<MealForm> createState() => _MealFormState();
+}
+
+class _MealFormState extends ConsumerState<MealForm> {
+  final _form = GlobalKey<FormState>();
+  late Meal _draft;
+
+  @override
+  void initState() {
+    super.initState();
+    _draft =
+        widget._meal ?? Meal(planId: widget._planId, time: TimeOfDay.fromDateTime(clock.now()));
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isCreating = _meal.id == null;
+  Widget build(BuildContext context) {
+    final isCreating = _draft.id == null;
 
     return Container(
       margin: const EdgeInsets.all(20),
@@ -66,18 +78,16 @@ class MealForm extends ConsumerWidget {
           children: [
             TimeInputWidget(
               key: const Key('field-time'),
-              value: _meal.time,
+              value: _draft.time,
               labelText: AppLocalizations.of(context).time,
-              onChanged: (time) => _meal.time = time,
+              onChanged: (time) => setState(() => _draft = _draft.copyWith(time: time)),
             ),
             TextFormField(
               maxLength: 25,
               key: const Key('field-name'),
               decoration: InputDecoration(labelText: AppLocalizations.of(context).name),
-              controller: _nameController,
-              onSaved: (newValue) {
-                _meal.name = newValue as String;
-              },
+              initialValue: _draft.name,
+              onSaved: (newValue) => _draft = _draft.copyWith(name: newValue ?? ''),
             ),
             FormSubmitButton(
               key: const Key(SUBMIT_BUTTON_KEY_NAME),
@@ -90,8 +100,8 @@ class MealForm extends ConsumerWidget {
 
                 final notifier = ref.read(nutritionProvider.notifier);
                 isCreating
-                    ? await notifier.addMeal(_meal, _planId)
-                    : await notifier.editMeal(_meal);
+                    ? await notifier.addMeal(_draft, widget._planId)
+                    : await notifier.editMeal(_draft);
 
                 if (context.mounted) {
                   Navigator.of(context).pop();
@@ -116,7 +126,6 @@ Widget getMealItemForm(
     // persistence, so an empty sentinel is fine.
     recent: recent.map((e) => LogItem.fromMealItem(e, '', e.mealId)).toList(),
     onSave: (BuildContext context, WidgetRef ref, MealItem mealItem, DateTime? dt, String? mealId) {
-      mealItem.mealId = meal.id!;
       ref.read(nutritionProvider.notifier).addMealItem(mealItem, meal);
     },
     barcode: barcode ?? '',
@@ -176,7 +185,7 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
   final _amountController = TextEditingController();
   DateTime _date = DateTime.now();
   TimeOfDay _time = TimeOfDay.now();
-  final _mealItem = MealItem.empty();
+  var _mealItem = MealItem.empty();
   var _searchQuery = ''; // copy from typeahead. for filtering suggestions
   List<IngredientWeightUnit> _weightUnits = [];
   IngredientWeightUnit? _selectedWeightUnit;
@@ -196,17 +205,19 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
 
   void selectIngredient(Ingredient ingredient, num? amount) {
     setState(() {
-      _mealItem.ingredient = ingredient;
-      _mealItem.ingredientId = ingredient.id;
+      _mealItem = _mealItem.copyWith(
+        ingredient: ingredient,
+        ingredientId: ingredient.id,
+        amount: amount ?? _mealItem.amount,
+        weightUnitId: null,
+        weightUnitObj: null,
+      );
       _ingredientController.text = ingredient.name;
       _ingredientIdController.text = ingredient.id.toString();
       if (amount != null) {
         _amountController.text = amount.toStringAsFixed(0);
-        _mealItem.amount = amount;
       }
       _selectedWeightUnit = null;
-      _mealItem.weightUnitId = null;
-      _mealItem.weightUnitObj = null;
       _weightUnits = ingredient.weightUnits;
     });
   }
@@ -214,15 +225,14 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
   void _selectWeightUnit(IngredientWeightUnit? unit) {
     setState(() {
       _selectedWeightUnit = unit;
-      _mealItem.weightUnitId = unit?.id;
-      _mealItem.weightUnitObj = unit;
+      _mealItem = _mealItem.copyWith(weightUnitId: unit?.id, weightUnitObj: unit);
     });
   }
 
   // note: does not reset text search and amount inputs
   void unSelectIngredient() {
     setState(() {
-      _mealItem.ingredientId = 0;
+      _mealItem = _mealItem.copyWith(ingredientId: 0);
       _ingredientIdController.text = '';
     });
   }
@@ -231,8 +241,7 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
   /// only the typed amount.
   void _clearIngredient() {
     setState(() {
-      _mealItem.ingredient = null;
-      _mealItem.ingredientId = 0;
+      _mealItem = _mealItem.copyWith(ingredient: null, ingredientId: 0);
       _ingredientController.text = '';
       _ingredientIdController.text = '';
       _searchQuery = '';
@@ -338,12 +347,12 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
                   setState(() {
                     final v = numberFormat.tryParse(value);
                     if (v != null) {
-                      _mealItem.amount = v;
+                      _mealItem = _mealItem.copyWith(amount: v);
                     }
                   });
                 },
                 onSaved: (value) {
-                  _mealItem.amount = numberFormat.parse(value!);
+                  _mealItem = _mealItem.copyWith(amount: numberFormat.parse(value!));
                 },
                 validator: (value) {
                   final text = value?.trim() ?? '';
@@ -449,7 +458,9 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
                     return;
                   }
                   _form.currentState!.save();
-                  _mealItem.ingredientId = int.parse(_ingredientIdController.text);
+                  _mealItem = _mealItem.copyWith(
+                    ingredientId: int.parse(_ingredientIdController.text),
+                  );
 
                   final loggedDate = DateTime(
                     _date.year,
@@ -637,12 +648,11 @@ enum GoalType {
 }
 
 class PlanForm extends ConsumerStatefulWidget {
-  // Mutated in-place by descendant onSaved/onTap callbacks (e.g. setting
-  // [NutritionalPlan.description] or [startDate]); the field reference itself
-  // is fixed at construction so the widget stays @immutable-compatible.
-  final NutritionalPlan _plan;
+  /// The plan to edit, `null` to create a new one. Never mutated, the form
+  /// works on a copy.
+  final NutritionalPlan? _plan;
 
-  PlanForm([NutritionalPlan? plan]) : _plan = plan ?? NutritionalPlan.empty();
+  const PlanForm([this._plan]);
 
   @override
   ConsumerState<PlanForm> createState() => _PlanFormState();
@@ -651,16 +661,17 @@ class PlanForm extends ConsumerStatefulWidget {
 class _PlanFormState extends ConsumerState<PlanForm> {
   final _form = GlobalKey<FormState>();
 
+  late NutritionalPlan _draft;
   GoalType _goalType = GoalType.meals;
-  GoalType? selectedGoal;
 
   @override
   void initState() {
     super.initState();
+    _draft = widget._plan ?? NutritionalPlan.empty();
 
-    if (widget._plan.hasAnyAdvancedGoals) {
+    if (_draft.hasAnyAdvancedGoals) {
       _goalType = GoalType.advanced;
-    } else if (widget._plan.hasAnyGoals) {
+    } else if (_draft.hasAnyGoals) {
       _goalType = GoalType.basic;
     } else {
       _goalType = GoalType.meals;
@@ -669,7 +680,7 @@ class _PlanFormState extends ConsumerState<PlanForm> {
 
   @override
   Widget build(BuildContext context) {
-    final isCreating = widget._plan.id == null;
+    final isCreating = _draft.id == null;
 
     return Form(
       key: _form,
@@ -681,13 +692,9 @@ class _PlanFormState extends ConsumerState<PlanForm> {
             decoration: InputDecoration(
               labelText: AppLocalizations.of(context).description,
             ),
-            controller: TextEditingController(
-              text: widget._plan.description,
-            ),
+            initialValue: _draft.description,
             maxLength: NutritionalPlan.maxDescriptionChars,
-            onSaved: (newValue) {
-              widget._plan.description = newValue!;
-            },
+            onSaved: (newValue) => _draft = _draft.copyWith(description: newValue ?? ''),
             validator: (value) {
               if (value != null && value.length > NutritionalPlan.maxDescriptionChars) {
                 return AppLocalizations.of(
@@ -700,18 +707,18 @@ class _PlanFormState extends ConsumerState<PlanForm> {
           // Start Date
           DateInputWidget(
             key: const Key('field-start-date'),
-            value: widget._plan.startDate,
+            value: _draft.startDate,
             labelText: AppLocalizations.of(context).startDate,
             firstDate: DateTime(2000),
             lastDate: DateTime(2100),
             onChanged: (pickedDate) {
               setState(() {
-                widget._plan.startDate = pickedDate;
+                _draft = _draft.copyWith(startDate: pickedDate);
               });
             },
             validator: (value) => validateDateRange(
-              widget._plan.startDate,
-              widget._plan.endDate,
+              _draft.startDate,
+              _draft.endDate,
               AppLocalizations.of(context),
             ),
           ),
@@ -721,20 +728,20 @@ class _PlanFormState extends ConsumerState<PlanForm> {
               Expanded(
                 child: DateInputWidget(
                   key: const Key('field-end-date'),
-                  value: widget._plan.endDate,
+                  value: _draft.endDate,
                   labelText: AppLocalizations.of(context).endDate,
                   helperText:
                       'Tip: only for athletes with contest deadlines.  Most users benefit from flexibility',
-                  firstDate: widget._plan.startDate.add(const Duration(days: 1)),
+                  firstDate: _draft.startDate.add(const Duration(days: 1)),
                   lastDate: DateTime(2100),
                   onChanged: (pickedDate) {
                     setState(() {
-                      widget._plan.endDate = pickedDate;
+                      _draft = _draft.copyWith(endDate: pickedDate);
                     });
                   },
                   onCleared: () {
                     setState(() {
-                      widget._plan.endDate = null;
+                      _draft = _draft.copyWith(endDate: null);
                     });
                   },
                 ),
@@ -744,10 +751,10 @@ class _PlanFormState extends ConsumerState<PlanForm> {
           SwitchListTile(
             title: Text(AppLocalizations.of(context).onlyLogging),
             subtitle: Text(AppLocalizations.of(context).onlyLoggingHelpText),
-            value: widget._plan.onlyLogging,
+            value: _draft.onlyLogging,
             onChanged: (value) {
               setState(() {
-                widget._plan.onlyLogging = value;
+                _draft = _draft.copyWith(onlyLogging: value);
               });
             },
           ),
@@ -776,13 +783,15 @@ class _PlanFormState extends ConsumerState<PlanForm> {
                       }
                       switch (g) {
                         case GoalType.meals:
-                          widget._plan.goalEnergy = null;
-                          widget._plan.goalProtein = null;
-                          widget._plan.goalCarbohydrates = null;
-                          widget._plan.goalFat = null;
-                          widget._plan.goalFiber = null;
+                          _draft = _draft.copyWith(
+                            goalEnergy: null,
+                            goalProtein: null,
+                            goalCarbohydrates: null,
+                            goalFat: null,
+                            goalFiber: null,
+                          );
                         case GoalType.basic:
-                          widget._plan.goalFiber = null;
+                          _draft = _draft.copyWith(goalFiber: null);
                           break;
                         default:
                           break;
@@ -799,39 +808,39 @@ class _PlanFormState extends ConsumerState<PlanForm> {
               children: [
                 DecimalInputWidget(
                   key: const Key('field-goal-energy'),
-                  value: widget._plan.goalEnergy,
+                  value: _draft.goalEnergy,
                   labelText: AppLocalizations.of(context).goalEnergy,
                   suffixText: AppLocalizations.of(context).kcal,
                   min: 0,
                   max: NutritionalPlan.maxGoalEnergy,
-                  onChanged: (value) => widget._plan.goalEnergy = value,
+                  onChanged: (value) => _draft = _draft.copyWith(goalEnergy: value),
                 ),
                 DecimalInputWidget(
                   key: const Key('field-goal-protein'),
-                  value: widget._plan.goalProtein,
+                  value: _draft.goalProtein,
                   labelText: AppLocalizations.of(context).goalProtein,
                   suffixText: AppLocalizations.of(context).g,
                   min: 0,
                   max: NutritionalPlan.maxGoalProtein,
-                  onChanged: (value) => widget._plan.goalProtein = value,
+                  onChanged: (value) => _draft = _draft.copyWith(goalProtein: value),
                 ),
                 DecimalInputWidget(
                   key: const Key('field-goal-carbohydrates'),
-                  value: widget._plan.goalCarbohydrates,
+                  value: _draft.goalCarbohydrates,
                   labelText: AppLocalizations.of(context).goalCarbohydrates,
                   suffixText: AppLocalizations.of(context).g,
                   min: 0,
                   max: NutritionalPlan.maxGoalCarbohydrates,
-                  onChanged: (value) => widget._plan.goalCarbohydrates = value,
+                  onChanged: (value) => _draft = _draft.copyWith(goalCarbohydrates: value),
                 ),
                 DecimalInputWidget(
                   key: const Key('field-goal-fat'),
-                  value: widget._plan.goalFat,
+                  value: _draft.goalFat,
                   labelText: AppLocalizations.of(context).goalFat,
                   suffixText: AppLocalizations.of(context).g,
                   min: 0,
                   max: NutritionalPlan.maxGoalFat,
-                  onChanged: (value) => widget._plan.goalFat = value,
+                  onChanged: (value) => _draft = _draft.copyWith(goalFat: value),
                 ),
               ],
             ),
@@ -839,12 +848,12 @@ class _PlanFormState extends ConsumerState<PlanForm> {
           if (_goalType == GoalType.advanced)
             DecimalInputWidget(
               key: const Key('field-goal-fiber'),
-              value: widget._plan.goalFiber,
+              value: _draft.goalFiber,
               labelText: AppLocalizations.of(context).goalFiber,
               suffixText: AppLocalizations.of(context).g,
               min: 0,
               max: NutritionalPlan.maxGoalFiber,
-              onChanged: (value) => widget._plan.goalFiber = value,
+              onChanged: (value) => _draft = _draft.copyWith(goalFiber: value),
             ),
           FormSubmitButton(
             key: const Key(SUBMIT_BUTTON_KEY_NAME),
@@ -860,12 +869,12 @@ class _PlanFormState extends ConsumerState<PlanForm> {
               // Save to DB
               final notifier = ref.read(nutritionProvider.notifier);
               if (!isCreating) {
-                await notifier.editPlan(widget._plan);
+                await notifier.editPlan(_draft);
                 if (context.mounted) {
                   Navigator.of(context).pop();
                 }
               } else {
-                final saved = await notifier.addPlan(widget._plan);
+                final saved = await notifier.addPlan(_draft);
                 if (context.mounted) {
                   Navigator.of(context).pushReplacementNamed(
                     NutritionalPlanScreen.routeName,

@@ -46,8 +46,8 @@ void main() {
   late MockIngredientRepository mockIngredientRepo;
   late ProviderContainer container;
 
-  var plan1 = NutritionalPlan.empty();
-  var meal1 = Meal();
+  late NutritionalPlan plan1;
+  late Meal meal1;
 
   setUp(() async {
     plan1 = getNutritionalPlan();
@@ -55,7 +55,7 @@ void main() {
     mockRepo = MockNutritionRepository();
     mockIngredientRepo = MockIngredientRepository();
 
-    when(mockRepo.addMealLocalDrift(any)).thenAnswer((_) async => Future.value());
+    when(mockRepo.addMealLocalDrift(any)).thenAnswer((inv) async => inv.positionalArguments.single);
     when(mockRepo.editMealLocalDrift(any)).thenAnswer((_) async => Future.value());
     // NutritionNotifier.build() subscribes to three Drift streams (plans,
     // meals, diary entries), emit the seed plan and empty meals/diary so the
@@ -166,7 +166,7 @@ void main() {
     );
     addTearDown(offlineContainer.dispose);
 
-    final newMeal = Meal(time: const TimeOfDay(hour: 8, minute: 0));
+    final newMeal = Meal(planId: plan1.id!, time: const TimeOfDay(hour: 8, minute: 0));
     await pumpApp(
       tester,
       Scaffold(body: MealForm(plan1.id!, newMeal)),
@@ -178,5 +178,78 @@ void main() {
       find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)),
     );
     expect(createButton.enabled, isTrue);
+  });
+
+  testWidgets('a typed name survives a rebuild of the parent', (WidgetTester tester) async {
+    late StateSetter rebuildParent;
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              rebuildParent = setState;
+              return MealForm(plan1.id!, meal1);
+            },
+          ),
+        ),
+        container: container,
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('field-name')), 'Typed name');
+    rebuildParent(() {});
+    await tester.pumpAndSettle();
+
+    expect(find.text('Typed name'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pumpAndSettle();
+
+    final meal = verify(mockRepo.editMealLocalDrift(captureAny)).captured.single as Meal;
+    expect(meal.name, 'Typed name');
+  });
+
+  testWidgets('leaving without saving leaves the passed-in meal untouched', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(createFormScreen(meal1));
+    await tester.pumpAndSettle();
+
+    // Pick 8:15 PM through the picker's text input
+    await tester.tap(find.byKey(const Key('field-time')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await tester.pumpAndSettle();
+    final pickerFields = find.descendant(
+      of: find.byType(TimePickerDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(pickerFields.at(0), '8');
+    await tester.enterText(pickerFields.at(1), '15');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('8:15 PM'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('field-name')), 'Typed name');
+    await tester.pumpAndSettle();
+
+    verifyNever(mockRepo.editMealLocalDrift(any));
+    expect(meal1.time, const TimeOfDay(hour: 17, minute: 0));
+    expect(meal1.name, 'Initial Name 1');
+  });
+
+  testWidgets('editing a meal keeps its order', (WidgetTester tester) async {
+    await tester.pumpWidget(createFormScreen(meal1.copyWith(order: 3)));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('field-name')), 'Brunch');
+    await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pumpAndSettle();
+
+    final meal = verify(mockRepo.editMealLocalDrift(captureAny)).captured.single as Meal;
+    expect(meal.name, 'Brunch');
+    expect(meal.order, 3);
   });
 }

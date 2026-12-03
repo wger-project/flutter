@@ -18,6 +18,7 @@
 
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show TimeOfDay;
 import 'package:wger/database/powersync/database.dart';
 import 'package:wger/features/nutrition/models/log.dart';
 import 'package:wger/features/nutrition/models/meal.dart';
@@ -202,20 +203,19 @@ void main() {
         onlyLogging: false,
       );
 
-      await repo.addPlanLocalDrift(plan);
+      final saved = await repo.addPlanLocalDrift(plan);
 
-      expect(plan.id, isNotNull);
+      expect(saved.id, isNotNull);
       final emitted = await repo.watchAllDrift().first;
-      expect(emitted.single.id, plan.id);
+      expect(emitted.single.id, saved.id);
       expect(emitted.single.description, 'no id');
     });
 
     test('editLocalDrift overwrites the plan with matching id', () async {
       await seedPlan(id: planUuid1, description: 'original');
       final plan = (await repo.watchAllDrift().first).single;
-      plan.description = 'updated';
 
-      await repo.editLocalDrift(plan);
+      await repo.editLocalDrift(plan.copyWith(description: 'updated'));
 
       final emitted = await repo.watchAllDrift().first;
       expect(emitted.single.description, 'updated');
@@ -239,13 +239,16 @@ void main() {
 
       // The user clears the end date and switches the goal type back to
       // "from meals"
-      plan.endDate = null;
-      plan.goalEnergy = null;
-      plan.goalProtein = null;
-      plan.goalCarbohydrates = null;
-      plan.goalFat = null;
-      plan.goalFiber = null;
-      await repo.editLocalDrift(plan);
+      await repo.editLocalDrift(
+        plan.copyWith(
+          endDate: null,
+          goalEnergy: null,
+          goalProtein: null,
+          goalCarbohydrates: null,
+          goalFat: null,
+          goalFiber: null,
+        ),
+      );
 
       final row = await (db.select(
         db.nutritionalPlanTable,
@@ -288,7 +291,7 @@ void main() {
       await seedPlan(id: planUuid1);
       await seedMeal(id: mealUuid1, planId: planUuid1, order: 3);
 
-      final fresh = Meal(id: mealUuid2, plan: planUuid1, name: 'lunch');
+      final fresh = Meal(id: mealUuid2, planId: planUuid1, name: 'lunch');
       await repo.addMealLocalDrift(fresh);
 
       final row = await (db.select(
@@ -300,14 +303,14 @@ void main() {
 
     test('addMealLocalDrift mints a UUID and writes it back when id is null', () async {
       await seedPlan(id: planUuid1);
-      final meal = Meal(plan: planUuid1, name: 'no id');
+      final meal = Meal(planId: planUuid1, name: 'no id');
 
-      await repo.addMealLocalDrift(meal);
+      final saved = await repo.addMealLocalDrift(meal);
 
-      expect(meal.id, isNotNull);
+      expect(saved.id, isNotNull);
       final row = await (db.select(
         db.mealTable,
-      )..where((t) => t.id.equals(meal.id!))).getSingle();
+      )..where((t) => t.id.equals(saved.id!))).getSingle();
       expect(row.name, 'no id');
     });
 
@@ -315,7 +318,7 @@ void main() {
       await seedPlan(id: planUuid1);
       await seedMeal(id: mealUuid1, planId: planUuid1, name: 'breakfast');
 
-      final updated = Meal(id: mealUuid1, plan: planUuid1, name: 'lunch');
+      final updated = Meal(id: mealUuid1, planId: planUuid1, name: 'lunch');
       await repo.editMealLocalDrift(updated);
 
       final row = await (db.select(
@@ -324,8 +327,36 @@ void main() {
       expect(row.name, 'lunch');
     });
 
+    test('editMealLocalDrift keeps the order of an edited meal', () async {
+      await seedPlan(id: planUuid1);
+      await seedMeal(id: mealUuid1, planId: planUuid1, order: 3, name: 'breakfast');
+      final meal = (await repo.watchAllMealsHydrated().first).single;
+
+      await repo.editMealLocalDrift(meal.copyWith(name: 'brunch'));
+
+      final row = await (db.select(
+        db.mealTable,
+      )..where((t) => t.id.equals(mealUuid1))).getSingle();
+      expect(row.name, 'brunch');
+      expect(row.order, 3);
+    });
+
+    test('editMealLocalDrift clears a time that was nulled', () async {
+      await seedPlan(id: planUuid1);
+      final saved = await repo.addMealLocalDrift(
+        Meal(planId: planUuid1, name: 'snack', time: const TimeOfDay(hour: 10, minute: 30)),
+      );
+
+      await repo.editMealLocalDrift(saved.copyWith(time: null));
+
+      final row = await (db.select(
+        db.mealTable,
+      )..where((t) => t.id.equals(saved.id!))).getSingle();
+      expect(row.time, isNull);
+    });
+
     test('editMealLocalDrift throws StateError when id is null', () async {
-      final meal = Meal(plan: planUuid1, name: 'no id');
+      final meal = Meal(planId: planUuid1, name: 'no id');
       expect(() => repo.editMealLocalDrift(meal), throwsStateError);
     });
 
@@ -368,12 +399,12 @@ void main() {
       await seedIngredient(id: 1, name: 'Apple');
 
       final item = MealItem(mealId: mealUuid, ingredientId: 1, amount: 50);
-      await repo.addMealItemLocalDrift(item);
+      final saved = await repo.addMealItemLocalDrift(item);
 
-      expect(item.id, isNotNull);
+      expect(saved.id, isNotNull);
       final row = await (db.select(
         db.mealItemTable,
-      )..where((t) => t.id.equals(item.id!))).getSingle();
+      )..where((t) => t.id.equals(saved.id!))).getSingle();
       expect(row.amount, 50);
     });
 

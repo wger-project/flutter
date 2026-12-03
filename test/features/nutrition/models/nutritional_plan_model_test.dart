@@ -121,8 +121,8 @@ void main() {
         creationDate: DateTime(2024, 5, 4),
         startDate: DateTime(2024, 5, 4),
         meals: [
-          Meal(mealItems: [item1, item2]),
-          Meal(mealItems: [duplicate, otherAmount, otherIngredient]),
+          Meal(planId: '', mealItems: [item1, item2]),
+          Meal(planId: '', mealItems: [duplicate, otherAmount, otherIngredient]),
         ],
       );
 

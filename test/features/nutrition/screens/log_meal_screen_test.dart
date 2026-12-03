@@ -51,12 +51,15 @@ void main() {
 
   /// A meal with one item per amount, in grams
   Meal mealWith(List<num> amounts) {
-    final meal = Meal(id: testMealUuid1, plan: testPlanUuid1, name: 'Breakfast');
-    meal.mealItems = [
-      for (final amount in amounts)
-        MealItem(mealId: testMealUuid1, ingredientId: 1, amount: amount, ingredient: ingredient1),
-    ];
-    return meal;
+    return Meal(
+      id: testMealUuid1,
+      planId: testPlanUuid1,
+      name: 'Breakfast',
+      mealItems: [
+        for (final amount in amounts)
+          MealItem(mealId: testMealUuid1, ingredientId: 1, amount: amount, ingredient: ingredient1),
+      ],
+    );
   }
 
   Future<void> openScreen(WidgetTester tester, Meal meal) async {

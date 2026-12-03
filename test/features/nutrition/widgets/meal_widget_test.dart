@@ -35,7 +35,7 @@ class _StubNutritionNotifier extends NutritionNotifier {
 void main() {
   Meal buildMeal() => Meal(
     id: 'aa000000-0000-4000-8000-000000000001',
-    plan: 'bb000000-0000-4000-8000-000000000001',
+    planId: 'bb000000-0000-4000-8000-000000000001',
     name: 'Breakfast',
     time: const TimeOfDay(hour: 8, minute: 0),
   );

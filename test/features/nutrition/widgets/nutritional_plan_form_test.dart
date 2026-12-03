@@ -50,7 +50,7 @@ void main() {
     mockRepo = MockNutritionRepository();
     mockIngredientRepo = MockIngredientRepository();
 
-    when(mockRepo.addPlanLocalDrift(any)).thenAnswer((_) async => Future.value());
+    when(mockRepo.addPlanLocalDrift(any)).thenAnswer((inv) async => inv.positionalArguments.single);
     when(mockRepo.editLocalDrift(any)).thenAnswer((_) async => Future.value());
     when(mockRepo.watchAllDrift()).thenAnswer((_) => Stream.value(const []));
     when(mockRepo.watchAllMealsHydrated()).thenAnswer((_) => Stream.value(const []));
@@ -152,5 +152,66 @@ void main() {
     final saved = verify(mockRepo.addPlanLocalDrift(captureAny)).captured.single as NutritionalPlan;
     expect(saved.id, isNull);
     expect(saved.description, 'New cool plan');
+  });
+
+  testWidgets('a typed description survives toggling only-logging and clearing the end date', (
+    WidgetTester tester,
+  ) async {
+    setTestViewSize(tester, const Size(800, 2000));
+    await tester.pumpWidget(createNutritionalPlanScreen(plan1));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('field-description')), 'Typed first');
+    // Both rebuild the form state
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('field-end-date')),
+        matching: find.byIcon(Icons.clear),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Typed first'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pumpAndSettle();
+
+    final saved = verify(mockRepo.editLocalDrift(captureAny)).captured.single as NutritionalPlan;
+    expect(saved.description, 'Typed first');
+    expect(saved.onlyLogging, isTrue);
+    expect(saved.endDate, isNull);
+  });
+
+  testWidgets('leaving without saving leaves the passed-in plan untouched', (
+    WidgetTester tester,
+  ) async {
+    setTestViewSize(tester, const Size(800, 2000));
+    final plan = NutritionalPlan(
+      id: planUuid1,
+      creationDate: DateTime(2021, 1, 1),
+      startDate: DateTime(2021, 1, 1),
+      endDate: DateTime(2021, 2, 10),
+      description: 'untouched',
+    );
+    await tester.pumpWidget(createNutritionalPlanScreen(plan));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('field-description')), 'Typed');
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('field-end-date')),
+        matching: find.byIcon(Icons.clear),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    verifyNever(mockRepo.editLocalDrift(any));
+    expect(plan.description, 'untouched');
+    expect(plan.onlyLogging, isFalse);
+    expect(plan.endDate, DateTime(2021, 2, 10));
   });
 }

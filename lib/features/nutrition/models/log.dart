@@ -17,11 +17,14 @@
  */
 
 import 'package:drift/drift.dart' as drift;
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:wger/database/powersync/database.dart';
 import 'package:wger/features/nutrition/models/ingredient.dart';
 import 'package:wger/features/nutrition/models/ingredient_weight_unit.dart';
 import 'package:wger/features/nutrition/models/meal_item.dart';
 import 'package:wger/features/nutrition/models/nutritional_values.dart';
+
+part 'log.freezed.dart';
 
 /// Diary log entry, one ingredient consumed at a point in time.
 ///
@@ -32,30 +35,31 @@ import 'package:wger/features/nutrition/models/nutritional_values.dart';
 ///
 /// Named `LogItem` to mirror the Django model and Drift table name, and to
 /// avoid clashing with the workouts `Log`.
-class LogItem {
+@freezed
+class LogItem with _$LogItem {
   /// Client-generated UUID, is `null` only before the first persist
-  String? id;
+  final String? id;
 
-  String planId;
+  final String planId;
 
   /// Optional parent meal (`null` for free-form diary entries that don't belong to a meal)
-  String? mealId;
+  final String? mealId;
 
-  int ingredientId;
-  int? weightUnitId;
-  late DateTime datetime;
-  late num amount;
-  String? comment;
+  final int ingredientId;
+  final int? weightUnitId;
+  final DateTime datetime;
+  final num amount;
+  final String? comment;
 
   /// Nullable because of the way powersync works. This will be only the case
   /// in the time between setting the ingredient ID (e.g. while editing a meal)
   /// and when the sync comes from the server and the provider can load the
   /// ingredient.Callers must treat null as "data still arriving" rather than
   /// as an error.
-  Ingredient? ingredient;
+  final Ingredient? ingredient;
 
   /// Optional weight unit reference; `null` means the amount is in grams.
-  IngredientWeightUnit? weightUnitObj;
+  final IngredientWeightUnit? weightUnitObj;
 
   LogItem({
     this.id,
@@ -66,17 +70,22 @@ class LogItem {
     required this.planId,
     required this.datetime,
     this.comment,
+    this.ingredient,
+    this.weightUnitObj,
   });
 
   /// Builds a new log row from a meal-plan item, e.g. when the user taps
   /// "log this meal". The `id` stays null and is assigned by Drift on insert.
-  LogItem.fromMealItem(MealItem mealItem, this.planId, this.mealId, [DateTime? dateTime])
-    : ingredientId = mealItem.ingredientId,
-      weightUnitId = mealItem.weightUnitId {
-    ingredient = mealItem.ingredient;
-    datetime = dateTime ?? DateTime.now();
-    amount = mealItem.amount;
-  }
+  LogItem.fromMealItem(MealItem mealItem, String planId, String? mealId, [DateTime? dateTime])
+    : this(
+        planId: planId,
+        mealId: mealId,
+        ingredientId: mealItem.ingredientId,
+        weightUnitId: mealItem.weightUnitId,
+        ingredient: mealItem.ingredient,
+        datetime: dateTime ?? DateTime.now(),
+        amount: mealItem.amount,
+      );
 
   /// Drift companion for inserts/updates against `nutrition_logitem`.
   ///

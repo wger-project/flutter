@@ -106,25 +106,28 @@ class NutritionNotifier extends _$NutritionNotifier {
         logsByMeal.putIfAbsent(log.mealId!, () => []).add(log);
       }
     }
-    for (final plan in plans) {
-      plan.meals = mealsByPlan[plan.id] ?? const [];
-      plan.diaryEntries = logsByPlan[plan.id] ?? const [];
-      for (final meal in plan.meals) {
-        meal.diaryEntries = logsByMeal[meal.id] ?? const [];
-      }
-    }
-    return NutritionState(plans: plans);
+    return NutritionState(
+      plans: [
+        for (final plan in plans)
+          plan.copyWith(
+            meals: [
+              for (final meal in mealsByPlan[plan.id] ?? const <Meal>[])
+                meal.copyWith(diaryEntries: logsByMeal[meal.id] ?? const []),
+            ],
+            diaryEntries: logsByPlan[plan.id] ?? const [],
+          ),
+      ],
+    );
   }
 
   // --- Plans ---
 
-  /// Persists a new nutritional plan via Drift; the repository writes it
-  /// back to [plan] with the UUID Drift assigned, so callers can reference
-  /// it immediately (e.g. to add meals in the same flow)
-  Future<NutritionalPlan> addPlan(NutritionalPlan plan) async {
+  /// Persists a new nutritional plan via Drift and returns it with the UUID
+  /// Drift assigned, so callers can reference it immediately (e.g. to add
+  /// meals in the same flow)
+  Future<NutritionalPlan> addPlan(NutritionalPlan plan) {
     final repo = ref.read(nutritionRepositoryProvider);
-    await repo.addPlanLocalDrift(plan);
-    return plan;
+    return repo.addPlanLocalDrift(plan);
   }
 
   Future<void> editPlan(NutritionalPlan plan) async {
@@ -141,15 +144,13 @@ class NutritionNotifier extends _$NutritionNotifier {
 
   // --- Meals ---
 
-  /// Persists a new meal via Drift; the repository writes the assigned
-  /// UUID back to [meal] so callers can reference it immediately (e.g. to
-  /// add meal items in the same flow). The repository also computes the
-  /// next `order` value from existing rows.
-  Future<Meal> addMeal(Meal meal, String planId) async {
+  /// Persists a new meal via Drift and returns it with the assigned UUID,
+  /// so callers can reference it immediately (e.g. to add meal items in the
+  /// same flow). The repository also computes the next `order` value from
+  /// existing rows.
+  Future<Meal> addMeal(Meal meal, String planId) {
     final repo = ref.read(nutritionRepositoryProvider);
-    meal.planId = planId;
-    await repo.addMealLocalDrift(meal);
-    return meal;
+    return repo.addMealLocalDrift(meal.copyWith(planId: planId));
   }
 
   Future<void> editMeal(Meal meal) async {
@@ -165,13 +166,11 @@ class NutritionNotifier extends _$NutritionNotifier {
 
   // --- Meal items ---
 
-  /// Persists a new meal item; the repository writes the assigned UUID
-  /// back to [mealItem].
-  Future<MealItem> addMealItem(MealItem mealItem, Meal meal) async {
+  /// Persists a new meal item into [meal] and returns it with the assigned
+  /// UUID.
+  Future<MealItem> addMealItem(MealItem mealItem, Meal meal) {
     final repo = ref.read(nutritionRepositoryProvider);
-    mealItem.mealId = meal.id!;
-    await repo.addMealItemLocalDrift(mealItem);
-    return mealItem;
+    return repo.addMealItemLocalDrift(mealItem.copyWith(mealId: meal.id!));
   }
 
   /// Goes through PowerSync (Drift update → CRUD queue → backend).

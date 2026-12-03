@@ -68,7 +68,7 @@ class NutritionalPlansScreen extends ConsumerWidget {
             arguments: FormScreenArguments(
               AppLocalizations.of(context).newNutritionalPlan,
               hasListView: true,
-              PlanForm(),
+              const PlanForm(),
             ),
           );
         },

@@ -72,8 +72,8 @@ void main() {
   late MockIngredientRepository mockIngredientRepo;
   late ProviderContainer container;
 
-  var plan1 = NutritionalPlan.empty();
-  var meal1 = Meal();
+  late NutritionalPlan plan1;
+  late Meal meal1;
 
   setUp(() async {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
@@ -92,7 +92,9 @@ void main() {
     when(
       mockIngredientRepo.searchIngredientByBarcode('222'),
     ).thenAnswer((_) => Future.value(null));
-    when(mockRepo.addMealItemLocalDrift(any)).thenAnswer((_) async => Future.value());
+    when(
+      mockRepo.addMealItemLocalDrift(any),
+    ).thenAnswer((inv) async => inv.positionalArguments.single);
     // Ingredient lookups go through PowerSync. Weight units now travel with
     // the Ingredient (inlined by REST or JOINed by the repository), so no
     // separate stub is needed.

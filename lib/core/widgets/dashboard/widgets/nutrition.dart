@@ -96,7 +96,7 @@ class DashboardNutritionWidget extends ConsumerWidget {
             child: NothingFound(
               i18n.noNutritionalPlans,
               i18n.newNutritionalPlan,
-              PlanForm(),
+              const PlanForm(),
             ),
           );
         }

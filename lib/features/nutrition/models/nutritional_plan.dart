@@ -19,6 +19,7 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/widgets.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:logging/logging.dart';
 import 'package:wger/core/consts.dart';
 import 'package:wger/database/powersync/database.dart';
@@ -29,7 +30,12 @@ import 'package:wger/features/nutrition/models/nutritional_goals.dart';
 import 'package:wger/features/nutrition/models/nutritional_values.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
-class NutritionalPlan {
+part 'nutritional_plan.freezed.dart';
+
+final _logger = Logger('NutritionalPlan Model');
+
+@freezed
+class NutritionalPlan with _$NutritionalPlan {
   /// Inclusive upper bound for [description]
   static const maxDescriptionChars = 80;
 
@@ -40,43 +46,43 @@ class NutritionalPlan {
   static const maxGoalFat = 500;
   static const maxGoalFiber = 500;
 
-  final _logger = Logger('NutritionalPlan Model');
-
   /// Client-generated UUID, is `null` only before the first persist
-  String? id;
+  final String? id;
 
-  late String description;
+  final String description;
 
-  late DateTime creationDate;
+  final DateTime creationDate;
 
-  late DateTime startDate;
+  final DateTime startDate;
 
-  late DateTime? endDate;
+  final DateTime? endDate;
 
-  late bool onlyLogging;
+  final bool onlyLogging;
 
-  late num? goalEnergy;
+  final num? goalEnergy;
 
-  late num? goalProtein;
+  final num? goalProtein;
 
-  late num? goalCarbohydrates;
+  final num? goalCarbohydrates;
 
-  late num? goalFat;
+  final num? goalFat;
 
-  late num? goalFiber;
+  final num? goalFiber;
 
-  late bool hasGoalCalories;
+  final bool hasGoalCalories;
 
-  List<Meal> meals = [];
+  /// Not synced, filled in by the notifier from the meal stream
+  final List<Meal> meals;
 
-  List<LogItem> diaryEntries = [];
+  /// Not synced, filled in by the notifier from the diary stream
+  final List<LogItem> diaryEntries;
 
   NutritionalPlan({
     this.id,
     required this.description,
     DateTime? creationDate,
     required this.startDate,
-    this.endDate,
+    DateTime? endDate,
     this.onlyLogging = false,
     this.hasGoalCalories = false,
     this.goalEnergy,
@@ -84,33 +90,24 @@ class NutritionalPlan {
     this.goalCarbohydrates,
     this.goalFat,
     this.goalFiber,
-    List<Meal>? meals,
-    List<LogItem>? diaryEntries,
-  }) : creationDate = creationDate ?? DateTime.now() {
-    this.meals = meals ?? [];
-    this.diaryEntries = diaryEntries ?? [];
+    this.meals = const [],
+    this.diaryEntries = const [],
+  }) : creationDate = creationDate ?? DateTime.now(),
+       endDate = _checkedEndDate(id, startDate, endDate);
 
-    if (endDate != null && endDate!.isBefore(startDate)) {
+  /// Default for a new plan: starts today, open-ended, goals from the meals
+  NutritionalPlan.empty() : this(description: '', startDate: DateTime.now());
+
+  /// Drops an end date before the start, the server would refuse the plan
+  static DateTime? _checkedEndDate(String? id, DateTime startDate, DateTime? endDate) {
+    if (endDate != null && endDate.isBefore(startDate)) {
       _logger.warning(
         'The end date of a nutritional plan is before the start. Setting to null! '
         'PlanId: $id, startDate: $startDate, endDate: $endDate',
       );
-      endDate = null;
+      return null;
     }
-  }
-
-  NutritionalPlan.empty() {
-    creationDate = DateTime.now();
-    startDate = DateTime.now();
-    endDate = null;
-    description = '';
-    onlyLogging = false;
-    hasGoalCalories = false;
-    goalEnergy = null;
-    goalProtein = null;
-    goalCarbohydrates = null;
-    goalFiber = null;
-    goalFat = null;
+    return endDate;
   }
 
   /// Drift companion for inserts/updates against `nutrition_nutritionplan`.
@@ -285,7 +282,7 @@ class NutritionalPlan {
   Meal pseudoMealOthers(String name) {
     return Meal(
       id: PSEUDO_MEAL_ID,
-      plan: id,
+      planId: id ?? '',
       name: name,
       diaryEntries: diaryEntries.where((e) => e.mealId == null).toList(),
     );

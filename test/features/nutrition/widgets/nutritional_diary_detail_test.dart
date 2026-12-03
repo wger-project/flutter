@@ -57,8 +57,13 @@ void main() {
   });
 
   testWidgets('Diary entries show their comment', (WidgetTester tester) async {
-    final plan = getNutritionalPlan();
-    plan.diaryEntries.first.comment = 'Fasting day';
+    final testPlan = getNutritionalPlan();
+    final plan = testPlan.copyWith(
+      diaryEntries: [
+        testPlan.diaryEntries.first.copyWith(comment: 'Fasting day'),
+        ...testPlan.diaryEntries.skip(1),
+      ],
+    );
 
     await tester.pumpWidget(getWidget(plan: plan));
 
