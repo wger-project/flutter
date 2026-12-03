@@ -45,7 +45,7 @@ import 'package:wger/features/routines/widgets/forms/routine.dart';
 import '../../../../../test_data/routines.dart';
 import '../../../../helpers/fake_connectivity.dart';
 import '../../../../helpers/pump_app.dart';
-import './routine_form_test.mocks.dart';
+import './routine_test.mocks.dart';
 
 @GenerateMocks([
   RoutinesRepository,

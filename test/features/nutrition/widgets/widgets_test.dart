@@ -31,7 +31,7 @@ import 'package:wger/features/nutrition/widgets/widgets.dart';
 import '../../../../test_data/nutritional_plans.dart';
 import '../../../helpers/fake_connectivity.dart';
 import '../../../helpers/pump_app.dart';
-import 'ingredient_typeahead_test.mocks.dart';
+import 'widgets_test.mocks.dart';
 
 @GenerateMocks([IngredientRepository])
 void main() {

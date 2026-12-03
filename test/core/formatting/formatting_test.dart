@@ -20,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/formatting/formatting.dart';
 
-import '../helpers/pump_app.dart';
+import '../../helpers/pump_app.dart';
 
 void main() {
   testWidgets('plural fallback preserves the count in relative dates', (tester) async {

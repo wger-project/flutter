@@ -41,7 +41,7 @@ import '../../../../../test_data/routines.dart';
 import '../../../../helpers/fake_connectivity.dart';
 import '../../../../helpers/pump_app.dart';
 import '../../helpers/routine_form_test_overrides.dart';
-import './slot_entry_form_test.mocks.dart';
+import './slot_entry_test.mocks.dart';
 
 @GenerateMocks([RoutinesRepository])
 void main() {

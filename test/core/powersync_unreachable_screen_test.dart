@@ -35,7 +35,7 @@ import 'package:wger/core/shared_preferences.dart';
 import '../helpers/fake_auth_backend.dart';
 import '../helpers/fake_auth_environment.dart';
 import '../helpers/pump_app.dart';
-import 'recovery_screens_test.mocks.dart';
+import 'powersync_unreachable_screen_test.mocks.dart';
 
 /// Widget tests for the recovery screens.
 @GenerateMocks([http.Client, SecureTokenStorage])

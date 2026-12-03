@@ -8,7 +8,7 @@ import 'package:wger/features/routines/providers/workout_session_repository.dart
 import 'package:wger/features/routines/widgets/forms/session.dart';
 
 import '../../../../helpers/pump_app.dart';
-import 'session_form_test.mocks.dart';
+import 'session_test.mocks.dart';
 
 @GenerateMocks([WorkoutSessionRepository])
 void main() {

@@ -32,7 +32,7 @@ import 'package:wger/features/routines/widgets/forms/day.dart';
 import '../../../../../test_data/routines.dart';
 import '../../../../helpers/pump_app.dart';
 import '../../helpers/routine_form_test_overrides.dart';
-import 'day_form_test.mocks.dart';
+import 'day_test.mocks.dart';
 
 @GenerateMocks([RoutinesRepository])
 void main() {
