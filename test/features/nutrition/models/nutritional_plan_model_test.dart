@@ -137,6 +137,27 @@ void main() {
       expect(result[3], same(otherIngredient));
     });
 
+    test('dedupMealItems keeps the same amount in another unit', () {
+      const cup = IngredientWeightUnit(
+        id: 1,
+        uuid: '00000000-0000-0000-0000-000000000001',
+        ingredientId: 1,
+        name: 'Cup',
+        grams: 80,
+      );
+      final grams = MealItem(ingredientId: 1, amount: 2);
+      final cups = MealItem(ingredientId: 1, amount: 2, weightUnitId: cup.id, weightUnitObj: cup);
+      final plan = NutritionalPlan(
+        description: 'portions',
+        startDate: DateTime(2026, 3, 1),
+        meals: [
+          Meal(planId: '', mealItems: [grams, cups]),
+        ],
+      );
+
+      expect(plan.dedupMealItems, [grams, cups]);
+    });
+
     group('dedupDiaryEntries', () {
       const cup = IngredientWeightUnit(
         id: 1,

@@ -245,14 +245,17 @@ class NutritionalPlan with _$NutritionalPlan {
     return out;
   }
 
-  /// returns meal items across all meals
-  /// deduped by the combination of amount and ingredient ID
+  /// The meal items across all meals, one per combination of ingredient,
+  /// amount and weight unit.
   List<MealItem> get dedupMealItems {
     final List<MealItem> out = [];
     for (final meal in meals) {
       for (final mealItem in meal.mealItems) {
         final found = out.firstWhereOrNull(
-          (e) => e.amount == mealItem.amount && e.ingredientId == mealItem.ingredientId,
+          (e) =>
+              e.amount == mealItem.amount &&
+              e.ingredientId == mealItem.ingredientId &&
+              e.weightUnitId == mealItem.weightUnitId,
         );
 
         if (found == null) {
