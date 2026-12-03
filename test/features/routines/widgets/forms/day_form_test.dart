@@ -21,6 +21,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:wger/core/consts.dart';
+import 'package:wger/core/error_dialogs.dart';
+import 'package:wger/core/exceptions/http_exception.dart';
 import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/core/widgets/form_submit_button.dart';
 import 'package:wger/features/routines/models/day.dart';
@@ -126,6 +128,44 @@ void main() {
       await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)), warnIfMissed: false);
       await tester.pump();
       verifyNever(mockRoutinesRepository.editDayServer(any));
+    });
+  });
+
+  group('ReorderableDaysList', () {
+    testWidgets('shows the server error when saving the new order fails', (tester) async {
+      when(
+        mockRoutinesRepository.editDayServer(any),
+      ).thenThrow(WgerHttpException.fromMap({'order': 'reorder rejected'}));
+      final days = getTestRoutine().days;
+
+      await tester.pumpWidget(
+        testApp(
+          Scaffold(
+            body: SingleChildScrollView(
+              child: ReorderableDaysList(
+                routineId: 1,
+                days: days,
+                selectedDayId: null,
+                onDaySelected: (_) {},
+              ),
+            ),
+          ),
+          overrides: [
+            routinesRepositoryProvider.overrideWithValue(mockRoutinesRepository),
+            networkStatusProvider.overrideWithValue(true),
+            ...routineFormAmbientOverrides(),
+          ],
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(FormHttpErrorsWidget), findsNothing);
+
+      tester.widget<ReorderableListView>(find.byType(ReorderableListView)).onReorderItem!(0, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FormHttpErrorsWidget), findsOne);
+      expect(find.textContaining('reorder rejected'), findsOne);
     });
   });
 }

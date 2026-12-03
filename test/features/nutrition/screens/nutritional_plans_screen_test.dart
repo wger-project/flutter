@@ -33,6 +33,7 @@ import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
 import 'package:wger/features/nutrition/screens/nutritional_plans_screen.dart';
 import 'package:wger/features/nutrition/widgets/forms.dart';
 
+import '../../../../test_data/body_weight.dart';
 import '../../../helpers/fake_connectivity.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
 import '../../../helpers/pump_app.dart';
@@ -187,17 +188,45 @@ void main() {
     await tester.pumpWidget(createHomeScreen());
     await tester.pumpAndSettle();
 
-    // note .. "(open ended)" at the time, depending on localisation strings
-    expect(find.textContaining('from 1/1/2021 ('), findsOneWidget);
-    expect(find.textContaining('from 1/10/2021 ('), findsOneWidget);
+    expect(find.text('from 1/1/2021 (Open ended)'), findsOneWidget);
+    expect(find.text('from 1/10/2021 (Open ended)'), findsOneWidget);
   });
 
   testWidgets('Tests the localization of dates - DE', (WidgetTester tester) async {
     await tester.pumpWidget(createHomeScreen(locale: 'de'));
     await tester.pumpAndSettle();
-    // note .. "(open ended)" at the time, depending on localisation strings
 
-    expect(find.textContaining('from 1.1.2021 ('), findsOneWidget);
-    expect(find.textContaining('from 10.1.2021 ('), findsOneWidget);
+    expect(find.text('ab 1.1.2021 (Offenes Ende)'), findsOneWidget);
+    expect(find.text('ab 10.1.2021 (Offenes Ende)'), findsOneWidget);
+  });
+
+  testWidgets('A plan with an end date shows the date range', (WidgetTester tester) async {
+    when(mockNutritionRepo.watchAllDrift()).thenAnswer(
+      (_) => Stream.value([
+        NutritionalPlan(
+          id: planUuid1,
+          description: 'test plan 1',
+          creationDate: DateTime(2021, 01, 01),
+          startDate: DateTime(2021, 01, 01),
+          endDate: DateTime(2021, 03, 31),
+        ),
+      ]),
+    );
+    await tester.pumpWidget(createHomeScreen(locale: 'de'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('von 1.1.2021 bis 31.3.2021'), findsOneWidget);
+  });
+
+  testWidgets('Shows the body weight change over the plan', (WidgetTester tester) async {
+    stubMeasurementReads(
+      mockMeasurementRepository,
+      [getBodyWeightCategory()],
+      bodyWeightEntries(),
+    );
+    await tester.pumpWidget(createHomeScreen());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Weight change: '), findsWidgets);
   });
 }

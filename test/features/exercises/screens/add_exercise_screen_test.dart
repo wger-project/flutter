@@ -280,17 +280,28 @@ void main() {
       expect(wizardState(tester).category, testCategoryArms);
     });
 
-    testWidgets('Form contains multiple selection fields', (tester) async {
+    testWidgets('Picking a primary muscle stores it in the wizard state', (tester) async {
       setTrustworthy(true);
       await tester.pumpWidget(createExerciseScreen());
       await tester.pumpAndSettle();
 
-      expect(find.byType(Stepper), findsOneWidget);
+      // The dialog comes from multi_select_flutter, an SDK-Material package
+      final button = find.descendant(
+        of: find.byKey(const Key('primary-muscles-multiselect')),
+        matching: find.text(l10nOf(tester).muscles),
+      );
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Biceps brachii'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
 
-      final stepper = tester.widget<Stepper>(find.byType(Stepper));
-      expect(stepper.steps.length, equals(6));
-
-      expect(find.byType(TextFormField), findsWidgets);
+      expect(tester.takeException(), isNull);
+      expect(wizardState(tester).primaryMuscles, [tMuscle2]);
+      expect(wizardState(tester).secondaryMuscles, isEmpty);
     });
   });
 

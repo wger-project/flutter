@@ -573,6 +573,10 @@
       "startDate": { "type": "String" }
     }
   },
+  "weightChangeLabel": "Weight change:",
+  "@weightChangeLabel": {
+    "description": "Label in the list of nutritional plans, followed by the body weight change (e.g. '+1.5 kg') over the plan's period"
+  },
   "otherLogs": "Other logs",
   "@otherLogs": {
     "description": "Other unassigned logs. Label for the pseudo-meal section that groups all nutritional diary entries not assigned to a specific meal"

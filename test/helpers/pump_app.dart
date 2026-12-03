@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wger/core/widgets/legacy_material_scope.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 import 'package:wger/l10n/localizations_delegates.dart';
 
@@ -28,7 +29,8 @@ import 'package:wger/l10n/localizations_delegates.dart';
 ///
 /// Pass [container] to share a [ProviderContainer] the test reads from or
 /// seeds itself (wrapped in an [UncontrolledProviderScope]); otherwise a
-/// [ProviderScope] with [overrides] is built. [locale] null follows the test
+/// [ProviderScope] with [overrides] is built. Like the app, it wraps the
+/// navigator in a [LegacyMaterialScope]. [locale] null follows the test
 /// platform, as a plain [MaterialApp] does. [home] may be null when [routes]
 /// or [initialRoute] decide what is shown.
 Widget testApp(
@@ -53,6 +55,9 @@ Widget testApp(
     initialRoute: initialRoute,
     routes: routes,
     home: home,
+    // As in main.dart: routes pushed by SDK-Material packages (dialogs of
+    // multi_select_flutter, ...) need the bridge above the navigator
+    builder: (context, child) => LegacyMaterialScope(ink: false, child: child!),
   );
 
   return container != null

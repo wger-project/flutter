@@ -25,6 +25,7 @@ import 'package:mockito/mockito.dart';
 import 'package:wger/core/consts.dart';
 import 'package:wger/core/exceptions/http_exception.dart';
 import 'package:wger/core/network/network_provider.dart';
+import 'package:wger/core/widgets/datetime_input.dart';
 import 'package:wger/core/widgets/form_submit_button.dart';
 import 'package:wger/features/account/providers/user_profile_repository.dart';
 import 'package:wger/features/exercises/models/exercise.dart';
@@ -179,6 +180,61 @@ void main() {
     // Detail page
     //await tester.pumpAndSettle();
     //expect(find.text(('New description')), findsOneWidget, reason: 'Workout plan detail page');
+  });
+
+  testWidgets('Leaving the form without saving leaves the passed-in routine untouched', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(renderWidget(existingRoutine));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('field-name')), 'Renamed routine');
+    await tester.enterText(find.byKey(const Key('field-description')), 'New description');
+    tester
+        .widget<DateInputWidget>(find.byKey(const Key('field-start-date')))
+        .onChanged(DateTime(2024, 11, 10));
+    tester
+        .widget<DateInputWidget>(find.byKey(const Key('field-end-date')))
+        .onChanged(DateTime(2025, 2, 1));
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+
+    // Leave the form without saving
+    await tester.pumpWidget(const SizedBox());
+
+    verifyNever(mockRoutinesRepository.editLocalDrift(any));
+    expect(existingRoutine.name, 'test 1');
+    expect(existingRoutine.description, 'description 1');
+    expect(existingRoutine.start, DateTime(2024, 11, 1));
+    expect(existingRoutine.end, DateTime(2024, 12, 1));
+    expect(existingRoutine.fitInWeek, isFalse);
+  });
+
+  testWidgets('Saving sends the edited dates and fit-in-week flag', (WidgetTester tester) async {
+    await tester.pumpWidget(renderWidget(existingRoutine));
+    await tester.pumpAndSettle();
+
+    tester
+        .widget<DateInputWidget>(find.byKey(const Key('field-start-date')))
+        .onChanged(DateTime(2024, 11, 10));
+    tester
+        .widget<DateInputWidget>(find.byKey(const Key('field-end-date')))
+        .onChanged(DateTime(2025, 2, 1));
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
+
+    final saved =
+        verify(mockRoutinesRepository.editLocalDrift(captureAny)).captured.single as Routine;
+    expect(saved.id, 1);
+    expect(saved.name, 'test 1');
+    expect(saved.start, DateTime(2024, 11, 10));
+    expect(saved.end, DateTime(2025, 2, 1));
+    expect(saved.fitInWeek, isTrue);
+
+    // The save works on a copy, the passed-in routine stays as it was
+    expect(existingRoutine.start, DateTime(2024, 11, 1));
+    expect(existingRoutine.fitInWeek, isFalse);
   });
 
   testWidgets('Test editing an existing routine - server error', (WidgetTester tester) async {

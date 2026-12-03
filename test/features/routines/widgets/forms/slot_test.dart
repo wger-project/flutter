@@ -21,6 +21,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:wger/core/error_dialogs.dart';
+import 'package:wger/core/exceptions/http_exception.dart';
 import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/features/routines/models/slot.dart';
 import 'package:wger/features/routines/models/slot_entry.dart';
@@ -346,6 +348,26 @@ void main() {
           argThat(isA<Slot>().having((s) => s.order, 'order', 3)),
         ),
       ).called(1);
+    });
+
+    testWidgets('shows the server error when saving the new order fails', (tester) async {
+      when(
+        mockRepo.editSlotServer(any),
+      ).thenThrow(WgerHttpException.fromMap({'order': 'reorder rejected'}));
+      final slot1 = Slot.withData(id: 1, day: day.id, order: 1);
+      slot1.entries.add(day.slots[0].entries[0]);
+      final slot2 = Slot.withData(id: 2, day: day.id, order: 2);
+      slot2.entries.add(day.slots[1].entries[0]);
+
+      await tester.pumpWidget(buildWidget([slot1, slot2]));
+      await tester.pumpAndSettle();
+      expect(find.byType(FormHttpErrorsWidget), findsNothing);
+
+      tester.widget<ReorderableListView>(find.byType(ReorderableListView)).onReorderItem!(0, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FormHttpErrorsWidget), findsOne);
+      expect(find.textContaining('reorder rejected'), findsOne);
     });
 
     testWidgets('"Add Set" button only appears on the last slot of a group', (tester) async {
