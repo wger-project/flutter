@@ -78,7 +78,7 @@ final testMeasurementEntry8 = MeasurementEntry(
   notes: '',
 );
 
-final testNeasurementEntry9 = MeasurementEntry(
+final testMeasurementEntry9 = MeasurementEntry(
   id: 'e1',
   categoryId: 'sys',
   date: DateTime(2026, 1, 1),
@@ -86,7 +86,7 @@ final testNeasurementEntry9 = MeasurementEntry(
   notes: '',
 );
 
-final testNeasurementEntry10 = MeasurementEntry(
+final testMeasurementEntry10 = MeasurementEntry(
   id: 'e2',
   categoryId: 'dia',
   date: DateTime(2026, 1, 1),
@@ -160,7 +160,67 @@ Map<String, List<MeasurementEntry>> getMeasurementEntries() {
 /// The entries of [getBloodPressureGroup], keyed by component id.
 Map<String, List<MeasurementEntry>> getBloodPressureEntries() {
   return {
-    'sys': [testNeasurementEntry9],
-    'dia': [testNeasurementEntry10],
+    'sys': [testMeasurementEntry9],
+    'dia': [testMeasurementEntry10],
   };
+}
+
+/// [count] daily entries of [categoryId], newest first, the newest on the
+/// calendar day of [end] and at its time of day.
+///
+/// The days are counted on the calendar, so a range across a DST switch keeps
+/// one entry per day. [value] gets the number of days back, the default is a
+/// flat 100.
+List<MeasurementEntry> entriesEndingAt(
+  DateTime end,
+  int count, {
+  String categoryId = '1',
+  num Function(int daysBack)? value,
+}) => [
+  for (var daysBack = 0; daysBack < count; daysBack++)
+    MeasurementEntry(
+      id: '$categoryId-$daysBack',
+      categoryId: categoryId,
+      date: DateTime(end.year, end.month, end.day - daysBack, end.hour, end.minute),
+      value: value?.call(daysBack) ?? 100,
+      notes: '',
+    ),
+];
+
+const _sleepComponents = {
+  MetricType.sleepTotal: ('total', 'Total sleep'),
+  MetricType.sleepLight: ('light', 'Light sleep'),
+  MetricType.sleepDeep: ('deep', 'Deep sleep'),
+  MetricType.sleepRem: ('rem', 'REM sleep'),
+  MetricType.sleepAwake: ('awake', 'Awake'),
+};
+
+/// A sleep group as the health importer writes it, with [components] as its
+/// children in that order. A component's id is its short name (`total`,
+/// `deep`, `rem`, ...), its unit minutes.
+MeasurementCategory getSleepGroup({
+  String id = 'sleep',
+  List<MetricType> components = const [
+    MetricType.sleepTotal,
+    MetricType.sleepDeep,
+    MetricType.sleepRem,
+  ],
+}) {
+  return MeasurementCategory(
+    id: id,
+    name: 'Sleep',
+    unit: 'min',
+    metricType: MetricType.sleep,
+    children: [
+      for (final (order, type) in components.indexed)
+        MeasurementCategory(
+          id: _sleepComponents[type]!.$1,
+          name: _sleepComponents[type]!.$2,
+          unit: 'min',
+          metricType: type,
+          parentId: id,
+          order: order,
+        ),
+    ],
+  );
 }

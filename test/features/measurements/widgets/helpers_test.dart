@@ -296,37 +296,7 @@ void main() {
         MeasurementEntry(categoryId: categoryId, date: date, value: value, notes: '');
 
     /// A sleep group as the importer writes it: the total plus its stages.
-    MeasurementCategory sleepGroup() => MeasurementCategory(
-      id: 'g',
-      name: 'Sleep',
-      unit: 'min',
-      metricType: MetricType.sleep,
-      children: [
-        MeasurementCategory(
-          id: 'total',
-          name: 'Total sleep',
-          unit: 'min',
-          metricType: MetricType.sleepTotal,
-          parentId: 'g',
-        ),
-        MeasurementCategory(
-          id: 'deep',
-          name: 'Deep sleep',
-          unit: 'min',
-          metricType: MetricType.sleepDeep,
-          parentId: 'g',
-          order: 1,
-        ),
-        MeasurementCategory(
-          id: 'rem',
-          name: 'REM sleep',
-          unit: 'min',
-          metricType: MetricType.sleepRem,
-          parentId: 'g',
-          order: 2,
-        ),
-      ],
-    );
+    MeasurementCategory sleepGroup() => getSleepGroup();
 
     Map<String, List<MeasurementEntry>> sleepEntries({bool withStages = true}) => {
       'total': [entry('total', DateTime(2026, 1, 2), 480)],
@@ -375,21 +345,7 @@ void main() {
 
     test('several entries of one day add up within their component', () {
       // A nap next to the night: the bar shows the day, not the segment
-      final group = MeasurementCategory(
-        id: 'g',
-        name: 'Sleep',
-        unit: 'min',
-        metricType: MetricType.sleep,
-        children: [
-          MeasurementCategory(
-            id: 'deep',
-            name: 'Deep sleep',
-            unit: 'min',
-            metricType: MetricType.sleepDeep,
-            parentId: 'g',
-          ),
-        ],
-      );
+      final group = getSleepGroup(components: const [MetricType.sleepDeep]);
       final entries = {
         'deep': [
           entry('deep', DateTime(2026, 1, 2, 3), 90),
@@ -549,7 +505,7 @@ void main() {
   group('buildSeriesChartSection change chart', () {
     final history = [
       for (var i = 0; i < 100; i++)
-        MeasurementChartEntry(60 + (i % 5), DateTime.now().subtract(Duration(days: 99 - i))),
+        MeasurementChartEntry(60 + (i % 5), DateTime(2026, 3, 15 - (99 - i))),
     ];
 
     Future<void> pumpDelta(WidgetTester tester) => _pumpWidgetList(
@@ -589,7 +545,7 @@ void main() {
   group('buildSeriesChartSection distribution chart', () {
     final history = [
       for (var i = 0; i < 100; i++)
-        MeasurementChartEntry(60 + (i % 5), DateTime.now().subtract(Duration(days: 99 - i))),
+        MeasurementChartEntry(60 + (i % 5), DateTime(2026, 3, 15 - (99 - i))),
     ];
 
     Future<void> pumpDistribution(WidgetTester tester) => _pumpWidgetList(

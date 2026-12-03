@@ -103,16 +103,6 @@ _Seed _tripleGroup() {
 
 /// A sleep group: the total plus two stages, all on the same night
 _Seed _sleepGroup() {
-  MeasurementCategory child(String id, String name, MetricType type, int order) =>
-      MeasurementCategory(
-        id: id,
-        name: name,
-        unit: 'min',
-        metricType: type,
-        parentId: 'sleep',
-        order: order,
-      );
-
   MeasurementEntry reading(String id, num value) => MeasurementEntry(
     id: 'e-$id',
     categoryId: id,
@@ -122,17 +112,7 @@ _Seed _sleepGroup() {
   );
 
   return (
-    category: MeasurementCategory(
-      id: 'sleep',
-      name: 'Sleep',
-      unit: 'min',
-      metricType: MetricType.sleep,
-      children: [
-        child('total', 'Total sleep', MetricType.sleepTotal, 0),
-        child('deep', 'Deep sleep', MetricType.sleepDeep, 1),
-        child('rem', 'REM sleep', MetricType.sleepRem, 2),
-      ],
-    ),
+    category: getSleepGroup(),
     entries: {
       'total': [reading('total', 480)],
       'deep': [reading('deep', 90)],
@@ -191,8 +171,8 @@ void main() {
       final group = (
         category: testMeasurementCategoryBloodPressure,
         entries: {
-          'sys': [testNeasurementEntry9],
-          'dia': [testNeasurementEntry10.copyWith(date: DateTime(2026, 1, 1, 9, 30))],
+          'sys': [testMeasurementEntry9],
+          'dia': [testMeasurementEntry10.copyWith(date: DateTime(2026, 1, 1, 9, 30))],
         },
       );
 

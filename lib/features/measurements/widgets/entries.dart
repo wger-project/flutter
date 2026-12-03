@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -97,7 +98,7 @@ class EntriesList extends ConsumerWidget {
             for (final plan
                 in ref.watch(nutritionProvider).value?.plans ?? const <NutritionalPlan>[])
               (
-                range: DateTimeRange(start: plan.startDate, end: plan.endDate ?? DateTime.now()),
+                range: DateTimeRange(start: plan.startDate, end: plan.endDate ?? clock.now()),
                 name: plan.getLabel(context),
               ),
           ]

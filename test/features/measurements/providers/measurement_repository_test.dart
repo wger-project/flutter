@@ -73,7 +73,7 @@ void main() {
       final old = MeasurementEntry(
         id: 'ancient',
         categoryId: category.id!,
-        date: DateTime.now().subtract(const Duration(days: 900)),
+        date: DateTime(2023, 9, 1),
         value: 42,
         notes: '',
       );

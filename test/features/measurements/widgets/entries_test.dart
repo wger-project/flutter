@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -191,35 +192,20 @@ void main() {
   testWidgets('A group charts its components and lists the readings', (
     WidgetTester tester,
   ) async {
-    // The list defaults to the last three months, so a fixed date would fall
-    // out of the range as time passes
-    final night = DateTime.now().subtract(const Duration(days: 1));
-    MeasurementCategory child(String id, String name, MetricType type, int order) =>
-        MeasurementCategory(
-          id: id,
-          name: name,
-          unit: 'min',
-          metricType: type,
-          parentId: 'sleep',
-          order: order,
-        );
-    final group = MeasurementCategory(
-      id: 'sleep',
-      name: 'Sleep',
-      unit: 'min',
-      metricType: MetricType.sleep,
-      children: [
-        child('total', 'Total sleep', MetricType.sleepTotal, 0),
-        child('deep', 'Deep sleep', MetricType.sleepDeep, 1),
-      ],
-    );
+    // The list defaults to the last three months, the clock keeps the night
+    // inside them
+    final today = DateTime(2026, 3, 15, 12);
+    final night = DateTime(2026, 3, 14, 23);
+    final group = getSleepGroup(components: const [MetricType.sleepTotal, MetricType.sleepDeep]);
     final entries = {
       for (final (id, value) in [('total', 480), ('deep', 90)])
         id: [MeasurementEntry(id: 'e-$id', categoryId: id, date: night, value: value, notes: '')],
     };
 
-    await tester.pumpWidget(createEntriesList(group, entries));
-    await tester.pumpAndSettle();
+    await withClock(Clock.fixed(today), () async {
+      await tester.pumpWidget(createEntriesList(group, entries));
+      await tester.pumpAndSettle();
+    });
 
     // The group holds no entries itself, so its own list would be empty: it
     // shows the components' readings instead, the roll-up leading
@@ -237,58 +223,49 @@ void main() {
     // A page is entries, a row is a reading, and a blood pressure page of
     // fifty entries lists twenty-five: reading "more to come" off the rows
     // left the list stuck on its first page
-    final readings = [
-      for (var day = 0; day < 40; day++) DateTime.now().subtract(Duration(days: day)),
-    ];
+    final today = DateTime(2026, 3, 15, 12);
     final group = testMeasurementCategoryBloodPressure;
     final entries = {
       for (final (id, value) in [('sys', 120), ('dia', 80)])
-        id: [
-          for (final (index, date) in readings.indexed)
-            MeasurementEntry(id: '$id-$index', categoryId: id, date: date, value: value, notes: ''),
-        ],
+        id: entriesEndingAt(today, 40, categoryId: id, value: (_) => value),
     };
     final mockRepo = MockMeasurementRepository();
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(createEntriesList(group, entries, repo: mockRepo));
-    await tester.pumpAndSettle();
-    verify(mockRepo.watchGroupEntries('bp', limit: 50)).called(greaterThanOrEqualTo(1));
+    await withClock(Clock.fixed(today), () async {
+      await tester.pumpWidget(createEntriesList(group, entries, repo: mockRepo));
+      await tester.pumpAndSettle();
+      verify(mockRepo.watchGroupEntries('bp', limit: 50)).called(greaterThanOrEqualTo(1));
 
-    // Past the end, so the assertion does not hang on a row height
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
-    await tester.pumpAndSettle();
+      // Past the end, so the assertion does not hang on a row height
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
 
-    verify(mockRepo.watchGroupEntries('bp', limit: 100)).called(greaterThanOrEqualTo(1));
-    // The larger page loads under a new provider; showing nothing meanwhile
-    // emptied the list and threw the user back to the top
-    final scrollable = tester.state<ScrollableState>(
-      find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first,
-    );
-    expect(scrollable.position.pixels, greaterThan(0));
+      verify(mockRepo.watchGroupEntries('bp', limit: 100)).called(greaterThanOrEqualTo(1));
+      // The larger page loads under a new provider; showing nothing meanwhile
+      // emptied the list and threw the user back to the top
+      final scrollable = tester.state<ScrollableState>(
+        find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first,
+      );
+      expect(scrollable.position.pixels, greaterThan(0));
+    });
   });
 
   testWidgets('A tall screen lists the entries past the first few', (WidgetTester tester) async {
     // The list used to sit in a box of fixed height, so a tablet showed a
     // handful of rows and left the rest of the screen empty (#1002)
-    final entries = [
-      for (var day = 0; day < 30; day++)
-        MeasurementEntry(
-          id: 'e-$day',
-          categoryId: 'c1',
-          date: DateTime.now().subtract(Duration(days: day)),
-          value: 100 + day,
-          notes: '',
-        ),
-    ];
+    final today = DateTime(2026, 3, 15, 12);
+    final entries = entriesEndingAt(today, 30, categoryId: 'c1', value: (day) => 100 + day);
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(createEntriesList(bodyFat, {'c1': entries}));
-    await tester.pumpAndSettle();
+    await withClock(Clock.fixed(today), () async {
+      await tester.pumpWidget(createEntriesList(bodyFat, {'c1': entries}));
+      await tester.pumpAndSettle();
+    });
 
     // Newest first, so the fifteenth row is the value 114
     expect(find.text('114 %'), findsOneWidget);
@@ -305,19 +282,13 @@ void main() {
       unit: 'cm',
       chartType: ChartType.distribution,
     );
-    final entries = [
-      for (var day = 0; day < 30; day++)
-        MeasurementEntry(
-          id: 'e-$day',
-          categoryId: 'c1',
-          date: DateTime.now().subtract(Duration(days: day)),
-          value: 30 + day % 5,
-          notes: '',
-        ),
-    ];
+    final today = DateTime(2026, 3, 15, 12);
+    final entries = entriesEndingAt(today, 30, categoryId: 'c1', value: (day) => 30 + day % 5);
 
-    await tester.pumpWidget(createEntriesList(category, {'c1': entries}));
-    await tester.pumpAndSettle();
+    await withClock(Clock.fixed(today), () async {
+      await tester.pumpWidget(createEntriesList(category, {'c1': entries}));
+      await tester.pumpAndSettle();
+    });
 
     expect(find.byType(MeasurementDistributionWidgetFl), findsOneWidget);
   });

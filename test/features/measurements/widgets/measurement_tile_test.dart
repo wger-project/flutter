@@ -279,27 +279,8 @@ void main() {
     });
 
     testWidgets('sleep tile: the total leads, stacked bars behind it', (tester) async {
-      final group = MeasurementCategory(
-        id: 'sleep',
-        name: 'Sleep',
-        unit: 'min',
-        metricType: MetricType.sleep,
-        children: [
-          MeasurementCategory(
-            id: 'total',
-            name: 'Total sleep',
-            unit: 'min',
-            metricType: MetricType.sleepTotal,
-            parentId: 'sleep',
-          ),
-          MeasurementCategory(
-            id: 'deep',
-            name: 'Deep sleep',
-            unit: 'min',
-            metricType: MetricType.sleepDeep,
-            parentId: 'sleep',
-          ),
-        ],
+      final group = getSleepGroup(
+        components: const [MetricType.sleepTotal, MetricType.sleepDeep],
       );
       final entries = {
         'total': [_entry('total', 432, _day(1))],

@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -44,15 +45,6 @@ void main() {
   late MockMeasurementRepository mockMeasurementRepo;
   late MockNutritionRepository mockNutritionRepo;
   late MockIngredientRepository mockIngredientRepo;
-
-  /// The fixture's entries moved into the last few days, for the tests that
-  /// need a chart in every range rather than only in the full history
-  Map<String, List<MeasurementEntry>> recentEntries() => {
-    '1': [
-      for (final (index, entry) in getMeasurementEntries()['1']!.indexed)
-        entry.copyWith(date: DateTime.now().subtract(Duration(days: index))),
-    ],
-  };
 
   setUp(() {
     // The shared chart range hydrates from SharedPreferences on first read
@@ -156,20 +148,23 @@ void main() {
   testWidgets('switching the range keeps the screen it already drew', (tester) async {
     // Entries in every range, so the switch is between two ranges that both
     // have something to draw
-    await tester.pumpWidget(createEntriesScreen(entries: recentEntries()));
-    await tester.tap(find.byType(TextButton));
-    await tester.pumpAndSettle();
-    expect(find.byType(MeasurementChartWidgetFl), findsOneWidget);
+    final today = DateTime(2026, 3, 15, 12);
+    await withClock(Clock.fixed(today), () async {
+      await tester.pumpWidget(createEntriesScreen(entries: {'1': entriesEndingAt(today, 6)}));
+      await tester.tap(find.byType(TextButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(MeasurementChartWidgetFl), findsOneWidget);
 
-    // The new range watches different providers, both starting out loading:
-    // this is the frame in which the screen used to drop everything it had
-    await tester.ensureVisible(find.text('1 year'));
-    await tester.tap(find.text('1 year'));
-    await tester.pump();
+      // The new range watches different providers, both starting out loading:
+      // this is the frame in which the screen used to drop everything it had
+      await tester.ensureVisible(find.text('1 year'));
+      await tester.tap(find.text('1 year'));
+      await tester.pump();
 
-    expect(find.text('Body fat'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.byType(MeasurementChartWidgetFl), findsOneWidget);
+      expect(find.text('Body fat'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(MeasurementChartWidgetFl), findsOneWidget);
+    });
   });
 
   testWidgets('Tests the localization of dates - EN', (WidgetTester tester) async {

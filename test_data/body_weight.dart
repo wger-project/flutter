@@ -27,14 +27,14 @@ final testWeightEntry1 = MeasurementEntry(
   id: '1',
   categoryId: testBodyWeightCategoryId,
   value: 80.0,
-  date: DateTime.utc(2021, 01, 01, 15, 30),
+  date: DateTime(2021, 01, 01, 15, 30),
   notes: 'After the run',
 );
 final testWeightEntry2 = MeasurementEntry(
   id: '2',
   categoryId: testBodyWeightCategoryId,
   value: 81.0,
-  date: DateTime.utc(2021, 01, 10, 10, 0),
+  date: DateTime(2021, 01, 10, 10, 0),
   notes: '',
 );
 
@@ -43,7 +43,7 @@ final testWeightEntryLb = MeasurementEntry(
   id: '3',
   categoryId: testBodyWeightCategoryId,
   value: 176.4,
-  date: DateTime.utc(2021, 01, 20, 8, 0),
+  date: DateTime(2021, 01, 20, 8, 0),
   notes: '',
   extraData: const {'unit': 'lb'},
 );

@@ -18,6 +18,7 @@
 
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -263,8 +264,8 @@ class MeasurementTile extends ConsumerWidget {
 
       case SparkKind.line:
         // A full-history window has no fixed start; the data provides it
-        final start = window.start ?? dayOf(points.map((e) => e.date).minOrNull ?? DateTime.now());
-        final days = window.days ?? daysBetween(start, DateTime.now()) + 1;
+        final start = window.start ?? dayOf(points.map((e) => e.date).minOrNull ?? clock.now());
+        final days = window.days ?? daysBetween(start, clock.now()) + 1;
         final sparse = sparkIsSparse(points);
         return [
           _SparkArea(
@@ -406,7 +407,7 @@ class _WeekdayAxis extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final format = DateFormat('EEEEE', Localizations.localeOf(context).toString());
-    final now = DateTime.now();
+    final now = clock.now();
     final today = DateTime(now.year, now.month, now.day);
 
     return Row(
@@ -455,7 +456,7 @@ class _MonthAxis extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).languageCode;
-    final today = DateTime.now();
+    final today = clock.now();
 
     final monthFormat = DateFormat.MMM(locale);
     final months = <String>[];
