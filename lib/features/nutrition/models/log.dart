@@ -82,6 +82,7 @@ class LogItem with _$LogItem {
         mealId: mealId,
         ingredientId: mealItem.ingredientId,
         weightUnitId: mealItem.weightUnitId,
+        weightUnitObj: mealItem.weightUnitObj,
         ingredient: mealItem.ingredient,
         datetime: dateTime ?? DateTime.now(),
         amount: mealItem.amount,
