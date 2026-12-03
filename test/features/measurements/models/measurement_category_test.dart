@@ -266,4 +266,27 @@ void main() {
       expect(MetricType.sleep.correlatesWithNutrition, isFalse);
     });
   });
+
+  group('isPickable', () {
+    test('body weight belongs to the server and is not picked', () {
+      expect(MetricType.bodyWeight.isPickable, isFalse);
+    });
+
+    test('a component comes with its group, the group is picked', () {
+      expect(MetricType.bloodPressureSystolic.isPickable, isFalse);
+      expect(MetricType.bloodPressureDiastolic.isPickable, isFalse);
+      expect(MetricType.sleepTotal.isPickable, isFalse);
+      expect(MetricType.bloodPressure.isPickable, isTrue);
+      expect(MetricType.sleep.isPickable, isTrue);
+    });
+
+    test('a custom category is described, not picked', () {
+      expect(MetricType.custom.isPickable, isFalse);
+    });
+
+    test('a plain metric is picked', () {
+      expect(MetricType.bodyFat.isPickable, isTrue);
+      expect(MetricType.steps.isPickable, isTrue);
+    });
+  });
 }
