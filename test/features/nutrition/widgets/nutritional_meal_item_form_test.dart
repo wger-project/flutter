@@ -239,8 +239,9 @@ void main() {
     testWidgets('the meal can be selected and is logged with the entry', (
       WidgetTester tester,
     ) async {
-      await tester.binding.setSurfaceSize(const Size(1080, 1920));
+      tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       when(mockRepo.addLogLocalDrift(any)).thenAnswer((_) async => Future.value());
 
       await tester.pumpWidget(createIngredientLogFormScreen(plan1));
@@ -270,8 +271,9 @@ void main() {
     testWidgets('without picking a meal the entry is logged without one', (
       WidgetTester tester,
     ) async {
-      await tester.binding.setSurfaceSize(const Size(1080, 1920));
+      tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       when(mockRepo.addLogLocalDrift(any)).thenAnswer((_) async => Future.value());
 
       await tester.pumpWidget(createIngredientLogFormScreen(plan1));
@@ -571,8 +573,9 @@ void main() {
     });
 
     testWidgets('save ingredient without weight', (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(1080, 1920));
+      tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(createMealItemFormScreen(meal1, '123', true));
 
       await tester.tap(find.byKey(const Key('scan-button')));
