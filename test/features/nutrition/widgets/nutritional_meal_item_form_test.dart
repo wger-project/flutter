@@ -22,7 +22,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
-import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -34,7 +33,6 @@ import 'package:wger/features/nutrition/models/ingredient.dart';
 import 'package:wger/features/nutrition/models/ingredient_weight_unit.dart';
 import 'package:wger/features/nutrition/models/log.dart';
 import 'package:wger/features/nutrition/models/meal.dart';
-import 'package:wger/features/nutrition/models/meal_item.dart';
 import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_notifier.dart';
@@ -48,7 +46,7 @@ import '../../../helpers/fake_connectivity.dart';
 import '../../../helpers/pump_app.dart';
 import 'nutritional_meal_item_form_test.mocks.dart';
 
-@GenerateMocks([http.Client, IngredientRepository, NutritionRepository])
+@GenerateMocks([IngredientRepository, NutritionRepository])
 void main() {
   installFakeConnectivity();
 
@@ -74,40 +72,13 @@ void main() {
   late MockIngredientRepository mockIngredientRepo;
   late ProviderContainer container;
 
-  final client = MockClient();
-
   var plan1 = NutritionalPlan.empty();
   var meal1 = Meal();
-
-  final Uri tUriRightCode = Uri.parse('https://localhost/api/v2/ingredientinfo/?code=123');
-  final Uri tUriEmptyCode = Uri.parse('https://localhost/api/v2/ingredientinfo/?code="%20"');
-  final Uri tUriBadCode = Uri.parse('https://localhost/api/v2/ingredientinfo/?code=222');
-
-  when(client.get(tUriRightCode, headers: anyNamed('headers'))).thenAnswer(
-    (_) => Future.value(http.Response(fixture('nutrition/ingredientinfo_right_code.json'), 200)),
-  );
-
-  when(client.get(tUriEmptyCode, headers: anyNamed('headers'))).thenAnswer(
-    (_) => Future.value(http.Response(fixture('nutrition/ingredientinfo_wrong_code.json'), 200)),
-  );
-
-  when(client.get(tUriBadCode, headers: anyNamed('headers'))).thenAnswer(
-    (_) => Future.value(http.Response(fixture('nutrition/ingredientinfo_wrong_code.json'), 200)),
-  );
 
   setUp(() async {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     plan1 = getNutritionalPlan();
     meal1 = plan1.meals.first;
-    final MealItem mealItem = MealItem(
-      id: 'bb000000-0000-4000-8000-000000000010',
-      mealId: 'aa000000-0000-4000-8000-000000000001',
-      ingredientId: ingredient.id,
-      amount: 2,
-    );
-    // Silence unused-local warning while we keep the fixture for documentation.
-    // ignore: unnecessary_statements
-    mealItem;
 
     mockRepo = MockNutritionRepository();
     mockIngredientRepo = MockIngredientRepository();
@@ -121,19 +92,6 @@ void main() {
     when(
       mockIngredientRepo.searchIngredientByBarcode('222'),
     ).thenAnswer((_) => Future.value(null));
-    when(
-      mockIngredientRepo.searchIngredientServer(
-        any,
-        languageCode: anyNamed('languageCode'),
-        searchLanguage: anyNamed('searchLanguage'),
-        isVegan: anyNamed('isVegan'),
-        isVegetarian: anyNamed('isVegetarian'),
-        nutriscoreMax: anyNamed('nutriscoreMax'),
-      ),
-    ).thenAnswer(
-      (_) => Future.value([ingredient1, ingredient2]),
-    );
-
     when(mockRepo.addMealItemLocalDrift(any)).thenAnswer((_) async => Future.value());
     // Ingredient lookups go through PowerSync. Weight units now travel with
     // the Ingredient (inlined by REST or JOINed by the repository), so no

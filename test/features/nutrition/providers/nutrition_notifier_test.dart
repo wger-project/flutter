@@ -94,45 +94,6 @@ void main() {
   const planUuidA = 'cc000000-0000-4000-8000-00000000000a';
   const planUuidB = 'cc000000-0000-4000-8000-00000000000b';
 
-  group('currentPlan', () {
-    test('gibt den aktiven Plan zurück, wenn nur einer aktiv ist', () async {
-      final plan = NutritionalPlan(
-        id: planUuid1,
-        description: 'Aktiver Plan',
-        startDate: now.subtract(const Duration(days: 1)),
-        endDate: now.add(const Duration(days: 1)),
-        creationDate: now.subtract(const Duration(days: 2)),
-      );
-      final container = await containerWithPlans([plan]);
-      expect(
-        container.read(nutritionProvider).requireValue.currentPlan?.id,
-        equals(plan.id),
-      );
-    });
-
-    test('gibt den neuesten aktiven Plan zurück, wenn mehrere aktiv sind', () async {
-      final olderPlan = NutritionalPlan(
-        id: planUuid1,
-        description: 'Älterer aktiver Plan',
-        startDate: now.subtract(const Duration(days: 10)),
-        endDate: now.add(const Duration(days: 10)),
-        creationDate: now.subtract(const Duration(days: 10)),
-      );
-      final newerPlan = NutritionalPlan(
-        id: planUuid2,
-        description: 'Neuerer aktiver Plan',
-        startDate: now.subtract(const Duration(days: 5)),
-        endDate: now.add(const Duration(days: 5)),
-        creationDate: now.subtract(const Duration(days: 2)),
-      );
-      final container = await containerWithPlans([olderPlan, newerPlan]);
-      expect(
-        container.read(nutritionProvider).requireValue.currentPlan?.id,
-        equals(newerPlan.id),
-      );
-    });
-  });
-
   group('currentPlan correctly returns the active plan', () {
     test('no plans available -> null', () async {
       final container = await containerWithPlans([]);

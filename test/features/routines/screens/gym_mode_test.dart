@@ -380,7 +380,6 @@ void main() {
         expect(find.byIcon(Icons.chevron_right), findsNothing);
       });
     },
-    tags: ['golden'],
     semanticsEnabled: false,
   );
 
@@ -905,8 +904,9 @@ void main() {
     'resuming an interrupted session reopens the page it was left on',
     (WidgetTester tester) async {
       // Coming back into a running workout must not restart it at page 0:
-      // initData returns the stored page and gym_mode jumps the PageView
-      // there. Seed the state the way a still-valid session would leave it.
+      // open() returns the stored page and gym_mode jumps the PageView there.
+      // The seeded state has no pages, so open() recalculates them instead of
+      // continuing in memory; that branch is covered in gym_state_test.
       await withClock(Clock.fixed(DateTime(2025, 3, 29, 14, 33)), () async {
         await tester.pumpWidget(
           renderGymMode(
@@ -958,8 +958,8 @@ void main() {
   );
 }
 
-/// A gym state as an interrupted-but-still-valid session leaves it behind:
-/// initialised, on a later page, and not yet expired.
+/// A still-valid gym state on a later page: initialised and not yet expired,
+/// but without calculated pages, which open() then builds from the routine.
 class _ResumedGymState extends GymStateNotifier {
   _ResumedGymState({required this.dayId, required this.currentPage});
 

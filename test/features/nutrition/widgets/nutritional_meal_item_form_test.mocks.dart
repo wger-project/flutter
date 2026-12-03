@@ -5,21 +5,17 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'dart:async' as _i3;
-import 'dart:convert' as _i4;
-import 'dart:typed_data' as _i6;
 
-import 'package:http/http.dart' as _i2;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i5;
-import 'package:wger/core/search_options.dart' as _i10;
-import 'package:wger/features/nutrition/models/ingredient.dart' as _i8;
-import 'package:wger/features/nutrition/models/ingredient_filters.dart' as _i9;
-import 'package:wger/features/nutrition/models/log.dart' as _i15;
-import 'package:wger/features/nutrition/models/meal.dart' as _i13;
-import 'package:wger/features/nutrition/models/meal_item.dart' as _i14;
-import 'package:wger/features/nutrition/models/nutritional_plan.dart' as _i12;
-import 'package:wger/features/nutrition/providers/ingredient_repository.dart' as _i7;
-import 'package:wger/features/nutrition/providers/nutrition_repository.dart' as _i11;
+import 'package:wger/core/search_options.dart' as _i6;
+import 'package:wger/features/nutrition/models/ingredient.dart' as _i4;
+import 'package:wger/features/nutrition/models/ingredient_filters.dart' as _i5;
+import 'package:wger/features/nutrition/models/log.dart' as _i11;
+import 'package:wger/features/nutrition/models/meal.dart' as _i9;
+import 'package:wger/features/nutrition/models/meal_item.dart' as _i10;
+import 'package:wger/features/nutrition/models/nutritional_plan.dart' as _i8;
+import 'package:wger/features/nutrition/providers/ingredient_repository.dart' as _i2;
+import 'package:wger/features/nutrition/providers/nutrition_repository.dart' as _i7;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -37,237 +33,46 @@ import 'package:wger/features/nutrition/providers/nutrition_repository.dart' as 
 // ignore_for_file: subtype_of_sealed_class
 // ignore_for_file: invalid_use_of_internal_member
 
-class _FakeResponse_0 extends _i1.SmartFake implements _i2.Response {
-  _FakeResponse_0(Object parent, Invocation parentInvocation) : super(parent, parentInvocation);
-}
-
-class _FakeStreamedResponse_1 extends _i1.SmartFake implements _i2.StreamedResponse {
-  _FakeStreamedResponse_1(Object parent, Invocation parentInvocation)
-    : super(parent, parentInvocation);
-}
-
-/// A class which mocks [Client].
-///
-/// See the documentation for Mockito's code generation for more information.
-class MockClient extends _i1.Mock implements _i2.Client {
-  MockClient() {
-    _i1.throwOnMissingStub(this);
-  }
-
-  @override
-  _i3.Future<_i2.Response> head(Uri? url, {Map<String, String>? headers}) =>
-      (super.noSuchMethod(
-            Invocation.method(#head, [url], {#headers: headers}),
-            returnValue: _i3.Future<_i2.Response>.value(
-              _FakeResponse_0(
-                this,
-                Invocation.method(#head, [url], {#headers: headers}),
-              ),
-            ),
-          )
-          as _i3.Future<_i2.Response>);
-
-  @override
-  _i3.Future<_i2.Response> get(Uri? url, {Map<String, String>? headers}) =>
-      (super.noSuchMethod(
-            Invocation.method(#get, [url], {#headers: headers}),
-            returnValue: _i3.Future<_i2.Response>.value(
-              _FakeResponse_0(
-                this,
-                Invocation.method(#get, [url], {#headers: headers}),
-              ),
-            ),
-          )
-          as _i3.Future<_i2.Response>);
-
-  @override
-  _i3.Future<_i2.Response> post(
-    Uri? url, {
-    Map<String, String>? headers,
-    Object? body,
-    _i4.Encoding? encoding,
-  }) =>
-      (super.noSuchMethod(
-            Invocation.method(
-              #post,
-              [url],
-              {#headers: headers, #body: body, #encoding: encoding},
-            ),
-            returnValue: _i3.Future<_i2.Response>.value(
-              _FakeResponse_0(
-                this,
-                Invocation.method(
-                  #post,
-                  [url],
-                  {#headers: headers, #body: body, #encoding: encoding},
-                ),
-              ),
-            ),
-          )
-          as _i3.Future<_i2.Response>);
-
-  @override
-  _i3.Future<_i2.Response> put(
-    Uri? url, {
-    Map<String, String>? headers,
-    Object? body,
-    _i4.Encoding? encoding,
-  }) =>
-      (super.noSuchMethod(
-            Invocation.method(
-              #put,
-              [url],
-              {#headers: headers, #body: body, #encoding: encoding},
-            ),
-            returnValue: _i3.Future<_i2.Response>.value(
-              _FakeResponse_0(
-                this,
-                Invocation.method(
-                  #put,
-                  [url],
-                  {#headers: headers, #body: body, #encoding: encoding},
-                ),
-              ),
-            ),
-          )
-          as _i3.Future<_i2.Response>);
-
-  @override
-  _i3.Future<_i2.Response> patch(
-    Uri? url, {
-    Map<String, String>? headers,
-    Object? body,
-    _i4.Encoding? encoding,
-  }) =>
-      (super.noSuchMethod(
-            Invocation.method(
-              #patch,
-              [url],
-              {#headers: headers, #body: body, #encoding: encoding},
-            ),
-            returnValue: _i3.Future<_i2.Response>.value(
-              _FakeResponse_0(
-                this,
-                Invocation.method(
-                  #patch,
-                  [url],
-                  {#headers: headers, #body: body, #encoding: encoding},
-                ),
-              ),
-            ),
-          )
-          as _i3.Future<_i2.Response>);
-
-  @override
-  _i3.Future<_i2.Response> delete(
-    Uri? url, {
-    Map<String, String>? headers,
-    Object? body,
-    _i4.Encoding? encoding,
-  }) =>
-      (super.noSuchMethod(
-            Invocation.method(
-              #delete,
-              [url],
-              {#headers: headers, #body: body, #encoding: encoding},
-            ),
-            returnValue: _i3.Future<_i2.Response>.value(
-              _FakeResponse_0(
-                this,
-                Invocation.method(
-                  #delete,
-                  [url],
-                  {#headers: headers, #body: body, #encoding: encoding},
-                ),
-              ),
-            ),
-          )
-          as _i3.Future<_i2.Response>);
-
-  @override
-  _i3.Future<String> read(Uri? url, {Map<String, String>? headers}) =>
-      (super.noSuchMethod(
-            Invocation.method(#read, [url], {#headers: headers}),
-            returnValue: _i3.Future<String>.value(
-              _i5.dummyValue<String>(
-                this,
-                Invocation.method(#read, [url], {#headers: headers}),
-              ),
-            ),
-          )
-          as _i3.Future<String>);
-
-  @override
-  _i3.Future<_i6.Uint8List> readBytes(
-    Uri? url, {
-    Map<String, String>? headers,
-  }) =>
-      (super.noSuchMethod(
-            Invocation.method(#readBytes, [url], {#headers: headers}),
-            returnValue: _i3.Future<_i6.Uint8List>.value(_i6.Uint8List(0)),
-          )
-          as _i3.Future<_i6.Uint8List>);
-
-  @override
-  _i3.Future<_i2.StreamedResponse> send(_i2.BaseRequest? request) =>
-      (super.noSuchMethod(
-            Invocation.method(#send, [request]),
-            returnValue: _i3.Future<_i2.StreamedResponse>.value(
-              _FakeStreamedResponse_1(
-                this,
-                Invocation.method(#send, [request]),
-              ),
-            ),
-          )
-          as _i3.Future<_i2.StreamedResponse>);
-
-  @override
-  void close() => super.noSuchMethod(
-    Invocation.method(#close, []),
-    returnValueForMissingStub: null,
-  );
-}
-
 /// A class which mocks [IngredientRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockIngredientRepository extends _i1.Mock implements _i7.IngredientRepository {
+class MockIngredientRepository extends _i1.Mock implements _i2.IngredientRepository {
   MockIngredientRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Stream<_i8.Ingredient?> watchById(int? id) =>
+  _i3.Stream<_i4.Ingredient?> watchById(int? id) =>
       (super.noSuchMethod(
             Invocation.method(#watchById, [id]),
-            returnValue: _i3.Stream<_i8.Ingredient?>.empty(),
+            returnValue: _i3.Stream<_i4.Ingredient?>.empty(),
           )
-          as _i3.Stream<_i8.Ingredient?>);
+          as _i3.Stream<_i4.Ingredient?>);
 
   @override
-  _i3.Stream<List<_i8.Ingredient>> watchAllDrift({
-    _i9.IngredientFilters? filters = const _i9.IngredientFilters(),
+  _i3.Stream<List<_i4.Ingredient>> watchAllDrift({
+    _i5.IngredientFilters? filters = const _i5.IngredientFilters(),
   }) =>
       (super.noSuchMethod(
             Invocation.method(#watchAllDrift, [], {#filters: filters}),
-            returnValue: _i3.Stream<List<_i8.Ingredient>>.empty(),
+            returnValue: _i3.Stream<List<_i4.Ingredient>>.empty(),
           )
-          as _i3.Stream<List<_i8.Ingredient>>);
+          as _i3.Stream<List<_i4.Ingredient>>);
 
   @override
-  _i3.Future<_i8.Ingredient?> getById(int? id) =>
+  _i3.Future<_i4.Ingredient?> getById(int? id) =>
       (super.noSuchMethod(
             Invocation.method(#getById, [id]),
-            returnValue: _i3.Future<_i8.Ingredient?>.value(),
+            returnValue: _i3.Future<_i4.Ingredient?>.value(),
           )
-          as _i3.Future<_i8.Ingredient?>);
+          as _i3.Future<_i4.Ingredient?>);
 
   @override
-  _i3.Future<List<_i8.Ingredient>> searchIngredientLocal(
+  _i3.Future<List<_i4.Ingredient>> searchIngredientLocal(
     String? term, {
     bool? isVegan = false,
     bool? isVegetarian = false,
-    _i8.NutriScore? nutriscoreMax,
+    _i4.NutriScore? nutriscoreMax,
     int? limit = 100,
   }) =>
       (super.noSuchMethod(
@@ -281,20 +86,20 @@ class MockIngredientRepository extends _i1.Mock implements _i7.IngredientReposit
                 #limit: limit,
               },
             ),
-            returnValue: _i3.Future<List<_i8.Ingredient>>.value(
-              <_i8.Ingredient>[],
+            returnValue: _i3.Future<List<_i4.Ingredient>>.value(
+              <_i4.Ingredient>[],
             ),
           )
-          as _i3.Future<List<_i8.Ingredient>>);
+          as _i3.Future<List<_i4.Ingredient>>);
 
   @override
-  _i3.Future<List<_i8.Ingredient>> searchIngredientServer(
+  _i3.Future<List<_i4.Ingredient>> searchIngredientServer(
     String? name, {
     String? languageCode = 'en',
-    _i10.SearchLanguage? searchLanguage = _i10.SearchLanguage.current,
+    _i6.SearchLanguage? searchLanguage = _i6.SearchLanguage.current,
     bool? isVegan = false,
     bool? isVegetarian = false,
-    _i8.NutriScore? nutriscoreMax,
+    _i4.NutriScore? nutriscoreMax,
   }) =>
       (super.noSuchMethod(
             Invocation.method(
@@ -308,21 +113,21 @@ class MockIngredientRepository extends _i1.Mock implements _i7.IngredientReposit
                 #nutriscoreMax: nutriscoreMax,
               },
             ),
-            returnValue: _i3.Future<List<_i8.Ingredient>>.value(
-              <_i8.Ingredient>[],
+            returnValue: _i3.Future<List<_i4.Ingredient>>.value(
+              <_i4.Ingredient>[],
             ),
           )
-          as _i3.Future<List<_i8.Ingredient>>);
+          as _i3.Future<List<_i4.Ingredient>>);
 
   @override
-  _i3.Future<List<_i8.Ingredient>> search(
+  _i3.Future<List<_i4.Ingredient>> search(
     String? name, {
     required bool? isOnline,
     String? languageCode = 'en',
-    _i10.SearchLanguage? searchLanguage = _i10.SearchLanguage.current,
+    _i6.SearchLanguage? searchLanguage = _i6.SearchLanguage.current,
     bool? isVegan = false,
     bool? isVegetarian = false,
-    _i8.NutriScore? nutriscoreMax,
+    _i4.NutriScore? nutriscoreMax,
   }) =>
       (super.noSuchMethod(
             Invocation.method(
@@ -337,39 +142,39 @@ class MockIngredientRepository extends _i1.Mock implements _i7.IngredientReposit
                 #nutriscoreMax: nutriscoreMax,
               },
             ),
-            returnValue: _i3.Future<List<_i8.Ingredient>>.value(
-              <_i8.Ingredient>[],
+            returnValue: _i3.Future<List<_i4.Ingredient>>.value(
+              <_i4.Ingredient>[],
             ),
           )
-          as _i3.Future<List<_i8.Ingredient>>);
+          as _i3.Future<List<_i4.Ingredient>>);
 
   @override
-  _i3.Future<_i8.Ingredient?> searchIngredientByBarcode(String? barcode) =>
+  _i3.Future<_i4.Ingredient?> searchIngredientByBarcode(String? barcode) =>
       (super.noSuchMethod(
             Invocation.method(#searchIngredientByBarcode, [barcode]),
-            returnValue: _i3.Future<_i8.Ingredient?>.value(),
+            returnValue: _i3.Future<_i4.Ingredient?>.value(),
           )
-          as _i3.Future<_i8.Ingredient?>);
+          as _i3.Future<_i4.Ingredient?>);
 }
 
 /// A class which mocks [NutritionRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockNutritionRepository extends _i1.Mock implements _i11.NutritionRepository {
+class MockNutritionRepository extends _i1.Mock implements _i7.NutritionRepository {
   MockNutritionRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Stream<List<_i12.NutritionalPlan>> watchAllDrift() =>
+  _i3.Stream<List<_i8.NutritionalPlan>> watchAllDrift() =>
       (super.noSuchMethod(
             Invocation.method(#watchAllDrift, []),
-            returnValue: _i3.Stream<List<_i12.NutritionalPlan>>.empty(),
+            returnValue: _i3.Stream<List<_i8.NutritionalPlan>>.empty(),
           )
-          as _i3.Stream<List<_i12.NutritionalPlan>>);
+          as _i3.Stream<List<_i8.NutritionalPlan>>);
 
   @override
-  _i3.Future<void> addPlanLocalDrift(_i12.NutritionalPlan? plan) =>
+  _i3.Future<void> addPlanLocalDrift(_i8.NutritionalPlan? plan) =>
       (super.noSuchMethod(
             Invocation.method(#addPlanLocalDrift, [plan]),
             returnValue: _i3.Future<void>.value(),
@@ -378,7 +183,7 @@ class MockNutritionRepository extends _i1.Mock implements _i11.NutritionReposito
           as _i3.Future<void>);
 
   @override
-  _i3.Future<void> editLocalDrift(_i12.NutritionalPlan? plan) =>
+  _i3.Future<void> editLocalDrift(_i8.NutritionalPlan? plan) =>
       (super.noSuchMethod(
             Invocation.method(#editLocalDrift, [plan]),
             returnValue: _i3.Future<void>.value(),
@@ -396,15 +201,15 @@ class MockNutritionRepository extends _i1.Mock implements _i11.NutritionReposito
           as _i3.Future<void>);
 
   @override
-  _i3.Stream<List<_i13.Meal>> watchAllMealsHydrated() =>
+  _i3.Stream<List<_i9.Meal>> watchAllMealsHydrated() =>
       (super.noSuchMethod(
             Invocation.method(#watchAllMealsHydrated, []),
-            returnValue: _i3.Stream<List<_i13.Meal>>.empty(),
+            returnValue: _i3.Stream<List<_i9.Meal>>.empty(),
           )
-          as _i3.Stream<List<_i13.Meal>>);
+          as _i3.Stream<List<_i9.Meal>>);
 
   @override
-  _i3.Future<void> addMealLocalDrift(_i13.Meal? meal) =>
+  _i3.Future<void> addMealLocalDrift(_i9.Meal? meal) =>
       (super.noSuchMethod(
             Invocation.method(#addMealLocalDrift, [meal]),
             returnValue: _i3.Future<void>.value(),
@@ -413,7 +218,7 @@ class MockNutritionRepository extends _i1.Mock implements _i11.NutritionReposito
           as _i3.Future<void>);
 
   @override
-  _i3.Future<void> editMealLocalDrift(_i13.Meal? meal) =>
+  _i3.Future<void> editMealLocalDrift(_i9.Meal? meal) =>
       (super.noSuchMethod(
             Invocation.method(#editMealLocalDrift, [meal]),
             returnValue: _i3.Future<void>.value(),
@@ -431,7 +236,7 @@ class MockNutritionRepository extends _i1.Mock implements _i11.NutritionReposito
           as _i3.Future<void>);
 
   @override
-  _i3.Future<void> addMealItemLocalDrift(_i14.MealItem? item) =>
+  _i3.Future<void> addMealItemLocalDrift(_i10.MealItem? item) =>
       (super.noSuchMethod(
             Invocation.method(#addMealItemLocalDrift, [item]),
             returnValue: _i3.Future<void>.value(),
@@ -440,7 +245,7 @@ class MockNutritionRepository extends _i1.Mock implements _i11.NutritionReposito
           as _i3.Future<void>);
 
   @override
-  _i3.Future<void> editMealItemLocalDrift(_i14.MealItem? item) =>
+  _i3.Future<void> editMealItemLocalDrift(_i10.MealItem? item) =>
       (super.noSuchMethod(
             Invocation.method(#editMealItemLocalDrift, [item]),
             returnValue: _i3.Future<void>.value(),
@@ -458,15 +263,15 @@ class MockNutritionRepository extends _i1.Mock implements _i11.NutritionReposito
           as _i3.Future<void>);
 
   @override
-  _i3.Stream<List<_i15.LogItem>> watchAllLogsHydrated() =>
+  _i3.Stream<List<_i11.LogItem>> watchAllLogsHydrated() =>
       (super.noSuchMethod(
             Invocation.method(#watchAllLogsHydrated, []),
-            returnValue: _i3.Stream<List<_i15.LogItem>>.empty(),
+            returnValue: _i3.Stream<List<_i11.LogItem>>.empty(),
           )
-          as _i3.Stream<List<_i15.LogItem>>);
+          as _i3.Stream<List<_i11.LogItem>>);
 
   @override
-  _i3.Future<void> addLogLocalDrift(_i15.LogItem? log) =>
+  _i3.Future<void> addLogLocalDrift(_i11.LogItem? log) =>
       (super.noSuchMethod(
             Invocation.method(#addLogLocalDrift, [log]),
             returnValue: _i3.Future<void>.value(),

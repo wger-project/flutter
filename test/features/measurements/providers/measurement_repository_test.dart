@@ -167,7 +167,9 @@ void main() {
 
       final emitted = await repo.watchAllWithoutEntries().first;
 
-      expect(emitted.firstWhere((c) => c.id == 'bp').children.map((c) => c.id), ['sys', 'dia']);
+      final parent = emitted.firstWhere((c) => c.id == 'bp');
+      expect(parent.hasChildren, isTrue);
+      expect(parent.children.map((c) => c.id), ['sys', 'dia']);
     });
 
     test('sorts by order before name', () async {
@@ -253,6 +255,35 @@ void main() {
           .getSingle();
       expect(row.read<String>('name'), 'VO2 max');
       expect(row.read<String>('metric_type'), 'vo2_max');
+    });
+
+    test('clears the chart settings and the calculation parameters', () async {
+      // Both are edited in the app; resetting them has to reach the row, not
+      // leave the old value in place
+      await repo.addLocalDriftCategory(
+        MeasurementCategory(
+          id: 'c1',
+          name: 'Waist',
+          unit: 'cm',
+          chartConfig: const {'smoothing': 3},
+          dynamicParams: const {'window': 7},
+        ),
+      );
+      final stored = (await repo.watchAllWithoutEntries().first).single;
+      expect(stored.chartConfig, isNotNull);
+      expect(stored.dynamicParams, isNotNull);
+
+      await repo.updateLocalDriftCategory(
+        stored.copyWith(chartConfig: null, dynamicParams: null),
+      );
+
+      final row = await db
+          .customSelect(
+            "SELECT chart_config, dynamic_params FROM measurements_category WHERE id = 'c1'",
+          )
+          .getSingle();
+      expect(row.read<String?>('chart_config'), isNull);
+      expect(row.read<String?>('dynamic_params'), isNull);
     });
   });
 
@@ -1043,29 +1074,6 @@ void main() {
         await repo.addLocalDriftCategory(category);
       }
     }
-
-    test('the category stream attaches children to their parent in group order', () async {
-      await seedBloodPressureGroup();
-
-      final emitted = await repo.watchAllWithoutEntries().first;
-
-      final parent = emitted.firstWhere((c) => c.id == 'bp');
-      expect(parent.hasChildren, isTrue);
-      expect(parent.children.map((c) => c.id), ['sys', 'dia']);
-    });
-
-    test('the category stream sorts categories by order before name', () async {
-      await repo.addLocalDriftCategory(
-        MeasurementCategory(id: 'c1', name: 'Aaa', unit: 'cm', order: 5),
-      );
-      await repo.addLocalDriftCategory(
-        MeasurementCategory(id: 'c2', name: 'Zzz', unit: 'cm', order: 1),
-      );
-
-      final emitted = await repo.watchAllWithoutEntries().first;
-
-      expect(emitted.map((c) => c.id), ['c2', 'c1']);
-    });
 
     test('addLocalDriftGroupEntries inserts one entry per component', () async {
       await seedBloodPressureGroup();

@@ -161,22 +161,5 @@ void main() {
               as WorkoutSession;
       expect(captured.datetimeEnd, DateTime(2026, 8, 14, 1, 0));
     });
-
-    // testWidgets('shows server side error messages', (WidgetTester tester) async {
-    //   // Arrange
-    //   await pumpSessionForm(tester);
-    //   // when(mockRoutinesProvider.addSession(any, any)).thenThrow(
-    //   //   WgerHttpException.fromMap({
-    //   //     'name': ['The name is not valid'],
-    //   //   }),
-    //   // );
-    //
-    //   // Act
-    //   await tester.tap(find.byKey(const ValueKey('save-button')));
-    //   await tester.pumpAndSettle();
-    //
-    //   // Assert
-    //   expect(find.text('The name is not valid'), findsOneWidget, reason: 'Error message is shown');
-    // });
   });
 }
