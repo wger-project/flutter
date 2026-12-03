@@ -165,6 +165,24 @@ void main() {
 
     final uri = Uri.https('localhost', '/api/v2/endpoint/');
 
+    /// What a write sends: a string, a decimal, a list and a null, so a
+    /// dropped or altered field shows up in the decoded body.
+    const writePayload = {
+      'name': 'Bankdrücken',
+      'weight': 80.5,
+      'muscles': [1, 4],
+      'notes': null,
+    };
+
+    /// Asserts that a write carried [writePayload] as JSON, declared as such.
+    void expectJsonWrite(dynamic headers, dynamic body) {
+      expect(jsonDecode(body as String), writePayload);
+      expect(
+        (headers as Map<String, String>)[HttpHeaders.contentTypeHeader],
+        'application/json; charset=UTF-8',
+      );
+    }
+
     group('getDefaultHeaders', () {
       test('returns Content-Type + User-Agent and never sets Authorization', () {
         final headers = repo.getDefaultHeaders();
@@ -309,6 +327,19 @@ void main() {
         expect(result['id'], 7);
       });
 
+      test('sends the data as a JSON body', () async {
+        when(
+          mockClient.post(uri, headers: anyNamed('headers'), body: anyNamed('body')),
+        ).thenAnswer((_) async => Response(jsonEncode({'id': 7}), 201));
+
+        await repo.post(writePayload, uri);
+
+        final captured = verify(
+          mockClient.post(uri, headers: captureAnyNamed('headers'), body: captureAnyNamed('body')),
+        ).captured;
+        expectJsonWrite(captured[0], captured[1]);
+      });
+
       test('throws WgerHttpException on >=400', () async {
         when(
           mockClient.post(uri, headers: anyNamed('headers'), body: anyNamed('body')),
@@ -329,12 +360,57 @@ void main() {
         expect(result['id'], 7);
       });
 
+      test('sends the data as a JSON body', () async {
+        when(
+          mockClient.patch(uri, headers: anyNamed('headers'), body: anyNamed('body')),
+        ).thenAnswer((_) async => Response(jsonEncode({'id': 7}), 200));
+
+        await repo.patch(writePayload, uri);
+
+        final captured = verify(
+          mockClient.patch(uri, headers: captureAnyNamed('headers'), body: captureAnyNamed('body')),
+        ).captured;
+        expectJsonWrite(captured[0], captured[1]);
+      });
+
       test('throws WgerHttpException on >=400', () async {
         when(
           mockClient.patch(uri, headers: anyNamed('headers'), body: anyNamed('body')),
         ).thenAnswer((_) async => Response('bad', 422));
 
         expect(repo.patch({}, uri), throwsA(isA<WgerHttpException>()));
+      });
+    });
+
+    group('put', () {
+      test('sends the data as a JSON body and returns the parsed response', () async {
+        when(
+          mockClient.put(uri, headers: anyNamed('headers'), body: anyNamed('body')),
+        ).thenAnswer((_) async => Response(jsonEncode({'id': 7}), 200));
+
+        final result = await repo.put(writePayload, uri);
+
+        expect(result['id'], 7);
+        final captured = verify(
+          mockClient.put(uri, headers: captureAnyNamed('headers'), body: captureAnyNamed('body')),
+        ).captured;
+        expectJsonWrite(captured[0], captured[1]);
+      });
+
+      test('an empty response body becomes an empty map', () async {
+        when(
+          mockClient.put(uri, headers: anyNamed('headers'), body: anyNamed('body')),
+        ).thenAnswer((_) async => Response('', 204));
+
+        expect(await repo.put(writePayload, uri), isEmpty);
+      });
+
+      test('throws WgerHttpException on >=400', () async {
+        when(
+          mockClient.put(uri, headers: anyNamed('headers'), body: anyNamed('body')),
+        ).thenAnswer((_) async => Response('bad', 400));
+
+        await expectLater(repo.put({}, uri), throwsA(isA<WgerHttpException>()));
       });
     });
 
