@@ -54,9 +54,11 @@ class _StubRoutinesRiverpod extends RoutinesRiverpod {
 @GenerateMocks([TrophyRepository, WorkoutLogRepository, UserProfileRepository])
 void main() {
   late Routine routine;
-  final mockWorkoutLogRepository = MockWorkoutLogRepository();
+  // Fresh per test, so `verifyNever` and `.called(1)` only see this test's calls
+  late MockWorkoutLogRepository mockWorkoutLogRepository;
 
   setUp(() {
+    mockWorkoutLogRepository = MockWorkoutLogRepository();
     routine = getTestRoutine();
     routine.sessions[0] = routine.sessions[0].copyWith(datetimeStart: DateTime(2025, 3, 29));
     // Pin every log to a known session id so we can verify the edit
