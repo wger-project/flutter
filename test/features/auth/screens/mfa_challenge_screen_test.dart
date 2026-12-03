@@ -18,7 +18,6 @@
 
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
@@ -30,11 +29,10 @@ import 'package:wger/core/network/secure_token_storage.dart';
 import 'package:wger/core/update_app_screen.dart';
 import 'package:wger/core/update_server_screen.dart';
 import 'package:wger/features/auth/screens/mfa_challenge_screen.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../helpers/fake_auth_backend.dart';
 import '../../../helpers/fake_auth_environment.dart';
+import '../../../helpers/pump_app.dart';
 import 'mfa_challenge_screen_test.mocks.dart';
 
 @GenerateMocks([http.Client, SecureTokenStorage])
@@ -51,30 +49,26 @@ void main() {
   final tMinAppVersion = uris.minAppVersion;
 
   Widget wrap(Widget child) {
-    return ProviderScope(
-      overrides: [
-        authHttpClientProvider.overrideWithValue(mockClient),
-        secureTokenStorageProvider.overrideWithValue(mockSecureStorage),
-      ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('en'),
-        // Pop targets need a parent route to pop to; use a Builder so the
-        // child screen can be pushed onto a regular navigator stack.
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute<void>(builder: (_) => child)),
-                child: const Text('OPEN'),
-              ),
+    // Pop targets need a parent route to pop to; use a Builder so the
+    // child screen can be pushed onto a regular navigator stack.
+    return testApp(
+      Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => child)),
+              child: const Text('OPEN'),
             ),
           ),
         ),
       ),
+      overrides: [
+        authHttpClientProvider.overrideWithValue(mockClient),
+        secureTokenStorageProvider.overrideWithValue(mockSecureStorage),
+      ],
+      locale: const Locale('en'),
     );
   }
 

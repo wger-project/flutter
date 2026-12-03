@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -28,11 +27,10 @@ import 'package:wger/features/exercises/models/muscle.dart';
 import 'package:wger/features/exercises/providers/exercise_repository.dart';
 import 'package:wger/features/exercises/providers/exercises_notifier.dart';
 import 'package:wger/features/exercises/widgets/exercises.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/exercises.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 import 'exercises_detail_widget_test.mocks.dart';
 
 @GenerateMocks([ExerciseRepository])
@@ -49,7 +47,8 @@ void main() {
   });
 
   Widget createHomeScreen({locale = 'en'}) {
-    return ProviderScope(
+    return testApp(
+      Scaffold(body: ExerciseDetail(getTestExercises()[0])),
       overrides: [
         exerciseRepositoryProvider.overrideWithValue(mockExerciseRepo),
         exerciseMusclesProvider.overrideWith((ref) => Stream<List<Muscle>>.value(<Muscle>[])),
@@ -60,13 +59,8 @@ void main() {
           (ref) => Stream<List<Equipment>>.value(<Equipment>[]),
         ),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: GlobalKey<NavigatorState>(),
-        home: Scaffold(body: ExerciseDetail(getTestExercises()[0])),
-      ),
+      locale: Locale(locale),
+      navigatorKey: GlobalKey<NavigatorState>(),
     );
   }
 

@@ -24,8 +24,8 @@ import 'package:wger/features/routines/models/slot_entry.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
 import 'package:wger/features/routines/screens/routine_screen.dart';
 import 'package:wger/features/routines/widgets/forms/repetitions.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../../../helpers/pump_app.dart';
 
 void main() {
   const unit1 = RepetitionUnit(id: 1, name: 'some rep unit');
@@ -52,24 +52,20 @@ void main() {
   Widget renderWidget() {
     final key = GlobalKey<NavigatorState>();
 
-    return ProviderScope(
+    return testApp(
+      Scaffold(
+        body: RepetitionUnitInputWidget(
+          unit1,
+          onChanged: (value) => result = value,
+        ),
+      ),
       overrides: [
         routineRepetitionUnitProvider.overrideWithValue(
           const AsyncValue.data([unit1, unit2, unit3]),
         ),
       ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: Scaffold(
-          body: RepetitionUnitInputWidget(
-            unit1,
-            onChanged: (value) => result = value,
-          ),
-        ),
-        routes: {RoutineScreen.routeName: (ctx) => const RoutineScreen()},
-      ),
+      navigatorKey: key,
+      routes: {RoutineScreen.routeName: (ctx) => const RoutineScreen()},
     );
   }
 
@@ -102,22 +98,16 @@ void main() {
   testWidgets('prefills a fractional value in the active locale', (WidgetTester tester) async {
     final formKey = GlobalKey<FormState>();
     num? saved;
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          locale: const Locale('de'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: Form(
-              key: formKey,
-              child: RepetitionInputWidget(value: 7.5, onChanged: (value) => saved = value),
-            ),
-          ),
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: Form(
+          key: formKey,
+          child: RepetitionInputWidget(value: 7.5, onChanged: (value) => saved = value),
         ),
       ),
+      locale: const Locale('de'),
     );
-    await tester.pumpAndSettle();
 
     expect(find.text('7,5'), findsOneWidget);
     expect(formKey.currentState!.validate(), isTrue);

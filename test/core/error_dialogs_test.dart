@@ -23,6 +23,8 @@ import 'package:wger/core/errors.dart';
 import 'package:wger/core/keys.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
+import '../helpers/pump_app.dart';
+
 /// Requests an error dialog from *inside* its own build, the situation a
 /// FlutterError.onError handler is in when a widget fails to build.
 class _ErrorDuringBuild extends StatelessWidget {
@@ -95,14 +97,7 @@ void main() {
   });
 
   group('showGeneralErrorDialog during build', () {
-    Widget app(Widget home) => MaterialApp(
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: home,
-    );
+    Widget app(Widget home) => testApp(home);
 
     testWidgets('defers the dialog to the next frame instead of asserting', (tester) async {
       // Regression: a mid-build route push asserted, and the secondary

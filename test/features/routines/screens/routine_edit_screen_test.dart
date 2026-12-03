@@ -22,11 +22,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
 import 'package:wger/features/routines/screens/routine_edit_screen.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/routines.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 
 class _StubRoutinesRiverpod extends RoutinesRiverpod {
   _StubRoutinesRiverpod(this._routines);
@@ -41,8 +40,6 @@ void main() {
   // deferred init probe does a real DNS lookup with a pending timer.
   installFakeConnectivity();
 
-  final key = GlobalKey<NavigatorState>();
-
   testWidgets('RoutineEditScreen smoke test', (WidgetTester tester) async {
     final container = ProviderContainer.test(
       overrides: [
@@ -52,31 +49,14 @@ void main() {
       ],
     );
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          navigatorKey: key,
-          home: TextButton(
-            onPressed: () => key.currentState!.push(
-              MaterialPageRoute<void>(
-                settings: const RouteSettings(arguments: 1),
-                builder: (_) => const RoutineEditScreen(),
-              ),
-            ),
-            child: const SizedBox(),
-          ),
-        ),
-      ),
-    );
-
     // Navigate to RoutineEditScreen with the correct arguments
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(TextButton));
-    await tester.pumpAndSettle();
+    await pumpRoute(
+      tester,
+      (_) => const RoutineEditScreen(),
+      arguments: 1,
+      container: container,
+      locale: const Locale('en'),
+    );
 
     // Verify the title is correct
     expect(find.text('3 day workout'), findsNWidgets(2));

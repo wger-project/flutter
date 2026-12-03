@@ -26,11 +26,10 @@ import 'package:wger/core/widgets/app_bar.dart';
 import 'package:wger/core/widgets/sync_status_dialog.dart';
 import 'package:wger/database/powersync/powersync.dart'
     show pendingUploadCountProvider, syncStatus, syncWatchdogProvider;
-import 'package:wger/l10n/generated/app_localizations.dart';
 import 'package:wger/l10n/generated/app_localizations_en.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 import 'package:wger/powersync/sync_watchdog.dart';
 
+import '../../helpers/pump_app.dart';
 import '../../helpers/sync_status.dart';
 
 /// A [NetworkStatus] resolving to a fixed value, recording the re-probes the
@@ -73,25 +72,19 @@ void main() {
     watchdog = SyncStreamWatchdog();
     addTearDown(watchdog.dispose);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          networkStatusProvider.overrideWith(() => networkStatus),
-          networkAdapterAvailableProvider.overrideWithValue(adapterAvailable),
-          wgerBaseProvider.overrideWithValue(WgerBaseProvider(serverUrl: 'https://wger.example')),
-          syncStatus.overrideWithValue(buildSyncStatus()),
-          syncWatchdogProvider.overrideWithValue(watchdog),
-          pendingUploadCountProvider.overrideWith((ref) => const Stream<int>.empty()),
-        ],
-        child: const MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: Locale('en'),
-          home: Scaffold(appBar: MainAppBar('Test')),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      const Scaffold(appBar: MainAppBar('Test')),
+      overrides: [
+        networkStatusProvider.overrideWith(() => networkStatus),
+        networkAdapterAvailableProvider.overrideWithValue(adapterAvailable),
+        wgerBaseProvider.overrideWithValue(WgerBaseProvider(serverUrl: 'https://wger.example')),
+        syncStatus.overrideWithValue(buildSyncStatus()),
+        syncWatchdogProvider.overrideWithValue(watchdog),
+        pendingUploadCountProvider.overrideWith((ref) => const Stream<int>.empty()),
+      ],
+      locale: const Locale('en'),
     );
-    await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(icon));
     await tester.pumpAndSettle();
@@ -152,18 +145,12 @@ void main() {
       ],
     );
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: Locale('en'),
-          home: Scaffold(appBar: MainAppBar('Test')),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      const Scaffold(appBar: MainAppBar('Test')),
+      container: container,
+      locale: const Locale('en'),
     );
-    await tester.pumpAndSettle();
 
     // Dirty the provider the dialog reads, without pumping a frame, so the
     // flush happens on the tap itself.

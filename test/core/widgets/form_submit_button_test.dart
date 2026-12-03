@@ -25,8 +25,10 @@ import 'package:wger/core/exceptions/http_exception.dart';
 import 'package:wger/core/widgets/form_submit_button.dart';
 import 'package:wger/core/widgets/progress_indicator.dart';
 
+import '../../helpers/pump_app.dart';
+
 void main() {
-  Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
+  Widget wrap(Widget child) => testApp(Scaffold(body: child));
 
   testWidgets('renders the label and runs onPressed', (WidgetTester tester) async {
     var pressed = false;

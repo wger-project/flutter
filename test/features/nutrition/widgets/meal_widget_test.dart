@@ -16,15 +16,14 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/features/nutrition/models/meal.dart';
 import 'package:wger/features/nutrition/providers/nutrition_notifier.dart';
 import 'package:wger/features/nutrition/widgets/meal.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../../helpers/pump_app.dart';
 
 class _StubNutritionNotifier extends NutritionNotifier {
   @override
@@ -42,7 +41,12 @@ void main() {
   );
 
   Widget renderMeal({bool isOnline = true}) {
-    return ProviderScope(
+    return testApp(
+      Scaffold(
+        body: SingleChildScrollView(
+          child: MealWidget(buildMeal(), false, false),
+        ),
+      ),
       // The meal widget does not gate its actions on connectivity. Pinning the
       // network status to offline makes a re-introduced connectivity gate fail
       // this test.
@@ -50,15 +54,6 @@ void main() {
         networkStatusProvider.overrideWithValue(isOnline),
         nutritionProvider.overrideWith(() => _StubNutritionNotifier()),
       ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: MealWidget(buildMeal(), false, false),
-          ),
-        ),
-      ),
     );
   }
 

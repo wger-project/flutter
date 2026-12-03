@@ -26,10 +26,9 @@ import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/core/widgets/dashboard/widgets/routines.dart';
 import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/routines.dart';
+import '../../../../helpers/pump_app.dart';
 
 /// Feeds a fixed [RoutinesState] into the widget without touching the repo or
 /// the reference-data streams the real notifier builds on.
@@ -56,16 +55,12 @@ void main() {
       ],
     );
 
-    return UncontrolledProviderScope(
-      container: container,
-      child: const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(child: DashboardRoutineWidget()),
-        ),
+    return testApp(
+      const Scaffold(
+        body: SingleChildScrollView(child: DashboardRoutineWidget()),
       ),
+      container: container,
+      locale: const Locale('en'),
     );
   }
 

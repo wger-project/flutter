@@ -27,10 +27,9 @@ import 'package:wger/features/routines/models/session.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/providers/workout_session_repository.dart';
 import 'package:wger/features/routines/widgets/gym_mode/session_page.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/routines.dart';
+import '../../../../helpers/pump_app.dart';
 import 'session_page_test.mocks.dart';
 
 @GenerateMocks([WorkoutSessionRepository])
@@ -74,22 +73,17 @@ void main() {
   Widget renderSessionPage({locale = 'en'}) {
     final pageController = PageController(initialPage: 0);
 
-    return UncontrolledProviderScope(
-      container: container,
-
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: PageView(
-            controller: pageController,
-            children: [
-              SessionPage(pageController),
-            ],
-          ),
+    return testApp(
+      Scaffold(
+        body: PageView(
+          controller: pageController,
+          children: [
+            SessionPage(pageController),
+          ],
         ),
       ),
+      container: container,
+      locale: Locale(locale),
     );
   }
 

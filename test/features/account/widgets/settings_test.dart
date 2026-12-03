@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -27,10 +26,9 @@ import 'package:wger/core/consts.dart';
 import 'package:wger/features/account/widgets/settings.dart';
 import 'package:wger/features/health/providers/health_repository.dart';
 import 'package:wger/features/health/providers/health_sync.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 import 'package:wger/theme/dynamic_color.dart';
 
+import '../../../helpers/pump_app.dart';
 import 'settings_test.mocks.dart';
 
 /// Keeps the health sync tile inert (reports the platform as unavailable) so
@@ -67,7 +65,8 @@ void main() {
   });
 
   Widget createSettingsScreen({locale = 'en', bool dynamicColorAvailable = true}) {
-    return riverpod.ProviderScope(
+    return testApp(
+      const SettingsPage(),
       overrides: [
         appSettingsPrefsProvider.overrideWithValue(mockSharedPreferences),
         healthSyncProvider.overrideWith(_FakeHealthSyncNotifier.new),
@@ -75,12 +74,7 @@ void main() {
         // unsupported, which hides it.
         dynamicColorAvailableProvider.overrideWith((ref) async => dynamicColorAvailable),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const SettingsPage(),
-      ),
+      locale: Locale(locale),
     );
   }
 

@@ -20,6 +20,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/widgets/object_gone_redirect.dart';
 
+import '../../helpers/pump_app.dart';
+
 void main() {
   /// Pushes a detail route whose body flips to [objectGoneRedirect] once [gone]
   /// is true. Returns the navigator key for pushing further routes.
@@ -28,11 +30,11 @@ void main() {
     ValueNotifier<bool> gone,
   ) async {
     final key = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: key,
-        home: const Scaffold(body: Text('list')),
-      ),
+    await pumpApp(
+      tester,
+      const Scaffold(body: Text('list')),
+      navigatorKey: key,
+      settle: false,
     );
     key.currentState!.push(
       MaterialPageRoute<void>(
@@ -86,11 +88,11 @@ void main() {
     final gone = ValueNotifier(false);
     addTearDown(gone.dispose);
     final key = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: key,
-        home: const Scaffold(body: Text('list')),
-      ),
+    await pumpApp(
+      tester,
+      const Scaffold(body: Text('list')),
+      navigatorKey: key,
+      settle: false,
     );
 
     // Two screens about object id 5 (e.g. routine detail, then its logs view),

@@ -19,18 +19,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/exercises/widgets/add_exercise/add_exercise_text_area.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
+
+import '../../../../helpers/pump_app.dart';
 
 void main() {
   Widget makeTestable({required Widget child}) {
-    return MaterialApp(
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      supportedLocales: const [Locale('en')],
-      home: Scaffold(body: child),
-    );
+    return testApp(Scaffold(body: child));
   }
 
   testWidgets('inserts markers when no selection', (tester) async {

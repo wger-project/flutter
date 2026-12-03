@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -28,10 +27,9 @@ import 'package:wger/core/widgets/form_submit_button.dart';
 import 'package:wger/features/gallery/models/image.dart';
 import 'package:wger/features/gallery/providers/gallery_repository.dart';
 import 'package:wger/features/gallery/widgets/forms.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/gallery.dart';
+import '../../../helpers/pump_app.dart';
 import 'forms_test.mocks.dart';
 
 @GenerateMocks([GalleryRepository])
@@ -47,17 +45,13 @@ void main() {
   });
 
   Widget createScreen({useImage = true, locale = 'en', bool isOnline = true}) {
-    return ProviderScope(
+    return testApp(
+      Scaffold(body: useImage ? ImageForm(image) : ImageForm()),
       overrides: [
         networkStatusProvider.overrideWithValue(isOnline),
         galleryRepositoryProvider.overrideWithValue(mockGalleryRepository),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: useImage ? ImageForm(image) : ImageForm()),
-      ),
+      locale: Locale(locale),
     );
   }
 

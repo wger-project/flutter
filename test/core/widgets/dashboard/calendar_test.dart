@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -29,11 +28,10 @@ import 'package:wger/features/measurements/providers/measurement_notifier.dart';
 import 'package:wger/features/nutrition/providers/nutrition_notifier.dart';
 import 'package:wger/features/routines/models/session.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/body_weight.dart';
 import '../../../../test_data/routines.dart';
+import '../../../helpers/pump_app.dart';
 
 /// Feeds a fixed profile into the widget without the repository underneath.
 class _StubUserProfileNotifier extends UserProfileNotifier {
@@ -88,7 +86,10 @@ void main() {
     bool isMetric = true,
     String? timeZone,
   }) {
-    return ProviderScope(
+    return testApp(
+      const Scaffold(
+        body: SingleChildScrollView(child: DashboardCalendarWidget()),
+      ),
       overrides: [
         userProfileProvider.overrideWith(
           () => _StubUserProfileNotifier(
@@ -100,14 +101,7 @@ void main() {
         routinesRiverpodProvider.overrideWith(() => _StubRoutinesRiverpod(sessions)),
         nutritionProvider.overrideWith(_StubNutritionNotifier.new),
       ],
-      child: const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(child: DashboardCalendarWidget()),
-        ),
-      ),
+      locale: const Locale('en'),
     );
   }
 

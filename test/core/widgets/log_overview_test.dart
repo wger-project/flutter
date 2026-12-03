@@ -22,8 +22,8 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/logs.dart';
 import 'package:wger/core/widgets/log_overview.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../helpers/pump_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -32,12 +32,7 @@ void main() {
     InMemoryLogStore().clear();
   });
 
-  Widget wrap() => const MaterialApp(
-    localizationsDelegates: appLocalizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    locale: Locale('en'),
-    home: LogOverviewPage(),
-  );
+  Widget wrap() => testApp(const LogOverviewPage(), locale: const Locale('en'));
 
   testWidgets('shows the message together with the error', (tester) async {
     InMemoryLogStore().add(

@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,11 +27,10 @@ import 'package:wger/core/search_options.dart';
 import 'package:wger/features/nutrition/models/ingredient.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/widgets/widgets.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/nutritional_plans.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 import 'ingredient_typeahead_test.mocks.dart';
 
 @GenerateMocks([IngredientRepository])
@@ -81,23 +79,19 @@ void main() {
   });
 
   Widget createWidgetUnderTest() {
-    return ProviderScope(
+    return testApp(
+      Scaffold(
+        body: IngredientTypeahead(
+          TextEditingController(),
+          TextEditingController(),
+          selectIngredient: (ingredient, amount) {},
+          onDeselectIngredient: () {},
+          onUpdateSearchQuery: (query) {},
+        ),
+      ),
       overrides: [
         ingredientRepositoryProvider.overrideWithValue(mockIngredientRepo),
       ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: IngredientTypeahead(
-            TextEditingController(),
-            TextEditingController(),
-            selectIngredient: (ingredient, amount) {},
-            onDeselectIngredient: () {},
-            onUpdateSearchQuery: (query) {},
-          ),
-        ),
-      ),
     );
   }
 

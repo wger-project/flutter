@@ -37,11 +37,10 @@ import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/providers/workout_logs_repository.dart';
 import 'package:wger/features/routines/widgets/gym_mode/log_page.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/exercises.dart';
 import '../../../../../test_data/routines.dart' as testdata;
+import '../../../../helpers/pump_app.dart';
 import 'log_page_test.mocks.dart';
 
 /// Strips the exercise off a fixture log, watchLogsByExerciseDrift only joins the units
@@ -135,25 +134,21 @@ void main() {
       // the gym state was seeded on (via setCurrentPage above).
       final slotKey = container.read(gymStateProvider).getSlotEntryPageByIndex()!.key;
       await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            locale: const Locale('en'),
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              // A PageView gives LogPage's PageController something to attach to.
-              body: Builder(
-                builder: (context) {
-                  final controller = PageController();
-                  return PageView(
-                    controller: controller,
-                    children: [LogPage(controller, slotKey)],
-                  );
-                },
-              ),
+        testApp(
+          Scaffold(
+            // A PageView gives LogPage's PageController something to attach to.
+            body: Builder(
+              builder: (context) {
+                final controller = PageController();
+                return PageView(
+                  controller: controller,
+                  children: [LogPage(controller, slotKey)],
+                );
+              },
             ),
           ),
+          container: container,
+          locale: const Locale('en'),
         ),
       );
       await tester.pumpAndSettle();

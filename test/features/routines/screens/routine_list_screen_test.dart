@@ -28,9 +28,8 @@ import 'package:wger/features/routines/providers/routines_repository.dart';
 import 'package:wger/features/routines/screens/routine_list_screen.dart';
 import 'package:wger/features/routines/screens/routine_screen.dart';
 import 'package:wger/features/routines/widgets/forms/routine.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
+import '../../../helpers/pump_app.dart';
 import 'routine_list_screen_test.mocks.dart';
 
 @GenerateMocks([RoutinesRepository])
@@ -71,18 +70,14 @@ void main() {
       ],
     );
 
-    return UncontrolledProviderScope(
+    return testApp(
+      const RoutineListScreen(),
       container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const RoutineListScreen(),
-        routes: {
-          FormScreen.routeName: (ctx) => const FormScreen(),
-          RoutineScreen.routeName: (ctx) => const RoutineScreen(),
-        },
-      ),
+      locale: Locale(locale),
+      routes: {
+        FormScreen.routeName: (ctx) => const FormScreen(),
+        RoutineScreen.routeName: (ctx) => const RoutineScreen(),
+      },
     );
   }
 

@@ -31,11 +31,10 @@ import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/core/network/secure_token_storage.dart';
 import 'package:wger/core/powersync_unreachable_screen.dart';
 import 'package:wger/core/shared_preferences.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../helpers/fake_auth_backend.dart';
 import '../helpers/fake_auth_environment.dart';
+import '../helpers/pump_app.dart';
 import 'recovery_screens_test.mocks.dart';
 
 /// Widget tests for the recovery screens.
@@ -53,34 +52,31 @@ void main() {
   final tLiveness = uris.liveness;
 
   Widget wrap(Widget child) {
-    return ProviderScope(
+    return testApp(
+      null,
       overrides: [
         authHttpClientProvider.overrideWithValue(mockClient),
         secureTokenStorageProvider.overrideWithValue(mockSecureStorage),
       ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('en'),
-        // logout buttons in the recovery screens navigate to '/' after
-        // calling the notifier, register both the entry route and a
-        // stub for '/' so the navigation succeeds in tests. We can't
-        // use `home` here since that conflicts with a routes['/'] entry.
-        initialRoute: '/test',
-        routes: {
-          '/': (_) => const Scaffold(body: Text('AUTH_SCREEN_STUB')),
-          // Wrap the screen in a Consumer that watches authProvider, so
-          // the lazy provider is actually built and _tryAutoLogin runs.
-          // In production this is done by MainApp before routing to the
-          // recovery screens.
-          '/test': (_) => Consumer(
-            builder: (_, ref, _) {
-              ref.watch(authProvider);
-              return child;
-            },
-          ),
-        },
-      ),
+      locale: const Locale('en'),
+      // logout buttons in the recovery screens navigate to '/' after
+      // calling the notifier, register both the entry route and a
+      // stub for '/' so the navigation succeeds in tests. We can't
+      // use `home` here since that conflicts with a routes['/'] entry.
+      initialRoute: '/test',
+      routes: {
+        '/': (_) => const Scaffold(body: Text('AUTH_SCREEN_STUB')),
+        // Wrap the screen in a Consumer that watches authProvider, so
+        // the lazy provider is actually built and _tryAutoLogin runs.
+        // In production this is done by MainApp before routing to the
+        // recovery screens.
+        '/test': (_) => Consumer(
+          builder: (_, ref, _) {
+            ref.watch(authProvider);
+            return child;
+          },
+        ),
+      },
     );
   }
 

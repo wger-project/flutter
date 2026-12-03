@@ -19,26 +19,22 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/formatting/formatting.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../helpers/pump_app.dart';
 
 void main() {
   testWidgets('plural fallback preserves the count in relative dates', (tester) async {
     final now = DateTime.utc(2026, 1, 1);
     for (final years in [21, 31, 101]) {
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('ru'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) => Text(
-              relativeDate(context, now.subtract(Duration(days: 365 * years)), now: now),
-            ),
+      await pumpApp(
+        tester,
+        Builder(
+          builder: (context) => Text(
+            relativeDate(context, now.subtract(Duration(days: 365 * years)), now: now),
           ),
         ),
+        locale: const Locale('ru'),
       );
-      await tester.pumpAndSettle();
 
       expect(find.textContaining(RegExp('^$years\\b')), findsOneWidget);
     }
@@ -152,24 +148,20 @@ void main() {
     /// [relativeDate] for a date [daysAgo] days back, read in [locale].
     Future<String> phraseFor(WidgetTester tester, int daysAgo, {String locale = 'en'}) async {
       late String phrase;
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: Locale(locale),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) {
-              phrase = relativeDate(
-                context,
-                DateTime(today.year, today.month, today.day - daysAgo, 6),
-                now: today,
-              );
-              return const SizedBox();
-            },
-          ),
+      await pumpApp(
+        tester,
+        Builder(
+          builder: (context) {
+            phrase = relativeDate(
+              context,
+              DateTime(today.year, today.month, today.day - daysAgo, 6),
+              now: today,
+            );
+            return const SizedBox();
+          },
         ),
+        locale: Locale(locale),
       );
-      await tester.pumpAndSettle();
       return phrase;
     }
 
@@ -188,23 +180,19 @@ void main() {
     testWidgets('counts calendar days, so this morning still reads as yesterday', (tester) async {
       // The entry is 20 hours old but fell on yesterday's calendar day
       late String phrase;
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) {
-              phrase = relativeDate(
-                context,
-                DateTime(2026, 8, 7, 18),
-                now: DateTime(2026, 8, 8, 9),
-              );
-              return const SizedBox();
-            },
-          ),
+      await pumpApp(
+        tester,
+        Builder(
+          builder: (context) {
+            phrase = relativeDate(
+              context,
+              DateTime(2026, 8, 7, 18),
+              now: DateTime(2026, 8, 8, 9),
+            );
+            return const SizedBox();
+          },
         ),
       );
-      await tester.pumpAndSettle();
 
       expect(phrase, 'yesterday');
     });

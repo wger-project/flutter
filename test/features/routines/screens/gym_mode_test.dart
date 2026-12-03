@@ -55,12 +55,11 @@ import 'package:wger/features/routines/widgets/gym_mode/start_page.dart';
 import 'package:wger/features/routines/widgets/gym_mode/summary.dart';
 import 'package:wger/features/routines/widgets/gym_mode/timer.dart';
 import 'package:wger/features/trophies/providers/trophy_repository.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/exercises.dart';
 import '../../../../test_data/routines.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 import 'gym_mode_test.mocks.dart';
 
 @GenerateMocks([
@@ -132,7 +131,16 @@ void main() {
     bool isOnline = true,
     List<riverpod.Override> extraOverrides = const [],
   }) {
-    return riverpod.ProviderScope(
+    return testApp(
+      TextButton(
+        onPressed: () => key.currentState!.push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(arguments: GymModeArguments(1, 1, 1)),
+            builder: (_) => const GymModeScreen(),
+          ),
+        ),
+        child: const SizedBox(),
+      ),
       overrides: [
         networkStatusProvider.overrideWithValue(isOnline),
         routinesRepositoryProvider.overrideWithValue(mockRoutinesRepo),
@@ -152,22 +160,9 @@ void main() {
           (ref) => Stream<List<WeightUnit>>.value(testWeightUnits),
         ),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: TextButton(
-          onPressed: () => key.currentState!.push(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(arguments: GymModeArguments(1, 1, 1)),
-              builder: (_) => const GymModeScreen(),
-            ),
-          ),
-          child: const SizedBox(),
-        ),
-        routes: {RoutineScreen.routeName: (ctx) => const RoutineScreen()},
-      ),
+      locale: Locale(locale),
+      navigatorKey: key,
+      routes: {RoutineScreen.routeName: (ctx) => const RoutineScreen()},
     );
   }
 
@@ -536,9 +531,7 @@ void main() {
       bool timers = true,
       bool overviews = true,
     }) async {
-      tester.view.physicalSize = const Size(800, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(800, 1000));
       await PreferenceHelper.asyncPref.setBool(PREFS_SHOW_TIMER, timers);
       await PreferenceHelper.asyncPref.setBool(PREFS_SHOW_EXERCISES, overviews);
       final routine = getTestRoutine();

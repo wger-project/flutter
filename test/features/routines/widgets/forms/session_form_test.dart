@@ -1,4 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -7,9 +6,8 @@ import 'package:wger/core/widgets/datetime_input.dart';
 import 'package:wger/features/routines/models/session.dart';
 import 'package:wger/features/routines/providers/workout_session_repository.dart';
 import 'package:wger/features/routines/widgets/forms/session.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
+import '../../../../helpers/pump_app.dart';
 import 'session_form_test.mocks.dart';
 
 @GenerateMocks([WorkoutSessionRepository])
@@ -26,26 +24,19 @@ void main() {
     int routineId = 1,
     Function()? onSaved,
   }) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          workoutSessionRepositoryProvider.overrideWithValue(mockRepository),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: SessionForm(
-              routineId,
-              session: session,
-              onSaved: onSaved,
-            ),
-          ),
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: SessionForm(
+          routineId,
+          session: session,
+          onSaved: onSaved,
         ),
       ),
+      overrides: [
+        workoutSessionRepositoryProvider.overrideWithValue(mockRepository),
+      ],
     );
-
-    await tester.pumpAndSettle();
   }
 
   group('SessionForm', () {

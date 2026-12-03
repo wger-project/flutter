@@ -25,10 +25,9 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/widgets/gym_mode/workout_menu.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/routines.dart';
+import '../../../../helpers/pump_app.dart';
 
 void main() {
   late GymStateNotifier notifier;
@@ -50,16 +49,12 @@ void main() {
   });
 
   Widget renderWidget({locale = 'en'}) {
-    return UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ProgressionTab(),
-        ),
+    return testApp(
+      Scaffold(
+        body: ProgressionTab(),
       ),
+      container: container,
+      locale: Locale(locale),
     );
   }
 

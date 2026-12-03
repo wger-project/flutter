@@ -24,8 +24,8 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:wger/core/app_settings_notifier.dart';
 import 'package:wger/features/account/widgets/settings/dashboard_visibility.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../../../helpers/pump_app.dart';
 
 void main() {
   setUp(() {
@@ -33,15 +33,15 @@ void main() {
   });
 
   Widget createWidget({ProviderContainer? container}) {
-    final scope = container == null
-        ? ProviderScope(
-            overrides: [
+    return testApp(
+      const Scaffold(body: SettingsDashboardVisibility()),
+      overrides: container == null
+          ? [
               appSettingsPrefsProvider.overrideWithValue(SharedPreferencesAsync()),
-            ],
-            child: _buildApp(),
-          )
-        : UncontrolledProviderScope(container: container, child: _buildApp());
-    return scope;
+            ]
+          : const [],
+      container: container,
+    );
   }
 
   testWidgets('renders list of dashboard widgets', (tester) async {
@@ -119,12 +119,4 @@ void main() {
     expect(updated, isNot(orderedEquals(initial)));
     expect(updated.indexOf(DashboardWidget.trophies), greaterThan(0));
   });
-}
-
-Widget _buildApp() {
-  return const MaterialApp(
-    localizationsDelegates: appLocalizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(body: SettingsDashboardVisibility()),
-  );
 }

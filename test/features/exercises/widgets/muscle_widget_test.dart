@@ -22,14 +22,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/exercises/models/muscle.dart';
 import 'package:wger/features/exercises/widgets/exercises.dart';
 
+import '../../../helpers/pump_app.dart';
+
 void main() {
   const muscleFront1 = Muscle(id: 1, name: 'Biceps brachii', nameEn: 'Biceps', isFront: true);
   const muscleFront2 = Muscle(id: 2, name: 'Anterior deltoid', nameEn: 'Deltoid', isFront: true);
   const muscleBack1 = Muscle(id: 3, name: 'Gluteus maximus', nameEn: 'Glutes', isFront: false);
 
   Widget createWidget(Widget child) {
-    return MaterialApp(
-      home: Scaffold(
+    return testApp(
+      Scaffold(
         body: Center(
           child: child,
         ),

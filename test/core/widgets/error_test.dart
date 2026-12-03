@@ -21,16 +21,11 @@ import 'package:http/http.dart' show Response;
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/exceptions/http_exception.dart';
 import 'package:wger/core/widgets/error.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../helpers/pump_app.dart';
 
 Widget _wrap(Widget child) {
-  return MaterialApp(
-    localizationsDelegates: appLocalizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    locale: const Locale('en'),
-    home: Scaffold(body: child),
-  );
+  return testApp(Scaffold(body: child), locale: const Locale('en'));
 }
 
 /// Convenience builder for an HTML-typed [WgerHttpException].

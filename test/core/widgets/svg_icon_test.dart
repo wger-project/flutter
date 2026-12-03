@@ -23,6 +23,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/widgets/svg_icon.dart';
 
+import '../../helpers/pump_app.dart';
+
 void main() {
   const ASSET = 'assets/icons/meal-diary.svg';
 
@@ -31,13 +33,13 @@ void main() {
     required IconThemeData iconTheme,
     Color? color,
   }) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: IconTheme(
-          data: iconTheme,
-          child: SvgIcon(ASSET, color: color),
-        ),
+    await pumpApp(
+      tester,
+      IconTheme(
+        data: iconTheme,
+        child: SvgIcon(ASSET, color: color),
       ),
+      settle: false,
     );
     return tester.widget<SvgPicture>(find.byType(SvgPicture));
   }

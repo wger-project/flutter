@@ -16,14 +16,13 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/account/widgets/settings/health_sync.dart';
 import 'package:wger/features/health/providers/health_repository.dart';
 import 'package:wger/features/health/providers/health_sync.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../../../helpers/pump_app.dart';
 
 /// Reports the platform as available and returns canned results without
 /// touching the real health/preferences stack.
@@ -97,16 +96,12 @@ class _ThrowingRetryHealthSyncNotifier extends _FakeHealthSyncNotifier {
 
 void main() {
   Widget createTile(_FakeHealthSyncNotifier fake) {
-    return ProviderScope(
+    return testApp(
+      const Scaffold(body: HealthSyncSettingsTile()),
       overrides: [
         healthSyncProvider.overrideWith(() => fake),
       ],
-      child: const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: HealthSyncSettingsTile()),
-      ),
+      locale: const Locale('en'),
     );
   }
 

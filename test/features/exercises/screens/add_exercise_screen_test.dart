@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -35,10 +34,10 @@ import 'package:wger/features/exercises/providers/exercises_notifier.dart';
 import 'package:wger/features/exercises/screens/add_exercise_screen.dart';
 import 'package:wger/features/exercises/widgets/add_exercise/steps/step_1_basics.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/exercises.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 import 'add_exercise_screen_test.mocks.dart';
 
 /// Test suite for the exercise-contribution screen.
@@ -74,7 +73,8 @@ void main() {
   }
 
   Widget createExerciseScreen({locale = 'en', bool isOnline = true}) {
-    return ProviderScope(
+    return testApp(
+      const AddExerciseScreen(),
       overrides: [
         // Seeded, not empty: the mandatory category and language pickers have
         // to be selectable or the wizard cannot be walked to the last step
@@ -93,12 +93,7 @@ void main() {
         addExerciseRepositoryProvider.overrideWithValue(mockAddExerciseRepository),
         networkStatusProvider.overrideWithValue(isOnline),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const AddExerciseScreen(),
-      ),
+      locale: Locale(locale),
     );
   }
 

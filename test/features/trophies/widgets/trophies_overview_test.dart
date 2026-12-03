@@ -16,39 +16,33 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:wger/features/trophies/providers/trophy_notifier.dart';
 import 'package:wger/features/trophies/widgets/trophies_overview.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/trophies.dart';
+import '../../../helpers/pump_app.dart';
 
 void main() {
   testWidgets('TrophiesOverview shows trophies', (WidgetTester tester) async {
     // Act
     await mockNetworkImagesFor(() async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            trophyStateProvider.overrideWithValue(
-              TrophyState(
-                trophyProgression: getUserTrophyProgression(),
-                userTrophies: getUserTrophies(),
-                trophies: getTestTrophies(),
-              ),
+      await pumpApp(
+        tester,
+        const Scaffold(body: TrophiesOverview()),
+        overrides: [
+          trophyStateProvider.overrideWithValue(
+            TrophyState(
+              trophyProgression: getUserTrophyProgression(),
+              userTrophies: getUserTrophies(),
+              trophies: getTestTrophies(),
             ),
-          ],
-          child: const MaterialApp(
-            locale: Locale('en'),
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(body: TrophiesOverview()),
           ),
-        ),
+        ],
+        locale: const Locale('en'),
+        settle: false,
       );
       await tester.pumpAndSettle();
 

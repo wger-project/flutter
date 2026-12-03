@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -24,11 +23,10 @@ import 'package:mockito/mockito.dart';
 import 'package:wger/features/routines/providers/routines_repository.dart';
 import 'package:wger/features/routines/widgets/forms/day.dart';
 import 'package:wger/features/routines/widgets/routine_edit.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/routines.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 import 'routine_edit_test.mocks.dart';
 
 @GenerateMocks([RoutinesRepository])
@@ -48,22 +46,16 @@ void main() {
 
   testWidgets('RoutineEditScreen smoke test', (WidgetTester tester) async {
     // Build the RoutineEditScreen widget with the correct arguments
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          routinesRepositoryProvider.overrideWithValue(mockRoutinesRepository),
-        ],
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: RoutineEdit(getTestRoutine()),
-          ),
-        ),
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: RoutineEdit(getTestRoutine()),
       ),
+      overrides: [
+        routinesRepositoryProvider.overrideWithValue(mockRoutinesRepository),
+      ],
+      locale: const Locale('en'),
     );
-    await tester.pumpAndSettle();
 
     // Always two widgets, one in the edit list, one in the generated routine
     expect(find.text('3 day workout'), findsOne, reason: 'title');

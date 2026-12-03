@@ -27,9 +27,9 @@ import 'package:wger/features/routines/models/page_progress.dart';
 import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/widgets/gym_mode/timer.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
 
 import '../../../../../test_data/routines.dart' as testdata;
+import '../../../../helpers/pump_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,29 +57,25 @@ void main() {
       // No pumpAndSettle: the widgets keep a periodic UI timer alive, which
       // would never settle.
       await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            locale: const Locale('en'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: Builder(
-                builder: (context) {
-                  final controller = PageController();
-                  return PageView(
-                    controller: controller,
-                    children: [
-                      if (countsUp)
-                        TimerWidget(controller, slotPage.key)
-                      else
-                        TimerCountdownWidget(controller, 90, slotPage.key),
-                    ],
-                  );
-                },
-              ),
+        testApp(
+          Scaffold(
+            body: Builder(
+              builder: (context) {
+                final controller = PageController();
+                return PageView(
+                  controller: controller,
+                  children: [
+                    if (countsUp)
+                      TimerWidget(controller, slotPage.key)
+                    else
+                      TimerCountdownWidget(controller, 90, slotPage.key),
+                  ],
+                );
+              },
             ),
           ),
+          container: container,
+          locale: const Locale('en'),
         ),
       );
       await tester.pump();

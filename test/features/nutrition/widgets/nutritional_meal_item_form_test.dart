@@ -41,12 +41,11 @@ import 'package:wger/features/nutrition/providers/nutrition_notifier.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
 import 'package:wger/features/nutrition/screens/nutritional_plan_screen.dart';
 import 'package:wger/features/nutrition/widgets/forms.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/nutritional_plans.dart';
 import '../../../fixtures/fixture_reader.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 import 'nutritional_meal_item_form_test.mocks.dart';
 
 @GenerateMocks([http.Client, IngredientRepository, NutritionRepository])
@@ -167,46 +166,38 @@ void main() {
   Widget createMealItemFormScreen(Meal meal, String code, bool test, {locale = 'en'}) {
     final key = GlobalKey<NavigatorState>();
 
-    return UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: Scaffold(
-          body: Scrollable(
-            viewportBuilder: (BuildContext context, ViewportOffset position) =>
-                getMealItemForm(meal, const [], code, test),
-          ),
+    return testApp(
+      Scaffold(
+        body: Scrollable(
+          viewportBuilder: (BuildContext context, ViewportOffset position) =>
+              getMealItemForm(meal, const [], code, test),
         ),
-        routes: {
-          NutritionalPlanScreen.routeName: (ctx) => const NutritionalPlanScreen(),
-        },
       ),
+      container: container,
+      locale: Locale(locale),
+      navigatorKey: key,
+      routes: {
+        NutritionalPlanScreen.routeName: (ctx) => const NutritionalPlanScreen(),
+      },
     );
   }
 
   Widget createIngredientLogFormScreen(NutritionalPlan plan, {locale = 'en'}) {
     final key = GlobalKey<NavigatorState>();
 
-    return UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: Scaffold(
-          body: Scrollable(
-            viewportBuilder: (BuildContext context, ViewportOffset position) =>
-                getIngredientLogForm(plan),
-          ),
+    return testApp(
+      Scaffold(
+        body: Scrollable(
+          viewportBuilder: (BuildContext context, ViewportOffset position) =>
+              getIngredientLogForm(plan),
         ),
-        routes: {
-          NutritionalPlanScreen.routeName: (ctx) => const NutritionalPlanScreen(),
-        },
       ),
+      container: container,
+      locale: Locale(locale),
+      navigatorKey: key,
+      routes: {
+        NutritionalPlanScreen.routeName: (ctx) => const NutritionalPlanScreen(),
+      },
     );
   }
 

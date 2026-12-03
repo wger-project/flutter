@@ -21,21 +21,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/nutrition/models/ingredient.dart';
 import 'package:wger/features/nutrition/models/ingredient_image.dart';
 import 'package:wger/features/nutrition/widgets/ingredient_dialogs.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/nutritional_plans.dart';
+import '../../../helpers/pump_app.dart';
 
 Future<void> pumpIngredientDetailsDialog(
   WidgetTester tester, {
   required Ingredient ingredient,
 }) async {
   await tester.pumpWidget(
-    MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
+    testApp(
+      Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(
             onPressed: () {
@@ -48,6 +44,7 @@ Future<void> pumpIngredientDetailsDialog(
           ),
         ),
       ),
+      locale: const Locale('en'),
     ),
   );
 }
@@ -58,11 +55,8 @@ Future<void> pumpIngredientScanDialog(
   required String barcode,
 }) async {
   await tester.pumpWidget(
-    MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
+    testApp(
+      Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(
             onPressed: () {
@@ -79,6 +73,7 @@ Future<void> pumpIngredientScanDialog(
           ),
         ),
       ),
+      locale: const Locale('en'),
     ),
   );
 }
@@ -105,11 +100,7 @@ Ingredient makeDetailIngredient({
 }
 
 Widget detailHost(Widget child) {
-  return MaterialApp(
-    localizationsDelegates: appLocalizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(body: SingleChildScrollView(child: child)),
-  );
+  return testApp(Scaffold(body: SingleChildScrollView(child: child)));
 }
 
 void main() {

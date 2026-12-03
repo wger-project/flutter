@@ -27,6 +27,7 @@ import 'package:wger/features/routines/widgets/gym_mode/elapsed_time.dart';
 import 'package:wger/features/routines/widgets/gym_mode/navigation.dart';
 
 import '../../../../../test_data/routines.dart';
+import '../../../../helpers/pump_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -51,13 +52,11 @@ void main() {
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Scaffold(
-            body: NavigationFooter(controller),
-          ),
+      testApp(
+        Scaffold(
+          body: NavigationFooter(controller),
         ),
+        container: container,
       ),
     );
   }
@@ -91,27 +90,25 @@ void main() {
     final controller = PageController(initialPage: rest);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Scaffold(
-            body: Consumer(
-              builder: (context, ref, _) {
-                ref.listen(gymStateProvider.select((state) => state.currentPage), (_, page) {
-                  controller.jumpToPage(page);
-                });
-                return PageView(
-                  controller: controller,
-                  onPageChanged: notifier.setCurrentPage,
-                  children: [
-                    for (var page = 0; page < notifier.state.totalPages; page++)
-                      if (page == rest) NavigationFooter(controller) else const SizedBox.shrink(),
-                  ],
-                );
-              },
-            ),
+      testApp(
+        Scaffold(
+          body: Consumer(
+            builder: (context, ref, _) {
+              ref.listen(gymStateProvider.select((state) => state.currentPage), (_, page) {
+                controller.jumpToPage(page);
+              });
+              return PageView(
+                controller: controller,
+                onPageChanged: notifier.setCurrentPage,
+                children: [
+                  for (var page = 0; page < notifier.state.totalPages; page++)
+                    if (page == rest) NavigationFooter(controller) else const SizedBox.shrink(),
+                ],
+              );
+            },
           ),
         ),
+        container: container,
       ),
     );
     await tester.pumpAndSettle();

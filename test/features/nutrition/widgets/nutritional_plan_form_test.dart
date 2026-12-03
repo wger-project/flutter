@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -27,9 +26,8 @@ import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
 import 'package:wger/features/nutrition/screens/nutritional_plan_screen.dart';
 import 'package:wger/features/nutrition/widgets/forms.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
+import '../../../helpers/pump_app.dart';
 import './nutritional_plan_form_test.mocks.dart';
 
 @GenerateMocks([NutritionRepository, IngredientRepository])
@@ -62,21 +60,17 @@ void main() {
   Widget createNutritionalPlanScreen(NutritionalPlan plan, {locale = 'en'}) {
     final key = GlobalKey<NavigatorState>();
 
-    return ProviderScope(
+    return testApp(
+      Scaffold(body: PlanForm(plan)),
       overrides: [
         nutritionRepositoryProvider.overrideWithValue(mockRepo),
         ingredientRepositoryProvider.overrideWithValue(mockIngredientRepo),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: Scaffold(body: PlanForm(plan)),
-        routes: {
-          NutritionalPlanScreen.routeName: (ctx) => const NutritionalPlanScreen(),
-        },
-      ),
+      locale: Locale(locale),
+      navigatorKey: key,
+      routes: {
+        NutritionalPlanScreen.routeName: (ctx) => const NutritionalPlanScreen(),
+      },
     );
   }
 
@@ -119,9 +113,7 @@ void main() {
       goalFat: 70.0,
     );
 
-    tester.view.physicalSize = const Size(800, 2000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+    setTestViewSize(tester, const Size(800, 2000));
 
     await tester.pumpWidget(createNutritionalPlanScreen(planWithGoals, locale: 'de'));
     await tester.pumpAndSettle();

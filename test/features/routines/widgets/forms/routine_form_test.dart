@@ -18,7 +18,6 @@
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -41,11 +40,10 @@ import 'package:wger/features/routines/providers/workout_session_repository.dart
 import 'package:wger/features/routines/screens/routine_edit_screen.dart';
 import 'package:wger/features/routines/screens/routine_screen.dart';
 import 'package:wger/features/routines/widgets/forms/routine.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/routines.dart';
 import '../../../../helpers/fake_connectivity.dart';
+import '../../../../helpers/pump_app.dart';
 import './routine_form_test.mocks.dart';
 
 @GenerateMocks([
@@ -113,7 +111,8 @@ void main() {
   Widget renderWidget(Routine routine, {locale = 'en', bool isOnline = true}) {
     final key = GlobalKey<NavigatorState>();
 
-    return ProviderScope(
+    return testApp(
+      Scaffold(body: RoutineForm(routine)),
       overrides: [
         routinesRepositoryProvider.overrideWithValue(mockRoutinesRepository),
         workoutSessionRepositoryProvider.overrideWithValue(mockSessionRepo),
@@ -127,17 +126,12 @@ void main() {
           (ref) => Stream<List<WeightUnit>>.value(testWeightUnits),
         ),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: Scaffold(body: RoutineForm(routine)),
-        routes: {
-          RoutineScreen.routeName: (ctx) => const RoutineScreen(),
-          RoutineEditScreen.routeName: (ctx) => const RoutineEditScreen(),
-        },
-      ),
+      locale: Locale(locale),
+      navigatorKey: key,
+      routes: {
+        RoutineScreen.routeName: (ctx) => const RoutineScreen(),
+        RoutineEditScreen.routeName: (ctx) => const RoutineEditScreen(),
+      },
     );
   }
 

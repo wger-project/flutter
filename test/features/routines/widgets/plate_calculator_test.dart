@@ -5,22 +5,18 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:wger/features/routines/providers/plate_weights.dart';
 import 'package:wger/features/routines/widgets/plate_calculator.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../../helpers/pump_app.dart';
 
 Future<void> pumpWidget(
   WidgetTester tester, {
   required ProviderContainer container,
 }) async {
   await tester.pumpWidget(
-    UncontrolledProviderScope(
+    testApp(
+      const Scaffold(body: ConfigureAvailablePlates()),
       container: container,
-      child: const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: ConfigureAvailablePlates()),
-      ),
+      locale: const Locale('en'),
     ),
   );
 }

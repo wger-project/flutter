@@ -27,12 +27,11 @@ import 'package:wger/features/nutrition/models/meal_item.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
 import 'package:wger/features/nutrition/screens/log_meal_screen.dart';
 import 'package:wger/features/nutrition/widgets/meal.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/nutritional_plans.dart';
 import '../../../helpers/fake_auth_environment.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 import 'log_meal_screen_test.mocks.dart';
 
 @GenerateMocks([NutritionRepository])
@@ -61,27 +60,20 @@ void main() {
   }
 
   Future<void> openScreen(WidgetTester tester, Meal meal) async {
-    tester.view.physicalSize = const Size(500, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
     final container = ProviderContainer(
       overrides: [nutritionRepositoryProvider.overrideWithValue(mockRepo)],
     );
     addTearDown(container.dispose);
 
     final key = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          navigatorKey: key,
-          home: const SizedBox(),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      const SizedBox(),
+      container: container,
+      locale: const Locale('en'),
+      navigatorKey: key,
+      size: const Size(500, 1200),
+      settle: false,
     );
     key.currentState!.push(
       MaterialPageRoute<void>(

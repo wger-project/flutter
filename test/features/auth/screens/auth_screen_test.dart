@@ -18,7 +18,6 @@
 
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -35,12 +34,11 @@ import 'package:wger/core/network/secure_token_storage.dart';
 import 'package:wger/core/shared_preferences.dart';
 import 'package:wger/features/auth/screens/auth_screen.dart';
 import 'package:wger/features/auth/screens/mfa_challenge_screen.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../helpers/fake_auth_backend.dart';
 import '../../../helpers/fake_auth_environment.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 import 'auth_screen_test.mocks.dart';
 
 /// Captures `launchUrl(...)` calls so the web-handoff test can inspect the
@@ -106,18 +104,14 @@ void main() {
   };
 
   Widget getWidget({List<Override> overrides = const []}) {
-    return ProviderScope(
+    return testApp(
+      const AuthScreen(),
       overrides: [
         authHttpClientProvider.overrideWithValue(mockClient),
         secureTokenStorageProvider.overrideWithValue(mockSecureStorage),
         ...overrides,
       ],
-      child: const MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: Locale('en'),
-        home: AuthScreen(),
-      ),
+      locale: const Locale('en'),
     );
   }
 
@@ -274,9 +268,7 @@ void main() {
 
     testWidgets('Login - wrong username & password', (WidgetTester tester) async {
       // Arrange
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       final response = {
         'non_field_errors': ['Username or password unknown'],
       };
@@ -313,9 +305,7 @@ void main() {
       WidgetTester tester,
     ) async {
       // Arrange
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       // Regression (bug #2): a network error during login must surface as a
       // message, not crash through to the red error screen.
       when(
@@ -350,9 +340,7 @@ void main() {
     testWidgets('Login stays possible while the status says offline', (WidgetTester tester) async {
       // A wrong offline status must not lock the user out of the app: the
       // login attempt itself is the better probe.
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       when(
         mockClient.post(tHeadlessLogin, headers: anyNamed('headers'), body: anyNamed('body')),
       ).thenThrow(http.ClientException('SocketException: Connection refused'));
@@ -482,9 +470,7 @@ void main() {
       // request is built, otherwise makeHeadlessUri produces a double slash.
       // The login is stubbed to fail, so nothing is persisted and only the
       // request URL is under test.
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       final tHeadlessLoginCustom = Uri(
         scheme: 'https',
         host: 'my.server',
@@ -530,9 +516,7 @@ void main() {
     testWidgets('Login - server misconfiguration shows a warning dialog', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       // The config check only runs once login fully reaches loggedIn, so the
       // version and PowerSync probes must all report a healthy server.
       stubAuthBackend(mockClient, uris: const AuthBackendUris(serverUrl: 'https://wger.de'));
@@ -566,9 +550,7 @@ void main() {
     });
 
     testWidgets('Sheet round-trip: Self-hosted → default server', (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -600,9 +582,7 @@ void main() {
       // does not leak into later tests in this isolate.
       addTearDown(() => WgerHttpOverrides.allowSelfSignedCerts = false);
 
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -655,9 +635,7 @@ void main() {
     testWidgets('Sheet pre-selects Self-hosted for a custom last-used server', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       // A custom server was used last: the sheet must reflect that (Self-hosted
       // active, URL shown) instead of claiming "wger.de" while pointing
       // elsewhere.
@@ -680,9 +658,7 @@ void main() {
     testWidgets('A fresh debug install points at the test server', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await PreferenceHelper.asyncPref.remove(PREFS_LAST_SERVER);
 
       await tester.pumpWidget(getWidget());
@@ -697,9 +673,7 @@ void main() {
     testWidgets('Sheet round-trip: Refresh token → Username & password', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -735,9 +709,7 @@ void main() {
       UrlLauncherPlatform.instance = fake;
       addTearDown(() => UrlLauncherPlatform.instance = original);
 
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -760,9 +732,7 @@ void main() {
     testWidgets('Advanced footer shows indicator suffix for custom server', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -798,9 +768,7 @@ void main() {
   group('Registration mode', () {
     testWidgets('Registration smoke test', (WidgetTester tester) async {
       // Arrange
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -830,9 +798,7 @@ void main() {
 
     testWidgets('Registration - happy path', (WidgetTester tester) async {
       // Arrange
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -858,9 +824,7 @@ void main() {
     testWidgets('Registration - short password is rejected', (WidgetTester tester) async {
       // Regression (bug #1): the registration form enforces a minimum
       // password length and must block before submitting.
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -881,9 +845,7 @@ void main() {
 
     testWidgets('Registration - password problems', (WidgetTester tester) async {
       // Arrange
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       final response = {
         'username': ['This field must be unique.'],
         'password': [
@@ -929,9 +891,7 @@ void main() {
     ) async {
       // The ConfirmPasswordField validator must block submit when the two
       // password entries differ.
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -953,9 +913,7 @@ void main() {
     testWidgets('Registration - empty form blocks submit', (WidgetTester tester) async {
       // Tapping the action button with empty fields must trip the validators
       // and never reach the network.
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -974,9 +932,7 @@ void main() {
 
     testWidgets('Registration - invalid email is rejected', (WidgetTester tester) async {
       // A non-empty email without an '@' must trip the email validator.
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 
@@ -999,9 +955,7 @@ void main() {
     testWidgets('Mode switch round-trip: login → register → login', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(1080, 1920));
       await tester.pumpWidget(getWidget());
       await tester.pumpAndSettle();
 

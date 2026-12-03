@@ -37,11 +37,10 @@ import 'package:wger/features/routines/screens/routine_screen.dart';
 import 'package:wger/features/routines/widgets/logs/log_overview_routine.dart';
 import 'package:wger/features/routines/widgets/logs/session_info.dart';
 import 'package:wger/features/trophies/providers/trophy_repository.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/routines.dart';
 import '../../../../test_data/trophies.dart';
+import '../../../helpers/pump_app.dart';
 import 'routine_logs_screen_test.mocks.dart';
 
 class _StubRoutinesRiverpod extends RoutinesRiverpod {
@@ -106,35 +105,29 @@ void main() {
       ],
     );
 
-    return UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: TextButton(
-          onPressed: () => key.currentState!.push(
-            MaterialPageRoute<void>(
-              settings: RouteSettings(arguments: routine.id),
-              builder: (_) => const WorkoutLogsScreen(),
-            ),
+    return testApp(
+      TextButton(
+        onPressed: () => key.currentState!.push(
+          MaterialPageRoute<void>(
+            settings: RouteSettings(arguments: routine.id),
+            builder: (_) => const WorkoutLogsScreen(),
           ),
-          child: const SizedBox(),
         ),
-        routes: {
-          RoutineScreen.routeName: (ctx) => const WorkoutLogsScreen(),
-        },
+        child: const SizedBox(),
       ),
+      container: container,
+      locale: Locale(locale),
+      navigatorKey: key,
+      routes: {
+        RoutineScreen.routeName: (ctx) => const WorkoutLogsScreen(),
+      },
     );
   }
 
   testWidgets(
     'Smoke test the widgets on the routine logs screen',
     (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(500, 1000);
-      tester.view.devicePixelRatio = 1.0; // Ensure correct pixel ratio
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(500, 1000));
 
       await withClock(Clock.fixed(DateTime(2025, 3, 29)), () async {
         await tester.pumpWidget(renderWidget());
@@ -162,9 +155,7 @@ void main() {
   testWidgets('Test deleting log entries', (WidgetTester tester) async {
     // Needs the taller surface itself: it used to inherit the one the test
     // before it left behind
-    tester.view.physicalSize = const Size(500, 1000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+    setTestViewSize(tester, const Size(500, 1000));
 
     await withClock(Clock.fixed(DateTime(2025, 3, 29)), () async {
       await tester.pumpWidget(renderWidget());
@@ -185,9 +176,7 @@ void main() {
   testWidgets('Edit dialog opens, edits a value and saves through the repo', (
     WidgetTester tester,
   ) async {
-    tester.view.physicalSize = const Size(500, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+    setTestViewSize(tester, const Size(500, 1200));
 
     await withClock(Clock.fixed(DateTime(2025, 3, 29)), () async {
       await tester.pumpWidget(renderWidget());
@@ -229,9 +218,7 @@ void main() {
   });
 
   testWidgets('Shows every session logged on the selected day', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(500, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+    setTestViewSize(tester, const Size(500, 1200));
 
     // A second workout later the same day, which the server allows since 2.7
     routine.sessions[1] = routine.sessions[1].copyWith(
@@ -260,9 +247,7 @@ void main() {
     // TextEditingController synchronously, the controller's listeners
     // call `setState` on the Form mid-build, which throws.
 
-    tester.view.physicalSize = const Size(500, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+    setTestViewSize(tester, const Size(500, 1200));
 
     await withClock(Clock.fixed(DateTime(2025, 3, 29)), () async {
       await tester.pumpWidget(renderWidget());
@@ -296,9 +281,7 @@ void main() {
   });
 
   testWidgets('Edit dialog shows all input fields by default', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(500, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+    setTestViewSize(tester, const Size(500, 1200));
 
     await withClock(Clock.fixed(DateTime(2025, 3, 29)), () async {
       await tester.pumpWidget(renderWidget());
@@ -338,9 +321,7 @@ void main() {
   ) async {
     // Regression test: the hand-written Log.copyWith falls back to the old
     // value on null, so a cleared field must not be routed through it.
-    tester.view.physicalSize = const Size(500, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+    setTestViewSize(tester, const Size(500, 1200));
 
     await withClock(Clock.fixed(DateTime(2025, 3, 29)), () async {
       await tester.pumpWidget(renderWidget());
@@ -370,9 +351,7 @@ void main() {
   });
 
   testWidgets('Edit dialog cancel does not call the repository', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(500, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+    setTestViewSize(tester, const Size(500, 1200));
 
     await withClock(Clock.fixed(DateTime(2025, 3, 29)), () async {
       await tester.pumpWidget(renderWidget());
@@ -396,9 +375,7 @@ void main() {
   ) async {
     // Log deletion is backed by PowerSync, so it must work even when offline:
     // the delete is queued locally and synced once the network is back.
-    tester.view.physicalSize = const Size(500, 1000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+    setTestViewSize(tester, const Size(500, 1000));
 
     await withClock(Clock.fixed(DateTime(2025, 3, 29)), () async {
       await tester.pumpWidget(renderWidget(isOnline: false));

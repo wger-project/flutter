@@ -20,7 +20,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/exercises/validators.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../helpers/pump_app.dart';
 
 const _fifteenWords =
     'Stand upright and hold the dumbbells at your sides, then curl both weights up slowly.';
@@ -32,17 +33,15 @@ void main() {
   late AppLocalizations i18n;
 
   Future<void> pumpContext(WidgetTester tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (ctx) {
-            context = ctx;
-            return const SizedBox();
-          },
-        ),
+    await pumpApp(
+      tester,
+      Builder(
+        builder: (ctx) {
+          context = ctx;
+          return const SizedBox();
+        },
       ),
+      settle: false,
     );
     i18n = AppLocalizations.of(context);
   }

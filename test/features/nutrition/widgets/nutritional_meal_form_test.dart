@@ -32,11 +32,10 @@ import 'package:wger/features/nutrition/providers/nutrition_notifier.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
 import 'package:wger/features/nutrition/screens/nutritional_plan_screen.dart';
 import 'package:wger/features/nutrition/widgets/forms.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/nutritional_plans.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 import 'nutritional_meal_form_test.mocks.dart';
 
 @GenerateMocks([IngredientRepository, NutritionRepository])
@@ -85,18 +84,14 @@ void main() {
   Widget createFormScreen(Meal? meal, {locale = 'en'}) {
     final key = GlobalKey<NavigatorState>();
 
-    return UncontrolledProviderScope(
+    return testApp(
+      Scaffold(body: MealForm(plan1.id!, meal)),
       container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: Scaffold(body: MealForm(plan1.id!, meal)),
-        routes: {
-          NutritionalPlanScreen.routeName: (ctx) => const NutritionalPlanScreen(),
-        },
-      ),
+      locale: Locale(locale),
+      navigatorKey: key,
+      routes: {
+        NutritionalPlanScreen.routeName: (ctx) => const NutritionalPlanScreen(),
+      },
     );
   }
 
@@ -169,18 +164,12 @@ void main() {
     addTearDown(offlineContainer.dispose);
 
     final newMeal = Meal(time: const TimeOfDay(hour: 8, minute: 0));
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: offlineContainer,
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: MealForm(plan1.id!, newMeal)),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      Scaffold(body: MealForm(plan1.id!, newMeal)),
+      container: offlineContainer,
+      locale: const Locale('en'),
     );
-    await tester.pumpAndSettle();
 
     final createButton = tester.widget<FormSubmitButton>(
       find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)),
