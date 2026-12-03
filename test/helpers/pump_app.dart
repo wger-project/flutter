@@ -41,6 +41,7 @@ Widget testApp(
   Map<String, WidgetBuilder> routes = const {},
   String? initialRoute,
   GlobalKey<NavigatorState>? navigatorKey,
+  GlobalKey<ScaffoldMessengerState>? scaffoldMessengerKey,
 }) {
   assert(
     container == null || overrides.isEmpty,
@@ -52,6 +53,7 @@ Widget testApp(
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     navigatorKey: navigatorKey,
+    scaffoldMessengerKey: scaffoldMessengerKey,
     initialRoute: initialRoute,
     routes: routes,
     home: home,
