@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/formatting/formatting.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
@@ -210,7 +211,7 @@ class _DateInputWidgetState extends State<DateInputWidget> {
 
         final picked = await showDatePicker(
           context: context,
-          initialDate: _value ?? DateTime.now(),
+          initialDate: _value ?? clock.now(),
           firstDate: widget.firstDate ?? DateTime(2000),
           lastDate: widget.lastDate ?? DateTime(2100),
         );
@@ -274,8 +275,8 @@ class _DateTimeInputWidgetState extends State<DateTimeInputWidget> {
         DateInputWidget(
           value: _value,
           labelText: i18n.date,
-          firstDate: widget.firstDate ?? DateTime(DateTime.now().year - 10),
-          lastDate: widget.lastDate ?? DateTime.now(),
+          firstDate: widget.firstDate ?? DateTime(clock.now().year - 10),
+          lastDate: widget.lastDate ?? clock.now(),
           onChanged: (date) => _report(
             _value.copyWith(year: date.year, month: date.month, day: date.day),
           ),

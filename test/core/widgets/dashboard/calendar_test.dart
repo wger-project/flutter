@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -272,5 +273,32 @@ void main() {
 
     expect(find.text('81 kg'), findsOneWidget);
     expect(find.text('80 kg'), findsNothing);
+  });
+
+  testWidgets('a selected range lists the events of every day in it', (tester) async {
+    // A fixed day mid-month, so the whole range is on the first page
+    await withClock(Clock.fixed(DateTime(2026, 3, 10, 12)), () async {
+      DateTime day(int d) => DateTime(2026, 3, d);
+      await tester.pumpWidget(
+        renderWidget(
+          categories: [bodyWeight],
+          dailyBuckets: {
+            bodyWeight.id!: [bucket(day(9), 79), bucket(day(11), 81), bucket(day(12), 82)],
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // A long press starts the range, a tap ends it
+      await tester.longPress(find.text('9').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('11').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('79 kg'), findsOneWidget);
+      expect(find.text('81 kg'), findsOneWidget);
+      // The day after the range
+      expect(find.text('82 kg'), findsNothing);
+    });
   });
 }

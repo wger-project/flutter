@@ -18,6 +18,7 @@
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -159,6 +160,20 @@ void main() {
 
       expect(find.text('4 sets 12x10kg'), findsOneWidget);
       expect(find.byIcon(Icons.info), findsOneWidget);
+    });
+
+    testWidgets('marks the day that is today', (tester) async {
+      // The second day of the test routine is on 2024-11-02
+      await withClock(Clock.fixed(DateTime(2024, 11, 2, 9)), () async {
+        await pumpCard(tester, () => _StubRoutinesRiverpod([getTestRoutine()]));
+
+        final secondDay = find.ancestor(of: find.text('second day'), matching: find.byType(Row));
+        expect(find.byIcon(Icons.today), findsOneWidget);
+        expect(
+          find.descendant(of: secondDay.first, matching: find.byIcon(Icons.today)),
+          findsOneWidget,
+        );
+      });
     });
 
     testWidgets('the detail page opens for the shown routine', (tester) async {

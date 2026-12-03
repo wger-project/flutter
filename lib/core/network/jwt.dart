@@ -18,6 +18,7 @@
 
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
 
 final _logger = Logger('jwt');
@@ -68,5 +69,5 @@ DateTime? jwtExpOnLocalClock(Map<String, dynamic>? payload) {
   if (iat is! num || exp is! num) {
     return jwtExp(payload);
   }
-  return DateTime.now().toUtc().add(Duration(seconds: (exp - iat).toInt()));
+  return clock.now().toUtc().add(Duration(seconds: (exp - iat).toInt()));
 }
