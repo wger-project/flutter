@@ -263,19 +263,23 @@ class NutritionalPlan with _$NutritionalPlan {
     return out;
   }
 
-  /// returns diary entries
-  /// deduped by the combination of amount and ingredient ID
+  /// The diary entries as suggestions, newest first, one per combination of
+  /// ingredient, amount and weight unit. A combination logged several times
+  /// is represented by its newest entry, so it sits where it was used last.
   List<LogItem> get dedupDiaryEntries {
+    final newestFirst = diaryEntries.sorted((a, b) => b.datetime.compareTo(a.datetime));
     final out = <LogItem>[];
-    for (final log in diaryEntries) {
+    for (final log in newestFirst) {
       final found = out.firstWhereOrNull(
-        (e) => e.amount == log.amount && e.ingredientId == log.ingredientId,
+        (e) =>
+            e.amount == log.amount &&
+            e.ingredientId == log.ingredientId &&
+            e.weightUnitId == log.weightUnitId,
       );
       if (found == null) {
         out.add(log);
       }
     }
-    out.sort((a, b) => b.datetime.compareTo(a.datetime));
     return out;
   }
 

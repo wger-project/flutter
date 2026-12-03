@@ -17,6 +17,8 @@
  */
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wger/features/nutrition/models/ingredient_weight_unit.dart';
+import 'package:wger/features/nutrition/models/log.dart';
 import 'package:wger/features/nutrition/models/meal.dart';
 import 'package:wger/features/nutrition/models/meal_item.dart';
 import 'package:wger/features/nutrition/models/nutritional_goals.dart';
@@ -133,6 +135,48 @@ void main() {
       expect(result[1], same(item2));
       expect(result[2], same(otherAmount));
       expect(result[3], same(otherIngredient));
+    });
+
+    group('dedupDiaryEntries', () {
+      const cup = IngredientWeightUnit(
+        id: 1,
+        uuid: '00000000-0000-0000-0000-000000000001',
+        ingredientId: 1,
+        name: 'Cup',
+        grams: 80,
+      );
+
+      LogItem log(int ingredientId, num amount, DateTime datetime, {IngredientWeightUnit? unit}) =>
+          LogItem(
+            planId: 'plan',
+            ingredientId: ingredientId,
+            amount: amount,
+            datetime: datetime,
+            weightUnitId: unit?.id,
+            weightUnitObj: unit,
+          );
+
+      // The repository delivers the diary oldest first
+      NutritionalPlan planWith(List<LogItem> diary) => NutritionalPlan(
+        description: 'diary',
+        startDate: DateTime(2026, 3, 1),
+        diaryEntries: diary,
+      );
+
+      test('the same amount in another unit is a suggestion of its own', () {
+        final cups = log(1, 2, DateTime(2026, 3, 2), unit: cup);
+        final grams = log(1, 2, DateTime(2026, 3, 3));
+
+        expect(planWith([cups, grams]).dedupDiaryEntries, [grams, cups]);
+      });
+
+      test('a combination logged again sits where it was logged last', () {
+        final oatsFirst = log(1, 50, DateTime(2026, 3, 2, 8));
+        final apple = log(2, 150, DateTime(2026, 3, 5, 10));
+        final oatsLast = log(1, 50, DateTime(2026, 3, 9, 8));
+
+        expect(planWith([oatsFirst, apple, oatsLast]).dedupDiaryEntries, [oatsLast, apple]);
+      });
     });
   });
 }
