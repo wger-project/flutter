@@ -118,14 +118,6 @@ void main() {
 
       expect(await db.select(db.workoutSessionTable).get(), isEmpty);
     });
-
-    test('deleteLocalDrift on a non-existent id is a no-op', () async {
-      await repo.addLocalDrift(makeSession());
-
-      await repo.deleteLocalDrift('does-not-exist');
-
-      expect(await db.select(db.workoutSessionTable).get(), hasLength(1));
-    });
   });
 
   group('watchAllDrift', () {

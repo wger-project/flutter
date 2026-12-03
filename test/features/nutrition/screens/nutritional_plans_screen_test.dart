@@ -124,16 +124,20 @@ void main() {
     await tester.pumpWidget(createHomeScreen());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.delete).first);
+    // Delete the second plan, so a handler that always deletes the first one fails.
+    final tile = find.ancestor(of: find.text('test plan 2'), matching: find.byType(ListTile));
+    await tester.tap(find.descendant(of: tile, matching: find.byIcon(Icons.delete)));
     await tester.pumpAndSettle();
 
     // Confirmation dialog
     expect(find.byType(AlertDialog), findsOneWidget);
 
-    // Confirm tap, actual delete now goes through Drift + PowerSync (not
-    // REST), so we don't assert on the REST mock here.
+    // Confirm tap, the delete goes through Drift + PowerSync (not REST).
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(verify(mockNutritionRepo.deleteLocalDrift(captureAny)).captured, [planUuid2]);
   });
 
   testWidgets('Test the form on the nutritional plan screen', (WidgetTester tester) async {
@@ -170,12 +174,13 @@ void main() {
     );
     expect(deleteButton.onPressed, isNotNull);
 
-    await tester.tap(find.byIcon(Icons.delete).first);
+    final tile = find.ancestor(of: find.text('test plan 1'), matching: find.byType(ListTile));
+    await tester.tap(find.descendant(of: tile, matching: find.byIcon(Icons.delete)));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    verify(mockNutritionRepo.deleteLocalDrift(any)).called(1);
+    expect(verify(mockNutritionRepo.deleteLocalDrift(captureAny)).captured, [planUuid1]);
   });
 
   testWidgets('Tests the localization of dates - EN', (WidgetTester tester) async {

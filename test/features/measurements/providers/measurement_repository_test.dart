@@ -401,7 +401,10 @@ void main() {
 
       final page = await repo.watchEntries('2', limit: 10).first;
 
-      expect(page.every((e) => e.categoryId == '2'), isTrue);
+      expect(
+        page.map((e) => e.id).toSet(),
+        getMeasurementEntries()['2']!.map((e) => e.id).toSet(),
+      );
     });
   });
 

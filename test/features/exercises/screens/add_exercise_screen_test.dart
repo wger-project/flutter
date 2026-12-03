@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -28,7 +29,9 @@ import 'package:wger/features/exercises/models/category.dart';
 import 'package:wger/features/exercises/models/equipment.dart';
 import 'package:wger/features/exercises/models/exercise.dart';
 import 'package:wger/features/exercises/models/muscle.dart';
+import 'package:wger/features/exercises/providers/add_exercise_notifier.dart';
 import 'package:wger/features/exercises/providers/add_exercise_repository.dart';
+import 'package:wger/features/exercises/providers/add_exercise_state.dart';
 import 'package:wger/features/exercises/providers/exercise_repository.dart';
 import 'package:wger/features/exercises/providers/exercises_notifier.dart';
 import 'package:wger/features/exercises/screens/add_exercise_screen.dart';
@@ -96,6 +99,9 @@ void main() {
       locale: Locale(locale),
     );
   }
+
+  AddExerciseState wizardState(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(Stepper))).read(addExerciseProvider);
 
   int currentStep(WidgetTester tester) => tester.widget<Stepper>(find.byType(Stepper)).currentStep;
 
@@ -171,49 +177,41 @@ void main() {
       await tester.pumpWidget(createExerciseScreen());
       await tester.pumpAndSettle();
 
-      final context = tester.element(find.byType(Stepper));
-      final l10n = AppLocalizations.of(context);
+      // Author is prefilled, so the category is the only other required field
+      await pickFromDropdown(tester, const Key('category-dropdown'), testCategoryArms.name);
+      await tapNext(tester);
 
-      final nextButton = find.widgetWithText(ElevatedButton, l10n.next).first;
-      expect(nextButton, findsOneWidget);
-
-      await tester.ensureVisible(nextButton);
-      await tester.pumpAndSettle();
-
-      await tester.tap(nextButton);
-      await tester.pumpAndSettle();
-
-      final stepper = tester.widget<Stepper>(find.byType(Stepper));
-      expect(stepper.currentStep, equals(0));
+      expect(currentStep(tester), 0);
+      expect(
+        find.descendant(
+          of: fieldOf(Step1Basics, 0),
+          matching: find.text(l10nOf(tester).enterValue),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(l10nOf(tester).selectEntry), findsNothing);
     });
 
-    testWidgets('User can enter exercise name in text field', (tester) async {
+    testWidgets('Typing the exercise name stores it in the wizard state', (tester) async {
       setTrustworthy(true);
       await tester.pumpWidget(createExerciseScreen());
       await tester.pumpAndSettle();
 
-      final nameField = find.byType(TextFormField).first;
-      expect(nameField, findsOneWidget);
-
-      await tester.enterText(nameField, 'Bench Press');
+      await tester.enterText(fieldOf(Step1Basics, 0), 'Bench Press');
       await tester.pump();
 
-      expect(find.text('Bench Press'), findsOneWidget);
+      expect(wizardState(tester).exerciseNameEn, 'Bench Press');
     });
 
-    testWidgets('Alternative names field accepts multiple lines of text', (tester) async {
+    testWidgets('Alternative names field stores one name per line', (tester) async {
       setTrustworthy(true);
       await tester.pumpWidget(createExerciseScreen());
       await tester.pumpAndSettle();
 
-      final textFields = find.byType(TextFormField);
-      expect(textFields, findsWidgets);
-
-      final alternativeNamesField = textFields.at(1);
-      await tester.enterText(alternativeNamesField, 'Chest Press\nFlat Bench Press');
+      await tester.enterText(fieldOf(Step1Basics, 1), 'Chest Press\nFlat Bench Press');
       await tester.pump();
 
-      expect(find.text('Chest Press\nFlat Bench Press'), findsOneWidget);
+      expect(wizardState(tester).alternateNamesEn, ['Chest Press', 'Flat Bench Press']);
     });
 
     testWidgets('Category dropdown is required for form submission', (tester) async {
@@ -221,22 +219,14 @@ void main() {
       await tester.pumpWidget(createExerciseScreen());
       await tester.pumpAndSettle();
 
-      final nameField = find.byType(TextFormField).first;
-      await tester.enterText(nameField, 'Test Exercise');
+      // Name typed and author prefilled, so only the category is missing
+      await tester.enterText(fieldOf(Step1Basics, 0), 'Test Exercise');
       await tester.pump();
+      await tapNext(tester);
 
-      final context = tester.element(find.byType(Stepper));
-      final l10n = AppLocalizations.of(context);
-      final nextButton = find.widgetWithText(ElevatedButton, l10n.next).first;
-
-      await tester.ensureVisible(nextButton);
-      await tester.pumpAndSettle();
-
-      await tester.tap(nextButton);
-      await tester.pumpAndSettle();
-
-      final stepper = tester.widget<Stepper>(find.byType(Stepper));
-      expect(stepper.currentStep, equals(0));
+      expect(currentStep(tester), 0);
+      expect(find.text(l10nOf(tester).selectEntry), findsOneWidget);
+      expect(find.text(l10nOf(tester).enterValue), findsNothing);
     });
   });
 
@@ -280,17 +270,14 @@ void main() {
   // --------------------------------------------------------------------------
 
   group('Dropdown Selection Tests', () {
-    testWidgets('Category selection widgets exist in form', (tester) async {
+    testWidgets('Picking a category stores it in the wizard state', (tester) async {
       setTrustworthy(true);
       await tester.pumpWidget(createExerciseScreen());
       await tester.pumpAndSettle();
 
-      expect(find.byType(AddExerciseStepper), findsOneWidget);
-      expect(find.byType(Stepper), findsOneWidget);
+      await pickFromDropdown(tester, const Key('category-dropdown'), testCategoryArms.name);
 
-      final stepper = tester.widget<Stepper>(find.byType(Stepper));
-      expect(stepper.steps.length, equals(6));
-      expect(stepper.steps[0].content.runtimeType.toString(), contains('Step1Basics'));
+      expect(wizardState(tester).category, testCategoryArms);
     });
 
     testWidgets('Form contains multiple selection fields', (tester) async {
@@ -336,18 +323,14 @@ void main() {
       expect(find.byType(Stepper), findsNothing);
     });
 
-    testWidgets('Verified users can access all form fields', (tester) async {
+    testWidgets('Verified users get the form instead of the warning', (tester) async {
       setTrustworthy(true);
 
       await tester.pumpWidget(createExerciseScreen());
       await tester.pumpAndSettle();
 
+      expect(find.byType(EmailNotVerified), findsNothing);
       expect(find.byType(AddExerciseStepper), findsOneWidget);
-      expect(find.byType(Stepper), findsOneWidget);
-      expect(find.byType(TextFormField), findsWidgets);
-
-      final stepper = tester.widget<Stepper>(find.byType(Stepper));
-      expect(stepper.steps.length, equals(6));
     });
 
     testWidgets('Email verification warning displays correct message', (tester) async {

@@ -179,10 +179,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // The ends of the bar say which is which
-      expect(
-        tester.widgetList<ListTile>(find.byType(ListTile)).every((t) => t.leading == null),
-        isTrue,
-      );
+      final tiles = tester.widgetList<ListTile>(find.byType(ListTile));
+      expect(tiles, hasLength(2));
+      expect(tiles.every((t) => t.leading == null), isTrue);
     });
 
     testWidgets('falls back to lines when the readings are not paired', (tester) async {
@@ -270,6 +269,7 @@ void main() {
 
       // Total sleep is no segment of the stack, so no colour identifies it
       final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
+      expect(tiles, hasLength(3));
       expect(tiles.first.leading, isNull);
       expect(tiles.skip(1).every((t) => t.leading != null), isTrue);
     });

@@ -103,8 +103,8 @@ void main() {
       expect(find.text('second day'), findsOneWidget);
       expect(find.text('legs'), findsOneWidget);
 
-      expect(find.byType(Card), findsWidgets);
-      // expect(find.byType(Card), findsNWidgets(4));
+      // One card per day of the routine
+      expect(find.byType(Card), findsNWidgets(2));
     },
     tags: ['golden'],
   );

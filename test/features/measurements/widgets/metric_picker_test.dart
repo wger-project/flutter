@@ -80,8 +80,12 @@ void main() {
   testWidgets('offers neither body weight nor the components', (tester) async {
     // Body weight is the server's category and a component comes with its
     // group, so neither is something to start here
+    // Tall enough for the whole list: the ListView only builds what is in
+    // view, and findsNothing on an unbuilt tile would prove nothing
+    setTestViewSize(tester, const Size(800, 5000));
     await tester.pumpWidget(wrap());
     await tester.pumpAndSettle();
+    expect(tester.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, 0);
 
     final context = tester.element(find.byType(MetricPickerSheet));
     for (final hidden in [

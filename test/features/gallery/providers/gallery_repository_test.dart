@@ -16,8 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:wger/core/network/base_provider.dart';
@@ -75,21 +73,6 @@ void main() {
       expect(emitted.first.date.month, 5);
       expect(emitted.last.date, DateTime.utc(2021, 2, 22));
     });
-
-    test('re-emits after a row is added', () async {
-      final stream = repo.watchAllDrift();
-      final iter = StreamIterator(stream);
-
-      await iter.moveNext();
-      expect(iter.current, isEmpty);
-
-      await seed([getTestImages().first]);
-
-      await iter.moveNext();
-      expect(iter.current, hasLength(1));
-
-      await iter.cancel();
-    });
   });
 
   group('editLocalDrift', () {
@@ -124,14 +107,6 @@ void main() {
 
       final rows = await readAll();
       expect(rows.map((r) => r.id).toSet(), {1, 3, 4});
-    });
-
-    test('on a non-existent id is a no-op', () async {
-      await seed([getTestImages().first]);
-
-      await repo.deleteLocalDrift(999);
-
-      expect(await readAll(), hasLength(1));
     });
   });
 

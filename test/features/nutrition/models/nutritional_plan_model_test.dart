@@ -17,6 +17,8 @@
  */
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wger/features/nutrition/models/meal.dart';
+import 'package:wger/features/nutrition/models/meal_item.dart';
 import 'package:wger/features/nutrition/models/nutritional_goals.dart';
 import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/models/nutritional_values.dart';
@@ -108,8 +110,29 @@ void main() {
       expect(meal.plannedNutritionalValues, values);
     });
 
-    test('Test that the getter returns all meal items for a plan', () {
-      expect(plan.dedupMealItems, plan.meals[0].mealItems + plan.meals[1].mealItems);
+    test('dedupMealItems drops items with the same amount and ingredient', () {
+      final item1 = MealItem(ingredientId: 1, amount: 100);
+      final item2 = MealItem(ingredientId: 2, amount: 75);
+      final duplicate = MealItem(ingredientId: 1, amount: 100);
+      final otherAmount = MealItem(ingredientId: 1, amount: 50);
+      final otherIngredient = MealItem(ingredientId: 3, amount: 100);
+      final planWithDuplicates = NutritionalPlan(
+        description: 'duplicates',
+        creationDate: DateTime(2024, 5, 4),
+        startDate: DateTime(2024, 5, 4),
+        meals: [
+          Meal(mealItems: [item1, item2]),
+          Meal(mealItems: [duplicate, otherAmount, otherIngredient]),
+        ],
+      );
+
+      final result = planWithDuplicates.dedupMealItems;
+
+      expect(result, hasLength(4));
+      expect(result[0], same(item1));
+      expect(result[1], same(item2));
+      expect(result[2], same(otherAmount));
+      expect(result[3], same(otherIngredient));
     });
   });
 }

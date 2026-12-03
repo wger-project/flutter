@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -46,15 +48,49 @@ void main() {
         author: 'Alice',
         category: 1,
         muscles: [1],
-        musclesSecondary: [],
-        equipment: [],
-        translations: [],
+        musclesSecondary: [2, 3],
+        equipment: [4],
+        variationGroup: 'chest',
+        variationConnectTo: 99,
+        translations: [
+          ExerciseTranslationSubmissionApi(
+            name: 'Bench Press',
+            descriptionSource: 'Lie down and press.',
+            language: 2,
+            author: 'Alice',
+            aliases: [ExerciseAliasSubmissionApi(alias: 'Chest Press')],
+          ),
+        ],
       );
 
       final id = await repo.submit(payload);
 
       expect(id, 42);
-      verify(mockBase.post(payload.toJson(), uri)).called(1);
+      final captured = verify(mockBase.post(captureAny, uri)).captured.single;
+      // Round-trip through JSON like WgerBaseProvider.post does, so the nested
+      // translations show their wire names too
+      final body = jsonDecode(jsonEncode(captured)) as Map<String, dynamic>;
+      expect(body, {
+        'category': 1,
+        'muscles': [1],
+        'muscles_secondary': [2, 3],
+        'equipment': [4],
+        'license_author': 'Alice',
+        'variation_group': 'chest',
+        'variations_connect_to': 99,
+        'translations': [
+          {
+            'name': 'Bench Press',
+            'description_source': 'Lie down and press.',
+            'language': 2,
+            'license_author': 'Alice',
+            'aliases': [
+              {'alias': 'Chest Press'},
+            ],
+            'comments': [],
+          },
+        ],
+      });
     });
   });
 

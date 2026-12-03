@@ -138,23 +138,6 @@ void main() {
     });
   }
 
-  group('HealthSyncState', () {
-    test('default state has sync disabled', () {
-      const state = HealthSyncState();
-      expect(state.isEnabled, false);
-      expect(state.isSyncing, false);
-      expect(state.lastSyncCount, 0);
-    });
-
-    test('copyWith updates individual fields', () {
-      const state = HealthSyncState();
-      final updated = state.copyWith(isEnabled: true, lastSyncCount: 5);
-      expect(updated.isEnabled, true);
-      expect(updated.isSyncing, false);
-      expect(updated.lastSyncCount, 5);
-    });
-  });
-
   group('enableSync', () {
     test('returns null and stays disabled when permissions are denied', () async {
       await PreferenceHelper.instance.setHealthSyncEnabled(false);

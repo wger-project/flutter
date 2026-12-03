@@ -56,12 +56,25 @@ void main() {
       final result = await repository.fetchTrophies();
 
       // Assert
-      expect(result, isA<List>());
       expect(result, hasLength(1));
       final trophy = result.first;
       expect(trophy.id, 1);
       expect(trophy.name, 'First Steps');
       expect(trophy.type.toString(), contains('count'));
+
+      final urlArgs = verify(
+        mockBase.makeUrl(
+          captureAny,
+          id: anyNamed('id'),
+          objectMethod: anyNamed('objectMethod'),
+          query: captureAnyNamed('query'),
+        ),
+      ).captured;
+      expect(urlArgs, [
+        'trophy',
+        {'limit': '999'},
+      ]);
+      verify(mockBase.fetchPaginated(Uri.parse('https://example.org/trophies'))).called(1);
     });
 
     test('fetches list of user trophy progression', () async {
@@ -78,14 +91,15 @@ void main() {
 
       final mockBase = MockWgerBaseProvider();
       when(mockBase.fetch(any)).thenAnswer((_) async => [progressionJson]);
-      when(mockBase.makeUrl(any)).thenReturn(Uri.parse('https://example.org/user_progressions'));
+      when(
+        mockBase.makeUrl(any, query: anyNamed('query')),
+      ).thenReturn(Uri.parse('https://example.org/user_progressions'));
       final repository = TrophyRepository(mockBase);
 
       // Act
-      final result = await repository.fetchProgression();
+      final result = await repository.fetchProgression(filterQuery: {'is_earned': 'true'});
 
       // Assert
-      expect(result, isA<List>());
       expect(result, hasLength(1));
       final p = result.first;
       expect(p.isEarned, isTrue);
@@ -93,7 +107,14 @@ void main() {
       expect(p.currentValue, 12.5);
       expect(p.progressDisplay, '12.5/100');
 
-      verify(mockBase.fetch(any)).called(1);
+      final urlArgs = verify(
+        mockBase.makeUrl(captureAny, query: captureAnyNamed('query')),
+      ).captured;
+      expect(urlArgs, [
+        'trophy/progress',
+        {'is_earned': 'true'},
+      ]);
+      verify(mockBase.fetch(Uri.parse('https://example.org/user_progressions'))).called(1);
     });
   });
 }

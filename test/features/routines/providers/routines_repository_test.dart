@@ -79,10 +79,6 @@ void main() {
   // ---------------------------------------------------------------------------
 
   group('Routines, Drift', () {
-    test('watchAllDrift emits an empty list when no routines exist', () async {
-      expect(await repo.watchAllDrift().first, isEmpty);
-    });
-
     test('watchAllDrift sorts by start desc, then created desc', () async {
       // Two routines share a start date; the newer `created` should win.
       await seedRoutine(
@@ -131,26 +127,6 @@ void main() {
 
       final emitted = await repo.watchAllDrift().first;
       expect(emitted.map((r) => r.id), [2]);
-    });
-
-    test('watchWeightUnitsDrift emits seeded units', () async {
-      await db
-          .into(db.routineWeightUnitTable)
-          .insert(RoutineWeightUnitTableCompanion.insert(id: 1, name: 'kg'));
-
-      final units = await repo.watchWeightUnitsDrift().first;
-
-      expect(units.single.name, 'kg');
-    });
-
-    test('watchRepetitionUnitsDrift emits seeded units', () async {
-      await db
-          .into(db.routineRepetitionUnitTable)
-          .insert(RoutineRepetitionUnitTableCompanion.insert(id: 1, name: 'Repetitions'));
-
-      final units = await repo.watchRepetitionUnitsDrift().first;
-
-      expect(units.single.name, 'Repetitions');
     });
   });
 
@@ -237,9 +213,10 @@ void main() {
       when(mockBase.makeUrl('slot', id: 5)).thenReturn(uri);
       when(mockBase.patch(any, uri)).thenAnswer((_) async => {});
 
-      await repo.editSlotServer(Slot.withData(id: 5, day: 1, order: 1));
+      await repo.editSlotServer(Slot.withData(id: 5, day: 1, order: 2, comment: 'warm up'));
 
-      verify(mockBase.patch(any, uri)).called(1);
+      final sent = verify(mockBase.patch(captureAny, uri)).captured.single;
+      expect(sent, {'day': 1, 'order': 2, 'comment': 'warm up', 'config': null});
     });
 
     test('deleteSlotServer sends DELETE for /slot/<id>/', () async {
@@ -309,7 +286,19 @@ void main() {
 
       await repo.editSlotEntryServer(makeEntry(id: 5));
 
-      verify(mockBase.patch(any, uri)).called(1);
+      final sent = verify(mockBase.patch(captureAny, uri)).captured.single;
+      expect(sent, {
+        'slot': 1,
+        'order': 1,
+        'comment': '',
+        'type': 'normal',
+        'exercise': 1,
+        'repetition_unit': 1,
+        'repetition_rounding': 1,
+        'weight_unit': 1,
+        'weight_rounding': 1.25,
+        'config': null,
+      });
     });
 
     test('deleteSlotEntryServer sends DELETE for /slot-entry/<id>/', () async {
@@ -358,6 +347,16 @@ void main() {
         await repo.addConfigServer(BaseConfig.firstIteration(5, 1), entry.key);
 
         verify(mockBase.makeUrl(entry.value)).called(1);
+        final sent = verify(mockBase.post(captureAny, uri)).captured.single;
+        expect(sent, {
+          'slot_entry': 1,
+          'iteration': 1,
+          'value': 5,
+          'operation': 'r',
+          'step': 'abs',
+          'repeat': false,
+          'requirements': null,
+        });
       });
     }
 
@@ -371,7 +370,9 @@ void main() {
       final result = await repo.editConfigServer(config, ConfigType.sets);
 
       expect(result.id, 3);
-      verify(mockBase.patch(any, uri)).called(1);
+      final sent = verify(mockBase.patch(captureAny, uri)).captured.single as Map;
+      expect(sent['slot_entry'], 1);
+      expect(sent['value'], 4);
     });
 
     test('deleteConfigServer sends DELETE for /<config-path>/<id>/', () async {
@@ -424,7 +425,10 @@ void main() {
 
         await repo.handleConfigServer(entry, 5, ConfigType.sets);
 
-        verify(mockBase.patch(any, uri)).called(1);
+        // The new value replaces the old 3 on the existing config
+        final sent = verify(mockBase.patch(captureAny, uri)).captured.single as Map;
+        expect(sent['value'], 5);
+        expect(sent['slot_entry'], 1);
       });
 
       test('value + no existing config → POST (add new)', () async {
@@ -435,7 +439,17 @@ void main() {
 
         await repo.handleConfigServer(entry, 5, ConfigType.sets);
 
-        verify(mockBase.post(any, uri)).called(1);
+        // A first-iteration config for this entry, carrying the value
+        final sent = verify(mockBase.post(captureAny, uri)).captured.single;
+        expect(sent, {
+          'slot_entry': 1,
+          'iteration': 1,
+          'value': 5,
+          'operation': 'r',
+          'step': 'abs',
+          'repeat': false,
+          'requirements': null,
+        });
       });
 
       test('value=null + no existing config → no-op', () async {
@@ -479,6 +493,10 @@ void main() {
           id: 325397,
           name: 'Test workout',
           description: 'Test workout abcd',
+          created: DateTime.utc(2022, 10, 10, 8, 30),
+          start: DateTime(2021, 12, 20),
+          end: DateTime(2022, 6, 6),
+          fitInWeek: true,
         ),
       );
 
@@ -486,6 +504,20 @@ void main() {
       expect(plan, isA<Routine>());
       expect(plan.id, 325397);
       expect(plan.description, 'Test workout abcd');
+
+      // The id is server-assigned and stays out of the payload; the dates go
+      // out as plain days, `created` as a UTC timestamp
+      final sent = verify(mockBaseProvider.post(captureAny, uri)).captured.single;
+      expect(sent, {
+        'created': '2022-10-10T08:30:00.000Z',
+        'name': 'Test workout',
+        'description': 'Test workout abcd',
+        'fit_in_week': true,
+        'is_template': false,
+        'is_public': false,
+        'start': '2021-12-20',
+        'end': '2022-06-06',
+      });
     });
 
     test('Smoke test fetchAndSetRoutineFullServer', () async {

@@ -63,17 +63,22 @@ void main() {
     expect(find.text('A very cool image from the gym'), findsOneWidget);
     expect(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)), findsOneWidget);
 
-    // Date can only be edited via the datepicker
+    // Date can only be edited via the datepicker, which opens on the image's month (May 2021)
     await tester.tap(find.byKey(const Key('field-date')));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('15'));
     await tester.tap(find.text('OK'));
-    await tester.tap(find.text('15'), warnIfMissed: false);
+    await tester.pumpAndSettle();
 
-    await tester.pump();
     await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pump();
 
     verifyNever(mockGalleryRepository.addImageServer(any, any));
-    verify(mockGalleryRepository.editLocalDrift(any));
+    final saved =
+        verify(mockGalleryRepository.editLocalDrift(captureAny)).captured.single as GalleryImage;
+    expect(saved.id, 1);
+    expect(saved.date, DateTime(2021, 5, 15));
+    expect(saved.description, 'A very cool image from the gym');
   });
 
   testWidgets('Test opening the form for a new image', (WidgetTester tester) async {

@@ -103,9 +103,9 @@ void main() {
     await tester.pumpWidget(renderWidget(simpleMode: false));
     await tester.pumpAndSettle();
 
-    // Set weight
+    // Set weight (not 100, the fixture already prefills that)
     final weightField = find.byKey(const ValueKey('field-weight'));
-    await tester.enterText(weightField, '100');
+    await tester.enterText(weightField, '105');
 
     final maxWeightField = find.byKey(const ValueKey('field-max-weight'));
     await tester.enterText(maxWeightField, '110');
@@ -165,7 +165,7 @@ void main() {
     expect(capturedArgs[(0 * 3) + 1], 4);
     expect(capturedArgs[(0 * 3) + 2], ConfigType.sets);
 
-    expect(capturedArgs[(1 * 3) + 1], 100);
+    expect(capturedArgs[(1 * 3) + 1], 105);
     expect(capturedArgs[(1 * 3) + 2], ConfigType.weight);
     expect(capturedArgs[(2 * 3) + 1], 110);
     expect(capturedArgs[(2 * 3) + 2], ConfigType.maxWeight);

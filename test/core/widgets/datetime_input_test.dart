@@ -60,12 +60,18 @@ void main() {
     });
 
     testWidgets('shows nothing when the value is null', (WidgetTester tester) async {
+      // With onCleared, so the clear button is left out for the missing value
+      // and not merely for want of a callback
       await tester.pumpWidget(
-        wrap(TimeInputWidget(value: null, labelText: 'Time', onChanged: (_) {})),
+        wrap(
+          TimeInputWidget(value: null, labelText: 'Time', onChanged: (_) {}, onCleared: () {}),
+        ),
       );
       await tester.pumpAndSettle();
 
+      expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, isEmpty);
       expect(find.byIcon(Icons.clear), findsNothing);
+      expect(find.byIcon(Icons.access_time_outlined), findsOneWidget);
     });
 
     testWidgets('clear button invokes onCleared and clears the display', (
@@ -191,7 +197,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Straight through the two halves, whose own pickers are covered above
+      // Straight through the two halves' callbacks, no picker is opened here
       tester.widget<DateInputWidget>(find.byType(DateInputWidget)).onChanged(DateTime(2021, 1, 5));
       await tester.pumpAndSettle();
       expect(reported, DateTime(2021, 1, 5, 15, 30));

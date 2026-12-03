@@ -67,6 +67,16 @@ void main() {
 
       await tester.pumpWidget(renderWidget());
 
+      // One block per set page: the exercise name, one row per logged set, and
+      // a chevron to jump there. Nothing is done yet and the current page is
+      // the start page, so every row has the empty circle.
+      expect(find.text('Bench press'), findsOneWidget);
+      expect(find.text('3x100kg'), findsNWidgets(3));
+      expect(find.text('Side raises'), findsOneWidget);
+      expect(find.text('12x10kg'), findsNWidgets(3));
+      expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
+      expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
+
       if (Platform.isLinux) {
         await expectLater(
           find.byType(MaterialApp),

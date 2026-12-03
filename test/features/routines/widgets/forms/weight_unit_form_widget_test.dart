@@ -19,7 +19,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wger/features/routines/models/slot_entry.dart';
 import 'package:wger/features/routines/models/weight_unit.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
 import 'package:wger/features/routines/screens/routine_screen.dart';
@@ -33,17 +32,6 @@ void main() {
   const unit1 = WeightUnit(id: 1, name: 'kg');
   const unit2 = WeightUnit(id: 2, name: 'donkeys');
   const unit3 = WeightUnit(id: 3, name: 'plates');
-
-  final slotEntry = SlotEntry(
-    slotId: 1,
-    exerciseId: 1,
-    repetitionUnitId: 1,
-    repetitionRounding: 0.25,
-    weightUnitId: 1,
-    weightRounding: 0.25,
-    comment: 'comment',
-  );
-  slotEntry.weightUnitObj = unit1;
 
   setUp(() {
     result = null;
@@ -79,8 +67,12 @@ void main() {
     await tester.pumpWidget(renderWidget());
     await tester.pump();
 
+    // The passed unit is preselected, nothing is reported yet
+    expect(find.text('kg'), findsOneWidget);
+    expect(find.text('donkeys'), findsNothing);
+    expect(result, isNull);
+
     // act
-    expect(slotEntry.weightUnitObj, equals(unit1));
     await tester.tap(find.byKey(const Key('1')));
     await tester.pump();
     await tester.tap(find.text('donkeys').last);

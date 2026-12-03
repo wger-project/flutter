@@ -94,9 +94,11 @@ void main() {
     await tester.enterText(find.byKey(const Key('field-description')), 'New description');
     await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
 
-    // Correct method was called
-    verify(mockRepo.editLocalDrift(any));
+    // Correct method was called, with the typed description
     verifyNever(mockRepo.addPlanLocalDrift(any));
+    final saved = verify(mockRepo.editLocalDrift(captureAny)).captured.single as NutritionalPlan;
+    expect(saved.id, planUuid1);
+    expect(saved.description, 'New description');
   });
 
   testWidgets('Goal macros survive a no-op save in a comma-decimal locale', (
@@ -145,8 +147,10 @@ void main() {
     await tester.enterText(find.byKey(const Key('field-description')), 'New cool plan');
     await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
 
-    // Correct method was called
+    // Correct method was called, with the typed description
     verifyNever(mockRepo.editLocalDrift(any));
-    verify(mockRepo.addPlanLocalDrift(any));
+    final saved = verify(mockRepo.addPlanLocalDrift(captureAny)).captured.single as NutritionalPlan;
+    expect(saved.id, isNull);
+    expect(saved.description, 'New cool plan');
   });
 }

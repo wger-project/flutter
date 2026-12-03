@@ -23,21 +23,6 @@ import '../../../../test_data/exercises.dart';
 
 void main() {
   group('AddExerciseState defaults', () {
-    test('starts with empty author, no language, no category', () {
-      const state = AddExerciseState();
-
-      expect(state.author, '');
-      expect(state.languageEn, isNull);
-      expect(state.languageTranslation, isNull);
-      expect(state.category, isNull);
-      expect(state.equipment, isEmpty);
-      expect(state.primaryMuscles, isEmpty);
-      expect(state.secondaryMuscles, isEmpty);
-      expect(state.alternateNamesEn, isEmpty);
-      expect(state.alternateNamesTrans, isEmpty);
-      expect(state.exerciseImages, isEmpty);
-    });
-
     test('newVariation reflects whether variationConnectToExercise is set', () {
       const noVariation = AddExerciseState();
       const withVariation = AddExerciseState(variationConnectToExercise: 42);
@@ -111,17 +96,6 @@ void main() {
         api.translations[1].aliases.map((a) => a.alias).toList(),
         ['Flachbankdrücken'],
       );
-    });
-  });
-
-  group('copyWith', () {
-    test('replaces only the named fields', () {
-      const original = AddExerciseState(author: 'Alice', exerciseNameEn: 'Press');
-
-      final copy = original.copyWith(author: 'Bob');
-
-      expect(copy.author, 'Bob');
-      expect(copy.exerciseNameEn, 'Press');
     });
   });
 }

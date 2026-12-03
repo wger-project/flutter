@@ -178,8 +178,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // From the entries list, which shows the newest first
-    expect(find.text('11/15/2022'), findsWidgets);
-    expect(find.text('11/10/2022'), findsWidgets);
+    expect(find.text('11/15/2022'), findsOneWidget);
+    expect(find.text('11/10/2022'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('11/15/2022')).dy,
+      lessThan(tester.getTopLeft(find.text('11/10/2022')).dy),
+    );
   });
 
   testWidgets('Tests the localization of dates - DE', (WidgetTester tester) async {
@@ -188,7 +192,11 @@ void main() {
     await tester.pumpAndSettle();
 
     // From the entries list, which shows the newest first
-    expect(find.text('15.11.2022'), findsWidgets);
-    expect(find.text('10.11.2022'), findsWidgets);
+    expect(find.text('15.11.2022'), findsOneWidget);
+    expect(find.text('10.11.2022'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('15.11.2022')).dy,
+      lessThan(tester.getTopLeft(find.text('10.11.2022')).dy),
+    );
   });
 }

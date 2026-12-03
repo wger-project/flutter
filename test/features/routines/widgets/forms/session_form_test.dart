@@ -22,6 +22,7 @@ void main() {
     WidgetTester tester, {
     WorkoutSession? session,
     int routineId = 1,
+    int? dayId,
     Function()? onSaved,
   }) async {
     await pumpApp(
@@ -30,6 +31,7 @@ void main() {
         body: SessionForm(
           routineId,
           session: session,
+          dayId: dayId,
           onSaved: onSaved,
         ),
       ),
@@ -68,7 +70,12 @@ void main() {
       when(mockRepository.addLocalDrift(any)).thenAnswer(
         (inv) async => inv.positionalArguments.first as WorkoutSession,
       );
-      await pumpSessionForm(tester, onSaved: () => onSavedCalled = true);
+      await pumpSessionForm(
+        tester,
+        routineId: 3,
+        dayId: 7,
+        onSaved: () => onSavedCalled = true,
+      );
 
       // Act
       await tester.enterText(find.widgetWithText(TextFormField, 'Notes'), 'New session notes');
@@ -76,7 +83,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      verify(mockRepository.addLocalDrift(any)).called(1);
+      final captured =
+          verify(mockRepository.addLocalDrift(captureAny)).captured.single as WorkoutSession;
+      expect(captured.id, isNull);
+      expect(captured.routineId, 3);
+      expect(captured.dayId, 7);
+      expect(captured.notes, 'New session notes');
       expect(onSavedCalled, isTrue);
     });
 

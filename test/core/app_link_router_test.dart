@@ -109,10 +109,10 @@ void main() {
     });
 
     test('a mismatched state is rejected and still clears the pending one', () async {
-      await issueAppAuthState(server);
+      final state = await issueAppAuthState(server);
       expect(await consumeAppAuthState('not-the-real-one'), isNull);
       // The pending state was wiped — replaying the right value now also fails.
-      expect(await consumeAppAuthState('anything'), isNull);
+      expect(await consumeAppAuthState(state), isNull);
     });
 
     test('null and empty received values are rejected', () async {

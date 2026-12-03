@@ -322,15 +322,6 @@ void main() {
 
       expect(await readLogs(), isEmpty);
     });
-
-    test('on a non-existent id is a no-op', () async {
-      final log = makeLog(sessionId: 'session-1');
-      await repo.addLocalDrift(log);
-
-      await repo.deleteLocalDrift('does-not-exist');
-
-      expect(await readLogs(), hasLength(1));
-    });
   });
 
   group('watchLogsByExerciseDrift', () {

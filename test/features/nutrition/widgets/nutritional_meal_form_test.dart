@@ -123,9 +123,12 @@ void main() {
     await tester.enterText(find.byKey(const Key('field-name')), 'test meal');
     await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
 
-    // Correct method was called
-    verify(mockRepo.editMealLocalDrift(any));
+    // Correct method was called, with the typed name
     verifyNever(mockRepo.addMealLocalDrift(any));
+    final meal = verify(mockRepo.editMealLocalDrift(captureAny)).captured.single as Meal;
+    expect(meal.id, testMealUuid1);
+    expect(meal.name, 'test meal');
+    expect(meal.time, const TimeOfDay(hour: 17, minute: 0));
   });
 
   testWidgets('a new meal defaults to the current time', (WidgetTester tester) async {

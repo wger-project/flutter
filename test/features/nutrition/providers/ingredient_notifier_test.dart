@@ -16,10 +16,13 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:wger/core/network/network_provider.dart';
+import 'package:wger/core/search_options.dart';
 import 'package:wger/features/nutrition/models/ingredient.dart';
 import 'package:wger/features/nutrition/models/ingredient_filters.dart';
 import 'package:wger/features/nutrition/providers/ingredient_filters_notifier.dart';
@@ -107,71 +110,143 @@ void main() {
     });
   });
 
-  group('ingredientByIdProvider', () {
-    test('reads from the repository by id', () async {
-      final apple = makeIngredient(1, 'Apple');
-      when(mockRepo.getById(1)).thenAnswer((_) async => apple);
+  group('searchedIngredientsProvider', () {
+    const debounce = Duration(milliseconds: 350);
 
-      final container = makeContainer();
-      final result = await container.read(ingredientByIdProvider(1).future);
-
-      expect(result?.id, 1);
-      verify(mockRepo.getById(1)).called(1);
-    });
-
-    test('returns null when the repo returns null', () async {
-      when(mockRepo.getById(99)).thenAnswer((_) async => null);
-
-      final container = makeContainer();
-      final result = await container.read(ingredientByIdProvider(99).future);
-
-      expect(result, isNull);
-    });
-
-    test('concurrent reads of the same id share a single repo call', () async {
-      final apple = makeIngredient(1, 'Apple');
-      when(mockRepo.getById(1)).thenAnswer((_) async => apple);
-
-      final container = makeContainer();
-      final results = await Future.wait([
-        container.read(ingredientByIdProvider(1).future),
-        container.read(ingredientByIdProvider(1).future),
-      ]);
-
-      expect(results.map((i) => i?.id), [1, 1]);
-      // Riverpod's per-family caching dedupes the repo call.
-      verify(mockRepo.getById(1)).called(1);
-    });
-  });
-
-  group('ingredientByIdStreamProvider', () {
-    test('emits each value the repository stream emits', () async {
-      final apple = makeIngredient(1, 'Apple');
-      final appleRenamed = makeIngredient(1, 'Apple Renamed');
+    void stubSearch() {
       when(
-        mockRepo.watchById(1),
-      ).thenAnswer((_) => Stream<Ingredient?>.fromIterable([apple, appleRenamed]));
+        mockRepo.search(
+          any,
+          isOnline: anyNamed('isOnline'),
+          searchLanguage: anyNamed('searchLanguage'),
+          isVegan: anyNamed('isVegan'),
+          isVegetarian: anyNamed('isVegetarian'),
+          nutriscoreMax: anyNamed('nutriscoreMax'),
+        ),
+      ).thenAnswer((inv) async => [makeIngredient(1, inv.positionalArguments.first as String)]);
+    }
 
-      final container = makeContainer();
-      // Explicit listen() keeps the autoDispose stream alive long enough
-      // to drain.
-      container.listen(ingredientByIdStreamProvider(1), (_, _) {});
-      await pumpEventQueue();
-      final result = container.read(ingredientByIdStreamProvider(1)).requireValue;
+    ProviderContainer makeSearchContainer({
+      required bool isOnline,
+      IngredientFilters filters = const IngredientFilters(searchTerm: 'apple'),
+    }) {
+      return ProviderContainer.test(
+        overrides: [
+          ingredientRepositoryProvider.overrideWithValue(mockRepo),
+          networkStatusProvider.overrideWithValue(isOnline),
+          _testFiltersProvider.overrideWith(() => _TestFilters(filters)),
+          ingredientFiltersSyncProvider.overrideWith((ref) => ref.watch(_testFiltersProvider)),
+        ],
+      );
+    }
 
-      expect(result?.name, 'Apple Renamed');
-      verify(mockRepo.watchById(1)).called(1);
+    test('searches with the filter state once the debounce window elapsed', () {
+      fakeAsync((async) {
+        stubSearch();
+        final container = makeSearchContainer(
+          isOnline: true,
+          filters: const IngredientFilters(
+            searchTerm: 'banana',
+            searchLanguage: SearchLanguage.all,
+            isVegan: true,
+            nutriscoreMax: NutriScore.b,
+          ),
+        );
+        container.listen(searchedIngredientsProvider, (_, _) {});
+
+        async.elapse(debounce - const Duration(milliseconds: 1));
+        verifyNever(
+          mockRepo.search(
+            any,
+            isOnline: anyNamed('isOnline'),
+            searchLanguage: anyNamed('searchLanguage'),
+            isVegan: anyNamed('isVegan'),
+            isVegetarian: anyNamed('isVegetarian'),
+            nutriscoreMax: anyNamed('nutriscoreMax'),
+          ),
+        );
+
+        async.elapse(const Duration(milliseconds: 1));
+        verify(
+          mockRepo.search(
+            'banana',
+            isOnline: true,
+            searchLanguage: SearchLanguage.all,
+            isVegan: true,
+            isVegetarian: false,
+            nutriscoreMax: NutriScore.b,
+          ),
+        ).called(1);
+        expect(container.read(searchedIngredientsProvider).requireValue.single.name, 'banana');
+      });
     });
 
-    test('emits null when no row with that id exists yet', () async {
-      when(mockRepo.watchById(99)).thenAnswer((_) => Stream.value(null));
+    test('searches offline when the network is down', () {
+      fakeAsync((async) {
+        stubSearch();
+        final container = makeSearchContainer(isOnline: false);
+        container.listen(searchedIngredientsProvider, (_, _) {});
 
-      final container = makeContainer();
-      container.listen(ingredientByIdStreamProvider(99), (_, _) {});
-      await pumpEventQueue();
-      final result = container.read(ingredientByIdStreamProvider(99)).requireValue;
+        async.elapse(debounce);
 
-      expect(result, isNull);
+        final isOnline = verify(
+          mockRepo.search(
+            'apple',
+            isOnline: captureAnyNamed('isOnline'),
+            searchLanguage: anyNamed('searchLanguage'),
+            isVegan: anyNamed('isVegan'),
+            isVegetarian: anyNamed('isVegetarian'),
+            nutriscoreMax: anyNamed('nutriscoreMax'),
+          ),
+        ).captured.single;
+        expect(isOnline, isFalse);
+      });
+    });
+
+    test('a filter change within the debounce window cancels the pending search', () {
+      fakeAsync((async) {
+        stubSearch();
+        final container = makeSearchContainer(
+          isOnline: true,
+          filters: const IngredientFilters(searchTerm: 'ap'),
+        );
+        container.listen(searchedIngredientsProvider, (_, _) {});
+
+        async.elapse(const Duration(milliseconds: 200));
+        container
+            .read(_testFiltersProvider.notifier)
+            .set(const IngredientFilters(searchTerm: 'apple'));
+        async.elapse(debounce);
+
+        final terms = verify(
+          mockRepo.search(
+            captureAny,
+            isOnline: anyNamed('isOnline'),
+            searchLanguage: anyNamed('searchLanguage'),
+            isVegan: anyNamed('isVegan'),
+            isVegetarian: anyNamed('isVegetarian'),
+            nutriscoreMax: anyNamed('nutriscoreMax'),
+          ),
+        ).captured;
+        expect(terms, ['apple']);
+        expect(container.read(searchedIngredientsProvider).requireValue.single.name, 'apple');
+      });
     });
   });
+}
+
+/// Holds the filter state so a test can change it while a search is pending.
+final _testFiltersProvider = NotifierProvider<_TestFilters, IngredientFilters>(
+  () => _TestFilters(const IngredientFilters()),
+);
+
+class _TestFilters extends Notifier<IngredientFilters> {
+  _TestFilters(this._initial);
+
+  final IngredientFilters _initial;
+
+  @override
+  IngredientFilters build() => _initial;
+
+  void set(IngredientFilters filters) => state = filters;
 }

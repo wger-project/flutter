@@ -18,12 +18,25 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'package:wger/features/nutrition/models/ingredient.dart';
 import 'package:wger/features/nutrition/models/ingredient_image.dart';
 import 'package:wger/features/nutrition/widgets/ingredient_dialogs.dart';
 
 import '../../../../test_data/nutritional_plans.dart';
 import '../../../helpers/pump_app.dart';
+
+/// Captures `launchUrl(...)` calls so no real browser opens.
+class _FakeUrlLauncher extends Fake with MockPlatformInterfaceMixin implements UrlLauncherPlatform {
+  final launchedUrls = <String>[];
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    launchedUrls.add(url);
+    return true;
+  }
+}
 
 Future<void> pumpIngredientDetailsDialog(
   WidgetTester tester, {
@@ -180,9 +193,14 @@ void main() {
     );
 
     testWidgets(
-      'tapping Open Food Facts button closes the dialog',
+      'tapping Open Food Facts button opens the product form and closes the dialog',
       (WidgetTester tester) async {
         // Arrange
+        final original = UrlLauncherPlatform.instance;
+        final fakeLauncher = _FakeUrlLauncher();
+        UrlLauncherPlatform.instance = fakeLauncher;
+        addTearDown(() => UrlLauncherPlatform.instance = original);
+
         const snapshot = AsyncSnapshot<Ingredient?>.withData(
           ConnectionState.done,
           null,
@@ -207,7 +225,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Assert: Dialog should be closed
+        // Assert: the product form was opened and the dialog closed
+        expect(fakeLauncher.launchedUrls, ['https://world.openfoodfacts.org/cgi/product.pl']);
         expect(find.byType(AlertDialog), findsNothing);
       },
     );

@@ -75,18 +75,20 @@ void main() {
       await tester.pumpWidget(wrap(const MeasurementCategoryForm()));
       await tester.pumpAndSettle();
 
-      // Tap save without entering any text
+      // Fill the unit but leave the name empty, so only the name can complain
+      await tester.enterText(find.byType(TextFormField).at(1), 'cm');
       await tester.tap(find.byType(ElevatedButton));
       await tester.pumpAndSettle();
 
-      // Check for validation errors.
-      final error = find.byWidgetPredicate((widget) {
-        if (widget is TextField) {
-          return widget.decoration?.errorText != null;
-        }
-        return false;
-      });
-      expect(error, findsAtLeastNWidgets(1));
+      expect(
+        find.descendant(
+          of: find.byType(TextFormField).first,
+          matching: find.text('Please enter a value'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Please enter a value'), findsOneWidget);
+      verifyNever(mockRepo.addLocalDriftCategory(any));
     });
 
     testWidgets('empty unit field fails validation', (tester) async {
@@ -98,8 +100,15 @@ void main() {
       await tester.tap(find.byType(ElevatedButton));
       await tester.pumpAndSettle();
 
-      // still on same screen
-      expect(find.byType(MeasurementCategoryForm), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(TextFormField).at(1),
+          matching: find.text('Please enter a value'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Please enter a value'), findsOneWidget);
+      verifyNever(mockRepo.addLocalDriftCategory(any));
     });
 
     testWidgets('the metric type is not offered', (tester) async {

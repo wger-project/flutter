@@ -20,7 +20,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/routines/models/repetition_unit.dart';
-import 'package:wger/features/routines/models/slot_entry.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
 import 'package:wger/features/routines/screens/routine_screen.dart';
 import 'package:wger/features/routines/widgets/forms/repetitions.dart';
@@ -33,17 +32,6 @@ void main() {
   const unit3 = RepetitionUnit(id: 3, name: 'this is repetition number 3');
 
   RepetitionUnit? result;
-
-  final slotEntry = SlotEntry(
-    slotId: 1,
-    exerciseId: 1,
-    repetitionUnitId: 1,
-    repetitionRounding: 0.25,
-    weightUnitId: 1,
-    weightRounding: 0.25,
-    comment: 'comment',
-  );
-  slotEntry.repetitionUnitObj = unit1;
 
   setUp(() {
     result = null;
@@ -85,6 +73,11 @@ void main() {
     // arrange
     await tester.pumpWidget(renderWidget());
     await tester.pump();
+
+    // The passed unit is preselected, nothing is reported yet
+    expect(find.text('some rep unit'), findsOneWidget);
+    expect(find.text('another name'), findsNothing);
+    expect(result, isNull);
 
     // act
     await tester.tap(find.byKey(const Key('1')));
