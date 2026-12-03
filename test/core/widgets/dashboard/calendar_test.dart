@@ -25,11 +25,14 @@ import 'package:wger/features/account/providers/user_profile_notifier.dart';
 import 'package:wger/features/measurements/models/measurement_bucket.dart';
 import 'package:wger/features/measurements/models/measurement_category.dart';
 import 'package:wger/features/measurements/providers/measurement_notifier.dart';
+import 'package:wger/features/nutrition/models/log.dart';
+import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/providers/nutrition_notifier.dart';
 import 'package:wger/features/routines/models/session.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
 
 import '../../../../test_data/body_weight.dart';
+import '../../../../test_data/nutritional_plans.dart';
 import '../../../../test_data/routines.dart';
 import '../../../helpers/pump_app.dart';
 
@@ -55,8 +58,12 @@ class _StubRoutinesRiverpod extends RoutinesRiverpod {
 }
 
 class _StubNutritionNotifier extends NutritionNotifier {
+  _StubNutritionNotifier([this._plans = const []]);
+
+  final List<NutritionalPlan> _plans;
+
   @override
-  Stream<NutritionState> build() => Stream.value(const NutritionState());
+  Stream<NutritionState> build() => Stream.value(NutritionState(plans: _plans));
 }
 
 void main() {
@@ -83,6 +90,7 @@ void main() {
     required Map<String, List<MeasurementBucket>> dailyBuckets,
     List<MeasurementCategory> categories = const [],
     List<WorkoutSession> sessions = const [],
+    List<NutritionalPlan> plans = const [],
     bool isMetric = true,
     String? timeZone,
   }) {
@@ -99,7 +107,7 @@ void main() {
         measurementCategoriesProvider.overrideWith((ref) => Stream.value(categories)),
         measurementDailyBucketsProvider.overrideWith((ref) => Stream.value(dailyBuckets)),
         routinesRiverpodProvider.overrideWith(() => _StubRoutinesRiverpod(sessions)),
-        nutritionProvider.overrideWith(_StubNutritionNotifier.new),
+        nutritionProvider.overrideWith(() => _StubNutritionNotifier(plans)),
       ],
       locale: const Locale('en'),
     );
@@ -200,5 +208,69 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Impression'), findsOneWidget);
+  });
+
+  testWidgets('a finished session shows when it ran', (tester) async {
+    final session = WorkoutSession(
+      routineId: 1,
+      datetimeStart: today.add(const Duration(hours: 10)),
+      datetimeEnd: today.add(const Duration(hours: 11, minutes: 30)),
+    );
+
+    await tester.pumpWidget(renderWidget(dailyBuckets: const {}, sessions: [session]));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('(10:00 - 11:30)'), findsOneWidget);
+  });
+
+  testWidgets('a day of diary entries is one event with the calories of the day', (tester) async {
+    LogItem entry(DateTime datetime, num amount) => LogItem(
+      ingredientId: 1,
+      ingredient: ingredient1,
+      amount: amount,
+      planId: 'plan',
+      datetime: datetime,
+    );
+    final plan = NutritionalPlan(
+      id: 'plan',
+      description: 'plan',
+      creationDate: today,
+      startDate: today,
+      diaryEntries: [
+        // ingredient1 has 500 kcal per 100 g
+        entry(today.add(const Duration(hours: 8)), 100),
+        entry(today.add(const Duration(hours: 19)), 50),
+        // Another day, not part of today's sum
+        entry(today.add(const Duration(days: 1, hours: 8)), 100),
+      ],
+    );
+
+    await tester.pumpWidget(renderWidget(dailyBuckets: const {}, plans: [plan]));
+    await tester.pumpAndSettle();
+
+    expect(find.text('750 kcal'), findsOneWidget);
+    expect(find.text('Nutritional diary'), findsOneWidget);
+  });
+
+  testWidgets('tapping another day lists that day', (tester) async {
+    // A day of the current month that is not today, so it is on the page
+    final other = DateTime(today.year, today.month, today.day == 1 ? 2 : 1);
+    await tester.pumpWidget(
+      renderWidget(
+        categories: [bodyWeight],
+        dailyBuckets: {
+          bodyWeight.id!: [bucket(today, 80), bucket(other, 81)],
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('80 kg'), findsOneWidget);
+
+    // The first match is this month's, the next month's tail comes later
+    await tester.tap(find.text('${other.day}').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('81 kg'), findsOneWidget);
+    expect(find.text('80 kg'), findsNothing);
   });
 }

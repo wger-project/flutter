@@ -24,8 +24,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/core/widgets/dashboard/widgets/routines.dart';
+import 'package:wger/core/widgets/error.dart';
 import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
+import 'package:wger/features/routines/screens/gym_mode.dart';
+import 'package:wger/features/routines/screens/routine_screen.dart';
+import 'package:wger/l10n/generated/app_localizations_en.dart';
 
 import '../../../../../test_data/routines.dart';
 import '../../../../helpers/pump_app.dart';
@@ -39,6 +43,11 @@ class _StubRoutinesRiverpod extends RoutinesRiverpod {
 
   @override
   Stream<RoutinesState> build() => Stream.value(RoutinesState(routines: _routines));
+}
+
+class _FailingRoutinesRiverpod extends RoutinesRiverpod {
+  @override
+  Stream<RoutinesState> build() => Stream.error(StateError('database is gone'));
 }
 
 void main() {
@@ -110,5 +119,82 @@ void main() {
     // The "go to detail page" button is disabled while locked.
     final goToDetail = tester.widget<TextButton>(find.byType(TextButton));
     expect(goToDetail.onPressed, isNull);
+  });
+
+  group('navigation and states', () {
+    final i18n = AppLocalizationsEn();
+
+    /// The arguments the last pushed route was opened with.
+    Object? pushedArguments;
+
+    Future<void> pumpCard(WidgetTester tester, RoutinesRiverpod Function() notifier) async {
+      pushedArguments = null;
+      Widget capture(BuildContext context, String label) {
+        pushedArguments = ModalRoute.of(context)!.settings.arguments;
+        return Text(label);
+      }
+
+      await pumpApp(
+        tester,
+        const Scaffold(body: SingleChildScrollView(child: DashboardRoutineWidget())),
+        overrides: [
+          networkStatusProvider.overrideWithValue(true),
+          routinesRiverpodProvider.overrideWith(notifier),
+        ],
+        routes: {
+          RoutineScreen.routeName: (context) => capture(context, 'routine screen'),
+          GymModeScreen.routeName: (context) => capture(context, 'gym mode screen'),
+        },
+        locale: const Locale('en'),
+        size: const Size(800, 1200),
+      );
+    }
+
+    testWidgets('the details show the exercises only after toggling', (tester) async {
+      await pumpCard(tester, () => _StubRoutinesRiverpod([getTestRoutine()]));
+      expect(find.text('4 sets 12x10kg'), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.info_outline));
+      await tester.pumpAndSettle();
+
+      expect(find.text('4 sets 12x10kg'), findsOneWidget);
+      expect(find.byIcon(Icons.info), findsOneWidget);
+    });
+
+    testWidgets('the detail page opens for the shown routine', (tester) async {
+      await pumpCard(tester, () => _StubRoutinesRiverpod([getTestRoutine()]));
+
+      await tester.tap(find.text(i18n.goToDetailPage));
+      await tester.pumpAndSettle();
+
+      expect(find.text('routine screen'), findsOneWidget);
+      expect(pushedArguments, 1);
+    });
+
+    testWidgets('gym mode starts on the day it was tapped on', (tester) async {
+      await pumpCard(tester, () => _StubRoutinesRiverpod([getTestRoutine()]));
+
+      // Second day row
+      await tester.tap(find.byTooltip(i18n.gymMode).at(1));
+      await tester.pumpAndSettle();
+
+      expect(find.text('gym mode screen'), findsOneWidget);
+      final args = pushedArguments! as GymModeArguments;
+      expect((args.routineId, args.dayId, args.iteration), (1, 2, 1));
+    });
+
+    testWidgets('without a routine it offers to create one', (tester) async {
+      await pumpCard(tester, () => _StubRoutinesRiverpod([]));
+
+      expect(find.text(i18n.noRoutines), findsOneWidget);
+      expect(find.text(i18n.goToDetailPage), findsNothing);
+    });
+
+    testWidgets('a failing stream keeps the card and says so', (tester) async {
+      await pumpCard(tester, _FailingRoutinesRiverpod.new);
+
+      expect(find.text(i18n.labelWorkoutPlan), findsOneWidget);
+      expect(find.byType(StreamErrorIndicator), findsOneWidget);
+    });
   });
 }
