@@ -31,12 +31,12 @@ import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_notifier.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
 import 'package:wger/features/nutrition/screens/nutritional_plan_screen.dart';
-import 'package:wger/features/nutrition/widgets/forms.dart';
+import 'package:wger/features/nutrition/widgets/forms/meal.dart';
 
-import '../../../../test_data/nutritional_plans.dart';
-import '../../../helpers/fake_connectivity.dart';
-import '../../../helpers/pump_app.dart';
-import 'nutritional_meal_form_test.mocks.dart';
+import '../../../../../test_data/nutritional_plans.dart';
+import '../../../../helpers/fake_connectivity.dart';
+import '../../../../helpers/pump_app.dart';
+import 'meal_test.mocks.dart';
 
 @GenerateMocks([IngredientRepository, NutritionRepository])
 void main() {

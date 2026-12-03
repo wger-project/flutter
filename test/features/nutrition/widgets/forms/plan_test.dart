@@ -25,10 +25,10 @@ import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
 import 'package:wger/features/nutrition/screens/nutritional_plan_screen.dart';
-import 'package:wger/features/nutrition/widgets/forms.dart';
+import 'package:wger/features/nutrition/widgets/forms/plan.dart';
 
-import '../../../helpers/pump_app.dart';
-import './nutritional_plan_form_test.mocks.dart';
+import '../../../../helpers/pump_app.dart';
+import './plan_test.mocks.dart';
 
 @GenerateMocks([NutritionRepository, IngredientRepository])
 void main() {
