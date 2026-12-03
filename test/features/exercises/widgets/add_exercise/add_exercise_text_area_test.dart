@@ -89,4 +89,36 @@ void main() {
     expect(controller.selection.baseOffset, 2);
     expect(controller.selection.extentOffset, 7);
   });
+
+  testWidgets('a new initial value from a rebuild replaces the text without echoing it', (
+    tester,
+  ) async {
+    // As when the wizard is cleared after submitting: the value comes from the
+    // state, so reporting it back would write to that state during the build
+    final value = ValueNotifier('old text');
+    addTearDown(value.dispose);
+    final changes = <String>[];
+    await tester.pumpWidget(
+      makeTestable(
+        child: Form(
+          child: ValueListenableBuilder<String>(
+            valueListenable: value,
+            builder: (context, text, _) =>
+                MarkdownEditor(initialValue: text, onChanged: changes.add),
+          ),
+        ),
+      ),
+    );
+
+    value.value = '';
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<TextFormField>(find.byType(TextFormField)).controller!.text, '');
+    expect(changes, isEmpty);
+
+    // Typing is still reported
+    await tester.enterText(find.byType(TextFormField), 'typed');
+    expect(changes.last, 'typed');
+  });
 }

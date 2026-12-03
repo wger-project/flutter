@@ -47,11 +47,12 @@ class _ImageDetailsFormState extends State<ImageDetailsForm> {
   final _formKey = GlobalKey<FormState>();
 
   /// Currently selected image type
-  ImageType _selectedImageType = ImageType.photo;
+  late ImageType _selectedImageType;
 
   @override
   void initState() {
     super.initState();
+    _selectedImageType = widget.submissionImage.type;
   }
 
   @override
@@ -150,6 +151,7 @@ class _ImageDetailsFormState extends State<ImageDetailsForm> {
               return;
             }
             _formKey.currentState?.save();
+            widget.submissionImage.type = _selectedImageType;
 
             // Pass image and metadata back to parent
             widget.onAdd(widget.submissionImage);
