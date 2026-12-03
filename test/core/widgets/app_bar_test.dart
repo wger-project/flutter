@@ -19,6 +19,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mockito/annotations.dart';
+import 'package:mockito/mockito.dart';
+import 'package:wger/core/network/auth_notifier.dart';
+import 'package:wger/core/network/auth_state.dart';
 import 'package:wger/core/network/base_provider.dart';
 import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/core/network/wger_base.dart';
@@ -26,11 +30,16 @@ import 'package:wger/core/widgets/app_bar.dart';
 import 'package:wger/core/widgets/sync_status_dialog.dart';
 import 'package:wger/database/powersync/powersync.dart'
     show pendingUploadCountProvider, syncStatus, syncWatchdogProvider;
+import 'package:wger/features/account/models/account.dart';
+import 'package:wger/features/account/providers/account_notifier.dart';
+import 'package:wger/features/account/providers/account_repository.dart';
 import 'package:wger/l10n/generated/app_localizations_en.dart';
 import 'package:wger/powersync/sync_watchdog.dart';
 
+import '../../helpers/fake_auth_notifier.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/sync_status.dart';
+import 'app_bar_test.mocks.dart';
 
 /// A [NetworkStatus] resolving to a fixed value, recording the re-probes the
 /// reconnect action asks for.
@@ -54,6 +63,17 @@ class _FakeNetworkStatus extends NetworkStatus {
   }
 }
 
+/// Records the logouts instead of resetting a real session.
+class _RecordingAuthNotifier extends FakeAuthNotifier {
+  _RecordingAuthNotifier() : super(const AuthState(status: AuthStatus.loggedIn));
+
+  int logouts = 0;
+
+  @override
+  Future<void> logout() async => logouts++;
+}
+
+@GenerateMocks([AccountRepository])
 void main() {
   final i18n = AppLocalizationsEn();
 
@@ -161,5 +181,88 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(SyncStatusDialog), findsOneWidget);
+  });
+
+  group('MainSettingsDialog', () {
+    const account = Account(
+      username: 'alice',
+      email: 'alice@example.com',
+      emailVerified: true,
+      isTrustworthy: true,
+    );
+
+    late _RecordingAuthNotifier auth;
+    late ProviderContainer container;
+
+    /// Opens the dialog from a page pushed above the start route, so the
+    /// logout's way back to '/' is visible.
+    Future<void> pumpDialog(WidgetTester tester, {bool online = true}) async {
+      auth = _RecordingAuthNotifier();
+      final accountRepo = MockAccountRepository();
+      when(accountRepo.fetchAccount()).thenAnswer((_) async => account);
+      container = ProviderContainer.test(
+        overrides: [
+          authProvider.overrideWith(() => auth),
+          accountRepositoryProvider.overrideWithValue(accountRepo),
+          networkStatusProvider.overrideWithValue(online),
+        ],
+      );
+
+      await pumpApp(
+        tester,
+        null,
+        container: container,
+        routes: {
+          '/': (_) => const Text('start page'),
+          '/page': (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => const MainSettingsDialog(),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        },
+        initialRoute: '/page',
+        locale: const Locale('en'),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('logging out ends the session, forgets the account and starts over', (
+      tester,
+    ) async {
+      await pumpDialog(tester);
+      expect(await container.read(accountProvider.future), account);
+
+      await tester.tap(find.text(i18n.logout));
+      await tester.pumpAndSettle();
+
+      expect(auth.logouts, 1);
+      expect(container.read(accountProvider).value, isNull);
+      expect(find.byType(MainSettingsDialog), findsNothing);
+      // Not even offstage: back must not lead to a page of the old session
+      expect(find.text('open', skipOffstage: false), findsNothing);
+      expect(find.text('start page'), findsOneWidget);
+    });
+
+    testWidgets('the profile is disabled while offline', (tester) async {
+      // The profile form loads and saves straight against the server
+      await pumpDialog(tester, online: false);
+
+      final tile = find.ancestor(of: find.text(i18n.userProfile), matching: find.byType(ListTile));
+      expect(tester.widget<ListTile>(tile).enabled, isFalse);
+      expect(find.descendant(of: tile, matching: find.byIcon(Icons.cloud_off)), findsOneWidget);
+    });
+
+    testWidgets('the profile is enabled while online', (tester) async {
+      await pumpDialog(tester);
+
+      final tile = find.ancestor(of: find.text(i18n.userProfile), matching: find.byType(ListTile));
+      expect(tester.widget<ListTile>(tile).enabled, isTrue);
+      expect(find.descendant(of: tile, matching: find.byIcon(Icons.cloud_off)), findsNothing);
+    });
   });
 }
