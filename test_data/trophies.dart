@@ -18,6 +18,7 @@
 
 import 'package:wger/features/trophies/models/trophy.dart';
 import 'package:wger/features/trophies/models/user_trophy.dart';
+import 'package:wger/features/trophies/models/user_trophy_context_data.dart';
 import 'package:wger/features/trophies/models/user_trophy_progression.dart';
 
 const _trophyImageBase =
@@ -144,4 +145,35 @@ List<UserTrophy> getUserTrophies() {
       trophy: trophies[0],
     ),
   ];
+}
+
+/// A personal record trophy, with the context data the server attaches to it
+UserTrophy getTestPrUserTrophy({int id = 10, String logId = '1', String sessionId = '1'}) {
+  return UserTrophy(
+    id: id,
+    trophy: Trophy(
+      id: 3,
+      uuid: '8a1c4a9e-0d6b-4f3e-9b2a-6e5f4c3d2b1a',
+      name: 'Personal Record',
+      description: 'Beat your best estimated one rep max',
+      image: 'https://example.com/8a1c4a9e-0d6b-4f3e-9b2a-6e5f4c3d2b1a.png',
+      type: TrophyType.pr,
+      isHidden: false,
+      isProgressive: false,
+    ),
+    earnedAt: DateTime(2026, 3, 10, 18, 30),
+    progress: 100,
+    isNotified: true,
+    contextData: ContextData(
+      logId: logId,
+      date: DateTime(2026, 3, 10, 18, 30),
+      sessionId: sessionId,
+      exerciseId: 1,
+      repetitionsUnitId: 1,
+      repetitions: 5,
+      weightUnitId: 1,
+      weight: 100,
+      oneRepMaxEstimate: 116.67,
+    ),
+  );
 }

@@ -116,5 +116,84 @@ void main() {
       ]);
       verify(mockBase.fetch(Uri.parse('https://example.org/user_progressions'))).called(1);
     });
+    test('fetches the awarded trophies with the filter on top of the page size', () async {
+      final mockBase = MockWgerBaseProvider();
+      when(
+        mockBase.fetchPaginated(any, language: anyNamed('language')),
+      ).thenAnswer(
+        (_) async => [
+          {
+            'id': 7,
+            'trophy': {...trophyJson, 'trophy_type': 'pr'},
+            'earned_at': '2026-03-10T17:30:00Z',
+            'progress': 100,
+            'is_notified': false,
+            'context_data': {
+              'log_id': '42',
+              'date': '2026-03-10T17:30:00+00:00',
+              'session_id': '9',
+              'exercise_id': 1,
+              'repetitions_unit_id': 1,
+              'repetitions': 5.0,
+              'weight_unit_id': 1,
+              'weight': 100.0,
+              'iteration': null,
+              'one_rep_max_estimate': 116.67,
+            },
+          },
+        ],
+      );
+      when(
+        mockBase.makeUrl(any, query: anyNamed('query')),
+      ).thenReturn(Uri.parse('https://example.org/user-trophy'));
+      final repository = TrophyRepository(mockBase);
+
+      final result = await repository.fetchUserTrophies(
+        filterQuery: {'trophy__is_hidden': 'false'},
+        language: 'de',
+      );
+
+      expect(result.single.id, 7);
+      expect(result.single.contextData!.logId, '42');
+      final urlArgs = verify(
+        mockBase.makeUrl(captureAny, query: captureAnyNamed('query')),
+      ).captured;
+      expect(urlArgs, [
+        'user-trophy',
+        {'limit': '999', 'trophy__is_hidden': 'false'},
+      ]);
+      verify(
+        mockBase.fetchPaginated(Uri.parse('https://example.org/user-trophy'), language: 'de'),
+      ).called(1);
+    });
+
+    group('a failed request gives an empty list', () {
+      late MockWgerBaseProvider mockBase;
+      late TrophyRepository repository;
+
+      setUp(() {
+        mockBase = MockWgerBaseProvider();
+        when(
+          mockBase.makeUrl(any, query: anyNamed('query')),
+        ).thenReturn(Uri.parse('https://example.org/x'));
+        when(
+          mockBase.fetchPaginated(any, language: anyNamed('language')),
+        ).thenThrow(Exception('offline'));
+        when(mockBase.fetch(any, language: anyNamed('language'))).thenThrow(Exception('offline'));
+        repository = TrophyRepository(mockBase);
+      });
+
+      test('trophies', () async {
+        expect(await repository.fetchTrophies(), isEmpty);
+      });
+
+      test('awarded trophies', () async {
+        expect(await repository.fetchUserTrophies(), isEmpty);
+      });
+
+      test('progression', () async {
+        expect(await repository.fetchProgression(), isEmpty);
+      });
+    });
   });
 }
