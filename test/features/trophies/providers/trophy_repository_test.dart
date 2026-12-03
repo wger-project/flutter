@@ -167,7 +167,9 @@ void main() {
       ).called(1);
     });
 
-    group('a failed request gives an empty list', () {
+    // The notifier keeps what it has on a failure, it must be able to tell one
+    // from an empty answer
+    group('a failed request is passed on', () {
       late MockWgerBaseProvider mockBase;
       late TrophyRepository repository;
 
@@ -184,15 +186,15 @@ void main() {
       });
 
       test('trophies', () async {
-        expect(await repository.fetchTrophies(), isEmpty);
+        await expectLater(repository.fetchTrophies(), throwsException);
       });
 
       test('awarded trophies', () async {
-        expect(await repository.fetchUserTrophies(), isEmpty);
+        await expectLater(repository.fetchUserTrophies(), throwsException);
       });
 
       test('progression', () async {
-        expect(await repository.fetchProgression(), isEmpty);
+        await expectLater(repository.fetchProgression(), throwsException);
       });
     });
   });

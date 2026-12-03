@@ -107,23 +107,31 @@ final class TrophyStateNotifier extends _$TrophyStateNotifier {
   Future<List<Trophy>> fetchTrophies({String? language}) async {
     _logger.finer('Fetching trophies');
 
-    final repo = ref.read(trophyRepositoryProvider);
-    final result = await repo.fetchTrophies(language: language);
-    state = state.copyWith(trophies: result);
-    return result;
+    try {
+      final result = await ref.read(trophyRepositoryProvider).fetchTrophies(language: language);
+      state = state.copyWith(trophies: result);
+    } catch (e, s) {
+      _logger.warning('Error fetching trophies, keeping the loaded ones', e, s);
+    }
+    return state.trophies;
   }
 
   /// Fetch trophies awarded to the user, excludes hidden trophies
   Future<List<UserTrophy>> fetchUserTrophies({String? language}) async {
     _logger.finer('Fetching user trophies');
 
-    final repo = ref.read(trophyRepositoryProvider);
-    final result = await repo.fetchUserTrophies(
-      filterQuery: {'trophy__is_hidden': 'false'}, //'trophy__is_repeatable': 'false'
-      language: language,
-    );
-    state = state.copyWith(userTrophies: result);
-    return result;
+    try {
+      final result = await ref
+          .read(trophyRepositoryProvider)
+          .fetchUserTrophies(
+            filterQuery: {'trophy__is_hidden': 'false'}, //'trophy__is_repeatable': 'false'
+            language: language,
+          );
+      state = state.copyWith(userTrophies: result);
+    } catch (e, s) {
+      _logger.warning('Error fetching user trophies, keeping the loaded ones', e, s);
+    }
+    return state.userTrophies;
   }
 
   /// Fetch trophy progression for the user
@@ -131,9 +139,12 @@ final class TrophyStateNotifier extends _$TrophyStateNotifier {
     _logger.finer('Fetching user trophy progression');
 
     // Note that repeatable trophies are filtered out in the backend
-    final repo = ref.read(trophyRepositoryProvider);
-    final result = await repo.fetchProgression(language: language);
-    state = state.copyWith(trophyProgression: result);
-    return result;
+    try {
+      final result = await ref.read(trophyRepositoryProvider).fetchProgression(language: language);
+      state = state.copyWith(trophyProgression: result);
+    } catch (e, s) {
+      _logger.warning('Error fetching trophy progression, keeping the loaded one', e, s);
+    }
+    return state.trophyProgression;
   }
 }

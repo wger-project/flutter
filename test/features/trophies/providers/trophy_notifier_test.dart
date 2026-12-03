@@ -171,6 +171,37 @@ void main() {
     expect(state.trophyProgression, hasLength(2));
   });
 
+  test('a failed reload keeps what was loaded and does not throw', () async {
+    final container = makeContainer();
+    container.read(trophyStateProvider);
+    await pumpEventQueue();
+    final notifier = container.read(trophyStateProvider.notifier);
+
+    when(repo.fetchTrophies(language: anyNamed('language'))).thenThrow(Exception('offline'));
+    when(
+      repo.fetchUserTrophies(
+        filterQuery: anyNamed('filterQuery'),
+        language: anyNamed('language'),
+      ),
+    ).thenThrow(Exception('offline'));
+    when(
+      repo.fetchProgression(
+        filterQuery: anyNamed('filterQuery'),
+        language: anyNamed('language'),
+      ),
+    ).thenThrow(Exception('offline'));
+
+    // The routine logs and the gym mode summary call these directly
+    expect((await notifier.fetchTrophies()).map((t) => t.id), [1, 2]);
+    expect((await notifier.fetchUserTrophies()).map((t) => t.id), [4]);
+    expect((await notifier.fetchTrophyProgression()).map((t) => t.trophy.id), [1, 2]);
+
+    final state = container.read(trophyStateProvider);
+    expect(state.trophies.map((t) => t.id), [1, 2]);
+    expect(state.userTrophies.map((t) => t.id), [4]);
+    expect(state.trophyProgression.map((t) => t.trophy.id), [1, 2]);
+  });
+
   test('fetchAll passes the language on', () async {
     final container = makeContainer(online: false);
     await container.read(trophyStateProvider.notifier).fetchAll(language: 'de');

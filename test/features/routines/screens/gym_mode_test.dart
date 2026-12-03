@@ -575,10 +575,11 @@ void main() {
     });
   });
 
-  testWidgets('summary surfaces an unexpected trophy-fetch error', (WidgetTester tester) async {
-    // Network/server errors are swallowed by the repository, so an error that
-    // does reach the summary is a genuine exception and must be shown, not
-    // hidden behind the stats.
+  testWidgets('summary shows the stats when the trophies fail to load', (
+    WidgetTester tester,
+  ) async {
+    // The trophies only add the record count; the notifier keeps what it had
+    // on a failure, so the summary still shows the session.
     final mockTrophyRepo = MockTrophyRepository();
     when(mockTrophyRepo.fetchTrophies(language: anyNamed('language'))).thenAnswer((_) async => []);
     when(
@@ -611,8 +612,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(WorkoutSummary), findsOneWidget);
-      expect(find.byType(StreamErrorIndicator), findsOneWidget);
-      expect(find.text('Duration'), findsNothing);
+      expect(find.byType(StreamErrorIndicator), findsNothing);
+      expect(find.text('Duration'), findsOneWidget);
+      expect(find.text('Personal records'), findsNothing);
     });
   });
 
