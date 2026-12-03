@@ -65,6 +65,18 @@ void main() {
     }
   });
 
+  test('every Drift table is synced', () {
+    // The in-memory test database creates every Drift table itself, so a
+    // table missing from the PowerSync schema only shows on a device: there
+    // the view does not exist and every query against it fails.
+    final synced = {
+      ...schema.tables.map((table) => table.name),
+      ...schema.rawTables.map((table) => table.name),
+    };
+
+    expect(driftTables.keys.toSet().difference(synced), isEmpty);
+  });
+
   test('every column is declared with the type of its Drift column', () {
     for (final table in schema.tables) {
       final driftColumns = {
