@@ -132,6 +132,104 @@ void main() {
   });
 
   group('ReorderableDaysList', () {
+    /// The ids [ReorderableDaysList.onDaySelected] was called with.
+    late List<int> selected;
+
+    Future<List<Day>> pumpList(WidgetTester tester, {bool isOnline = true}) async {
+      selected = [];
+      final days = getTestRoutine().days;
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: SingleChildScrollView(
+            child: ReorderableDaysList(
+              routineId: 1,
+              days: days,
+              selectedDayId: null,
+              onDaySelected: selected.add,
+            ),
+          ),
+        ),
+        overrides: [
+          routinesRepositoryProvider.overrideWithValue(mockRoutinesRepository),
+          networkStatusProvider.overrideWithValue(isOnline),
+          ...routineFormAmbientOverrides(),
+        ],
+        locale: const Locale('en'),
+      );
+      return days;
+    }
+
+    testWidgets('moving a day renumbers all days and saves each one', (tester) async {
+      await pumpList(tester);
+
+      tester.widget<ReorderableListView>(find.byType(ReorderableListView)).onReorderItem!(0, 1);
+      await tester.pumpAndSettle();
+
+      final saved = verify(
+        mockRoutinesRepository.editDayServer(captureAny),
+      ).captured.cast<Day>();
+      expect([for (final d in saved) (d.id, d.order)], [(2, 1), (1, 2)]);
+      expect(find.byType(FormHttpErrorsWidget), findsNothing);
+    });
+
+    testWidgets('a new day goes last, is numbered and gets selected', (tester) async {
+      when(mockRoutinesRepository.addDayServer(any)).thenAnswer(
+        (inv) async => (inv.positionalArguments.first as Day).copyWith(id: 42),
+      );
+      await pumpList(tester);
+
+      await tester.tap(find.byKey(const ValueKey('add-day')));
+      await tester.pumpAndSettle();
+
+      final added =
+          verify(
+                mockRoutinesRepository.addDayServer(captureAny),
+              ).captured.single
+              as Day;
+      expect((added.routineId, added.name, added.order), (1, 'New day 3', 3));
+      expect(selected, [42]);
+    });
+
+    testWidgets('deleting a day asks first, then deletes it on the server', (tester) async {
+      when(mockRoutinesRepository.deleteDayServer(any)).thenAnswer((_) async {});
+      final days = await pumpList(tester);
+
+      await tester.tap(find.byIcon(Icons.delete).first);
+      await tester.pumpAndSettle();
+      verifyNever(mockRoutinesRepository.deleteDayServer(any));
+
+      await tester.tap(find.byKey(const ValueKey('delete-button')));
+      await tester.pumpAndSettle();
+
+      verify(mockRoutinesRepository.deleteDayServer(1)).called(1);
+      expect(days.map((d) => d.id), [2]);
+    });
+
+    testWidgets('cancelling the delete keeps the day', (tester) async {
+      final days = await pumpList(tester);
+
+      await tester.tap(find.byIcon(Icons.delete).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cancel-button')));
+      await tester.pumpAndSettle();
+
+      verifyNever(mockRoutinesRepository.deleteDayServer(any));
+      expect(days.map((d) => d.id), [1, 2]);
+    });
+
+    testWidgets('offline, days can neither be added, deleted nor moved', (tester) async {
+      await pumpList(tester, isOnline: false);
+
+      final add = tester.widget<ListTile>(find.byKey(const ValueKey('add-day')));
+      expect(add.enabled, isFalse);
+      final deletes = tester.widgetList<IconButton>(
+        find.ancestor(of: find.byIcon(Icons.delete), matching: find.byType(IconButton)),
+      );
+      expect(deletes.map((b) => b.onPressed), everyElement(isNull));
+      expect(find.byType(ReorderableDragStartListener), findsNothing);
+    });
+
     testWidgets('shows the server error when saving the new order fails', (tester) async {
       when(
         mockRoutinesRepository.editDayServer(any),

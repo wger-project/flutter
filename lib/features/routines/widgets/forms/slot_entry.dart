@@ -28,13 +28,11 @@ import 'package:wger/core/widgets/decimal_input.dart';
 import 'package:wger/core/widgets/form_submit_button.dart';
 import 'package:wger/features/exercises/widgets/autocompleter.dart';
 import 'package:wger/features/routines/models/base_config.dart';
-import 'package:wger/features/routines/models/slot.dart';
 import 'package:wger/features/routines/models/slot_entry.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
 import 'package:wger/features/routines/widgets/forms/repetitions.dart';
 import 'package:wger/features/routines/widgets/forms/rir.dart';
 import 'package:wger/features/routines/widgets/forms/weight.dart';
-import 'package:wger/features/routines/widgets/slot.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
 class SlotEntryForm extends ConsumerStatefulWidget {
@@ -358,73 +356,6 @@ class _SlotEntryFormState extends ConsumerState<SlotEntryForm> {
           const SizedBox(height: 10),
         ],
       ),
-    );
-  }
-}
-
-class SlotDetailWidget extends ConsumerStatefulWidget {
-  final Slot slot;
-  final bool simpleMode;
-  final int routineId;
-
-  const SlotDetailWidget(this.slot, this.routineId, {this.simpleMode = true, super.key});
-
-  @override
-  _SlotDetailWidgetState createState() => _SlotDetailWidgetState();
-}
-
-class _SlotDetailWidgetState extends ConsumerState<SlotDetailWidget> {
-  bool _showExerciseSearchBox = false;
-  Widget errorMessage = const SizedBox.shrink();
-
-  @override
-  Widget build(BuildContext context) {
-    final i18n = AppLocalizations.of(context);
-    final provider = ref.read(routinesRiverpodProvider.notifier);
-
-    return Column(
-      children: [
-        errorMessage,
-        ...widget.slot.entries.map(
-          (entry) => entry.hasProgressionRules
-              ? ProgressionRulesInfoBox(entry.exerciseObj)
-              : SlotEntryForm(entry, widget.routineId, simpleMode: widget.simpleMode),
-        ),
-        const SizedBox(height: 10),
-        if (_showExerciseSearchBox || widget.slot.entries.isEmpty)
-          ExerciseAutocompleter(
-            onExerciseSelected: (exercise) async {
-              setState(() => _showExerciseSearchBox = false);
-
-              final SlotEntry entry = SlotEntry.withData(
-                slotId: widget.slot.id!,
-                order: widget.slot.entries.length + 1,
-                exercise: exercise,
-              );
-
-              try {
-                await provider.addSlotEntry(entry, widget.routineId);
-                if (context.mounted) {
-                  setState(() => errorMessage = const SizedBox.shrink());
-                }
-              } on WgerHttpException catch (error) {
-                if (context.mounted) {
-                  setState(() {
-                    errorMessage = FormHttpErrorsWidget(error);
-                  });
-                }
-              }
-            },
-          ),
-        if (widget.slot.entries.isNotEmpty)
-          FilledButton(
-            onPressed: () {
-              setState(() => _showExerciseSearchBox = !_showExerciseSearchBox);
-            },
-            child: Text(i18n.addSuperset),
-          ),
-        const SizedBox(height: 5),
-      ],
     );
   }
 }

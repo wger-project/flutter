@@ -112,10 +112,17 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
           if (rangeError != null) {
             return rangeError;
           }
-          if (endDate.difference(startDate).inDays < Routine.MIN_DURATION * 7) {
+          // Calendar days as UTC midnights: elapsed time comes up an hour
+          // short over the switch to summer time and loses a day to inDays
+          final days = DateTime.utc(
+            endDate.year,
+            endDate.month,
+            endDate.day,
+          ).difference(DateTime.utc(startDate.year, startDate.month, startDate.day)).inDays;
+          if (days < Routine.MIN_DURATION * 7) {
             return i18n.minLengthRoutine(Routine.MIN_DURATION);
           }
-          if (endDate.difference(startDate).inDays > Routine.MAX_DURATION * 7) {
+          if (days > Routine.MAX_DURATION * 7) {
             return i18n.maxLengthRoutine(Routine.MAX_DURATION);
           }
           return null;

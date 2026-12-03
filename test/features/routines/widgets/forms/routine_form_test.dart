@@ -369,4 +369,49 @@ void main() {
 
     verifyNever(mockRoutinesRepository.addRoutineServer(any));
   });
+
+  group('duration', () {
+    const tooShort = 'The routine needs to be at least 2 weeks long';
+    const tooLong = 'The routine can be at most 17 weeks long';
+
+    /// Saves [existingRoutine] with the given calendar days and returns
+    /// whether it was stored.
+    Future<bool> save(WidgetTester tester, DateTime start, DateTime end) async {
+      var stored = false;
+      when(mockRoutinesRepository.editLocalDrift(any)).thenAnswer((_) async => stored = true);
+      await tester.pumpWidget(renderWidget(existingRoutine));
+      await tester.pumpAndSettle();
+      tester.widget<DateInputWidget>(find.byKey(const Key('field-start-date'))).onChanged(start);
+      tester.widget<DateInputWidget>(find.byKey(const Key('field-end-date'))).onChanged(end);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
+      await tester.pumpAndSettle();
+      return stored;
+    }
+
+    // Callers pass local midnights from the date picker. Over the switch to
+    // summer time (Europe: 29 March 2026) such a range is an hour short of
+    // its calendar days, and must still count all of them.
+
+    testWidgets('two weeks over the switch to summer time are long enough', (tester) async {
+      expect(await save(tester, DateTime(2026, 3, 20), DateTime(2026, 4, 3)), isTrue);
+      expect(find.text(tooShort), findsNothing);
+    });
+
+    testWidgets('a day short of two weeks is too short', (tester) async {
+      expect(await save(tester, DateTime(2026, 5, 1), DateTime(2026, 5, 14)), isFalse);
+      expect(find.text(tooShort), findsOne);
+    });
+
+    testWidgets('exactly 17 weeks are allowed', (tester) async {
+      // 119 days, over the switch to summer time
+      expect(await save(tester, DateTime(2026, 3, 1), DateTime(2026, 6, 28)), isTrue);
+    });
+
+    testWidgets('a day over 17 weeks is too long, also over the switch', (tester) async {
+      // 120 calendar days, but only 119 days and 23 hours of elapsed time
+      expect(await save(tester, DateTime(2026, 3, 1), DateTime(2026, 6, 29)), isFalse);
+      expect(find.text(tooLong), findsOne);
+    });
+  });
 }

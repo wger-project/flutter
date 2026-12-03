@@ -21,9 +21,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:wger/core/error_dialogs.dart';
 import 'package:wger/core/exceptions/http_exception.dart';
 import 'package:wger/core/network/network_provider.dart';
+import 'package:wger/features/exercises/widgets/autocompleter.dart';
 import 'package:wger/features/routines/models/slot.dart';
 import 'package:wger/features/routines/models/slot_entry.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
@@ -370,6 +373,127 @@ void main() {
 
       // Only one copy button for the whole group (on the last slot)
       expect(find.byIcon(Icons.content_copy), findsOne);
+    });
+
+    /// Two single-exercise slots, bench press and side raises.
+    List<Slot> twoSlots() {
+      final slot1 = Slot.withData(id: 1, day: day.id, order: 1);
+      slot1.entries.add(day.slots[0].entries[0]);
+      final slot2 = Slot.withData(id: 2, day: day.id, order: 2);
+      slot2.entries.add(day.slots[1].entries[0]);
+      return [slot1, slot2];
+    }
+
+    testWidgets('moving a slot renumbers all slots and saves each one', (tester) async {
+      await tester.pumpWidget(buildWidget(twoSlots()));
+      await tester.pumpAndSettle();
+
+      tester.widget<ReorderableListView>(find.byType(ReorderableListView)).onReorderItem!(0, 1);
+      await tester.pumpAndSettle();
+
+      final saved = verify(mockRepo.editSlotServer(captureAny)).captured.cast<Slot>();
+      expect([for (final s in saved) (s.id, s.order)], [(2, 1), (1, 2)]);
+      expect(find.byType(FormHttpErrorsWidget), findsNothing);
+    });
+
+    testWidgets('deleting a slot deletes it on the server', (tester) async {
+      await tester.pumpWidget(buildWidget(twoSlots()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.delete).at(1));
+      await tester.pumpAndSettle();
+
+      verify(mockRepo.deleteSlotServer(2)).called(1);
+    });
+
+    testWidgets('a new exercise slot goes last on this day', (tester) async {
+      await tester.pumpWidget(buildWidget(twoSlots()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add exercise'));
+      await tester.pumpAndSettle();
+
+      final added = verify(mockRepo.addSlotServer(captureAny)).captured.single as Slot;
+      expect((added.day, added.order), (day.id, 3));
+    });
+
+    testWidgets('editing a slot opens its details and locks the order', (tester) async {
+      await tester.pumpWidget(buildWidget(twoSlots()));
+      await tester.pumpAndSettle();
+      expect(find.byType(SlotDetailWidget), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.edit).first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SlotDetailWidget), findsOne);
+      // No dragging while a slot is open
+      expect(find.byType(ReorderableDragStartListener), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.edit_off));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SlotDetailWidget), findsNothing);
+      expect(find.byType(ReorderableDragStartListener), findsNWidgets(2));
+    });
+
+    testWidgets('offline, slots can neither be added, deleted nor moved', (tester) async {
+      await tester.pumpWidget(buildWidget(twoSlots(), isOnline: false));
+      await tester.pumpAndSettle();
+
+      final add = tester.widget<ListTile>(
+        find.ancestor(of: find.text('Add exercise'), matching: find.byType(ListTile)),
+      );
+      expect(add.enabled, isFalse);
+      final deletes = tester.widgetList<IconButton>(
+        find.ancestor(of: find.byIcon(Icons.delete), matching: find.byType(IconButton)),
+      );
+      expect(deletes.map((b) => b.onPressed), everyElement(isNull));
+      expect(find.byType(ReorderableDragStartListener), findsNothing);
+    });
+
+    group('superset', () {
+      // The exercise search remembers its language filter
+      setUp(() => SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty());
+
+      /// Opens the first slot and the exercise search for a superset.
+      Future<void> openSupersetSearch(WidgetTester tester) async {
+        await tester.pumpWidget(buildWidget(twoSlots()));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.edit).first);
+        await tester.pumpAndSettle();
+        expect(find.byType(ExerciseAutocompleter), findsNothing);
+        await tester.tap(find.text('Add superset'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('a picked exercise is added to the open slot', (tester) async {
+        await openSupersetSearch(tester);
+
+        tester
+            .widget<ExerciseAutocompleter>(find.byType(ExerciseAutocompleter))
+            .onExerciseSelected(day.slots[1].entries[0].exerciseObj);
+        await tester.pumpAndSettle();
+
+        final added = verify(mockRepo.addSlotEntryServer(captureAny)).captured.single as SlotEntry;
+        expect((added.slotId, added.order), (1, 2));
+        expect(added.exerciseId, day.slots[1].entries[0].exerciseId);
+        // The search closes again
+        expect(find.byType(ExerciseAutocompleter), findsNothing);
+      });
+
+      testWidgets('a rejected exercise shows the server error', (tester) async {
+        when(
+          mockRepo.addSlotEntryServer(any),
+        ).thenThrow(WgerHttpException.fromMap({'exercise': 'not allowed'}));
+        await openSupersetSearch(tester);
+
+        tester
+            .widget<ExerciseAutocompleter>(find.byType(ExerciseAutocompleter))
+            .onExerciseSelected(day.slots[1].entries[0].exerciseObj);
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('not allowed'), findsOne);
+      });
     });
   });
 }

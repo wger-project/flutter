@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -64,6 +66,83 @@ void main() {
     test('setWeight updates totalWeight', () {
       notifier.setWeight(100);
       expect(notifier.state.totalWeight, 100);
+    });
+  });
+
+  group('PlateCalculatorNotifier persistence', () {
+    late MockSharedPreferencesAsync mockPrefs;
+
+    /// Builds the notifier on [stored] and waits for its read of the prefs.
+    Future<PlateCalculatorNotifier> load(String? stored) async {
+      mockPrefs = MockSharedPreferencesAsync();
+      when(mockPrefs.getString(PREFS_KEY_PLATES)).thenAnswer((_) async => stored);
+      when(mockPrefs.setString(any, any)).thenAnswer((_) async => true);
+      final container = ProviderContainer.test(
+        overrides: [
+          plateCalculatorProvider.overrideWith(() => PlateCalculatorNotifier(prefs: mockPrefs)),
+        ],
+      );
+      final notifier = container.read(plateCalculatorProvider.notifier);
+      await pumpEventQueue();
+      return notifier;
+    }
+
+    test('the stored setup is loaded', () async {
+      final notifier = await load(
+        jsonEncode({
+          'useColors': false,
+          'isMetric': false,
+          'selectedPlates': [5, 45],
+          'barWeight': 33,
+        }),
+      );
+
+      expect(notifier.state.useColors, isFalse);
+      expect(notifier.state.isMetric, isFalse);
+      expect(notifier.state.selectedPlates, [5, 45]);
+      expect(notifier.state.barWeight, 33);
+    });
+
+    test('a stored setup without a bar takes the default bar of its unit', () async {
+      final notifier = await load(
+        jsonEncode({
+          'isMetric': false,
+          'selectedPlates': [45],
+        }),
+      );
+
+      expect(notifier.state.barWeight, DEFAULT_BAR_WEIGHT_LB);
+    });
+
+    test('a broken stored value falls back to the defaults', () async {
+      final notifier = await load('{not json');
+
+      expect(notifier.state.isMetric, isTrue);
+      expect(notifier.state.selectedPlates, DEFAULT_KG_PLATES);
+      expect(notifier.state.barWeight, DEFAULT_BAR_WEIGHT_KG);
+    });
+
+    test('nothing stored means the defaults', () async {
+      final notifier = await load(null);
+
+      expect(notifier.state.selectedPlates, DEFAULT_KG_PLATES);
+    });
+
+    test('saving stores the whole setup and it loads back', () async {
+      final notifier = await load(null);
+      notifier.unitChange(unit: WeightUnitEnum.lb);
+      notifier.setBarWeight(33);
+      notifier.setUseColors(false);
+      await notifier.toggleSelection(45);
+
+      final written =
+          verify(mockPrefs.setString(PREFS_KEY_PLATES, captureAny)).captured.single as String;
+      final reloaded = await load(written);
+
+      expect(reloaded.state.isMetric, isFalse);
+      expect(reloaded.state.barWeight, 33);
+      expect(reloaded.state.useColors, isFalse);
+      expect(reloaded.state.selectedPlates, [2.5, 5, 10, 25, 35]);
     });
   });
 

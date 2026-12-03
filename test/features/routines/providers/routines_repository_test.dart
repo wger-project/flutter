@@ -113,6 +113,21 @@ void main() {
       expect(emitted.single.name, 'updated');
     });
 
+    test('editLocalDrift keeps the calendar days of start and end', () async {
+      // The date picker hands out local midnights; east of UTC they are the
+      // evening before as an instant, and the server field is a DateField
+      await seedRoutine(id: 1);
+      final routine = (await repo.watchAllDrift().first).single;
+      routine.start = DateTime(2026, 3, 7);
+      routine.end = DateTime(2026, 5, 31);
+
+      await repo.editLocalDrift(routine);
+
+      final stored = await (db.select(db.routineTable)..where((t) => t.id.equals(1))).getSingle();
+      expect(stored.start, DateTime.utc(2026, 3, 7));
+      expect(stored.end, DateTime.utc(2026, 5, 31));
+    });
+
     test('editLocalDrift throws StateError when id is null', () async {
       final routine = Routine(name: 'no id', description: '');
 

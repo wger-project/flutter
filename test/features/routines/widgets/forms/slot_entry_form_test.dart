@@ -21,7 +21,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:wger/core/consts.dart';
+import 'package:wger/core/error_dialogs.dart';
+import 'package:wger/core/exceptions/http_exception.dart';
+import 'package:wger/core/network/network_provider.dart';
+import 'package:wger/features/exercises/widgets/autocompleter.dart';
 import 'package:wger/features/routines/models/base_config.dart';
 import 'package:wger/features/routines/models/slot_entry.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
@@ -55,7 +61,7 @@ void main() {
     ).thenAnswer((_) => Future.value(getTestRoutine()));
   });
 
-  Widget renderWidget({simpleMode = true, locale = 'en', SlotEntry? entry}) {
+  Widget renderWidget({simpleMode = true, locale = 'en', SlotEntry? entry, bool? isOnline}) {
     final key = GlobalKey<NavigatorState>();
 
     return testApp(
@@ -69,6 +75,7 @@ void main() {
         ),
         routinesRepositoryProvider.overrideWithValue(mockRoutinesRepository),
         ...exerciseAndSessionRepoOverrides(),
+        if (isOnline != null) networkStatusProvider.overrideWithValue(isOnline),
       ],
       locale: Locale(locale),
       navigatorKey: key,
@@ -255,5 +262,136 @@ void main() {
 
     expect(capturedArgs[(7 * 3) + 2], ConfigType.rir);
     expect(capturedArgs[(7 * 3) + 1], 2.5);
+  });
+
+  /// The value each config type was saved with, from the last save.
+  Map<ConfigType, num?> savedConfigs() {
+    final captured = verify(
+      mockRoutinesRepository.handleConfigServer(any, captureAny, captureAny),
+    ).captured;
+    return {for (var i = 0; i < captured.length; i += 2) captured[i + 1]: captured[i]};
+  }
+
+  testWidgets('a no-op save keeps every value the entry already had', (tester) async {
+    final entry = getTestRoutine().days[0].slots[0].entries[0];
+    entry.maxWeightConfigs = [BaseConfig.firstIteration(110, 1)];
+    entry.maxRepetitionsConfigs = [BaseConfig.firstIteration(12, 1)];
+    entry.restTimeConfigs = [BaseConfig.firstIteration(90, 1)];
+    entry.maxRestTimeConfigs = [BaseConfig.firstIteration(120, 1)];
+
+    await tester.pumpWidget(renderWidget(simpleMode: false, entry: entry));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pumpAndSettle();
+
+    final saved = savedConfigs();
+    expect(saved[ConfigType.weight], 100);
+    expect(saved[ConfigType.maxWeight], 110);
+    expect(saved[ConfigType.repetitions], 3);
+    expect(saved[ConfigType.maxRepetitions], 12);
+    expect(saved[ConfigType.rest], 90);
+    expect(saved[ConfigType.maxRest], 120);
+  });
+
+  testWidgets('clearing a field removes its value', (tester) async {
+    final entry = getTestRoutine().days[0].slots[0].entries[0];
+    entry.maxWeightConfigs = [BaseConfig.firstIteration(110, 1)];
+    entry.maxRestTimeConfigs = [BaseConfig.firstIteration(120, 1)];
+
+    await tester.pumpWidget(renderWidget(simpleMode: false, entry: entry));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('field-max-weight')), '');
+    await tester.enterText(find.byKey(const ValueKey('field-max-rest')), '');
+    await tester.tap(find.byKey(const ValueKey(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pumpAndSettle();
+
+    final saved = savedConfigs();
+    expect(saved.containsKey(ConfigType.maxWeight), isTrue);
+    expect(saved[ConfigType.maxWeight], isNull);
+    expect(saved[ConfigType.maxRest], isNull);
+  });
+
+  testWidgets('the sets slider decides the number of sets', (tester) async {
+    await tester.pumpWidget(renderWidget());
+    await tester.pumpAndSettle();
+
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(7);
+    await tester.pump();
+    expect(find.text('Sets: 7'), findsOne);
+
+    await tester.tap(find.byKey(const ValueKey(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pumpAndSettle();
+
+    expect(savedConfigs()[ConfigType.sets], 7);
+  });
+
+  group('delete', () {
+    testWidgets('deletes the entry on the server', (tester) async {
+      when(mockRoutinesRepository.deleteSlotEntryServer(any)).thenAnswer((_) async {});
+      await tester.pumpWidget(renderWidget());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.delete));
+      await tester.pumpAndSettle();
+
+      verify(mockRoutinesRepository.deleteSlotEntryServer(slotEntry.id)).called(1);
+    });
+
+    testWidgets('a rejected delete shows the server error and can be retried', (tester) async {
+      when(
+        mockRoutinesRepository.deleteSlotEntryServer(any),
+      ).thenThrow(WgerHttpException.fromMap({'detail': 'still in use'}));
+      await tester.pumpWidget(renderWidget());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.delete));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FormHttpErrorsWidget), findsOne);
+      expect(find.textContaining('still in use'), findsOne);
+      final delete = tester.widget<IconButton>(
+        find.ancestor(of: find.byIcon(Icons.delete), matching: find.byType(IconButton)),
+      );
+      expect(delete.onPressed, isNotNull);
+    });
+
+    testWidgets('is disabled while offline', (tester) async {
+      await tester.pumpWidget(renderWidget(isOnline: false));
+      await tester.pumpAndSettle();
+
+      final delete = tester.widget<IconButton>(
+        find.ancestor(of: find.byIcon(Icons.delete), matching: find.byType(IconButton)),
+      );
+      expect(delete.onPressed, isNull);
+    });
+  });
+
+  testWidgets('another exercise can be picked for the entry', (tester) async {
+    // The exercise search remembers its language filter
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    final other = getTestRoutine().days[1].slots[0].entries[0].exerciseObj;
+    await tester.pumpWidget(renderWidget());
+    await tester.pumpAndSettle();
+    expect(find.byType(ExerciseAutocompleter), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.edit));
+    await tester.pumpAndSettle();
+    tester
+        .widget<ExerciseAutocompleter>(find.byType(ExerciseAutocompleter))
+        .onExerciseSelected(
+          other,
+        );
+    await tester.pumpAndSettle();
+    expect(find.byType(ExerciseAutocompleter), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pumpAndSettle();
+
+    final saved =
+        verify(
+              mockRoutinesRepository.editSlotEntryServer(captureAny),
+            ).captured.single
+            as SlotEntry;
+    expect(saved.exerciseId, other.id);
   });
 }

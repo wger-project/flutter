@@ -176,8 +176,13 @@ Log makeLog({
   );
   if (exercise != null) {
     log.exercise = exercise;
-    log.weightUnit = testWeightUnit1;
-    log.repetitionUnit = testRepetitionUnit1;
+    // Attach the unit objects only where they match the ids asked for
+    if (weightUnitId == testWeightUnit1.id) {
+      log.weightUnit = testWeightUnit1;
+    }
+    if (repetitionsUnitId == testRepetitionUnit1.id) {
+      log.repetitionUnit = testRepetitionUnit1;
+    }
   }
   return log;
 }

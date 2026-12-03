@@ -57,6 +57,9 @@ import 'package:wger/features/routines/widgets/gym_mode/session_page.dart';
 import 'package:wger/features/routines/widgets/gym_mode/start_page.dart';
 import 'package:wger/features/routines/widgets/gym_mode/summary.dart';
 import 'package:wger/features/routines/widgets/gym_mode/timer.dart';
+import 'package:wger/features/trophies/models/trophy.dart';
+import 'package:wger/features/trophies/models/user_trophy.dart';
+import 'package:wger/features/trophies/models/user_trophy_context_data.dart';
 import 'package:wger/features/trophies/providers/trophy_repository.dart';
 
 import '../../../../test_data/exercises.dart';
@@ -499,6 +502,76 @@ void main() {
       expect(find.byType(StreamErrorIndicator), findsNothing);
       expect(find.text('Duration'), findsOneWidget);
       expect(find.text('Volume'), findsOneWidget);
+      // Today's session, not the one of the next day (1h 49m, 400 kg):
+      // 10:00 to 12:34, 10 × 10 kg + 12 × 10 kg
+      expect(find.text('2h 34m'), findsOneWidget);
+      expect(find.text('220 kg'), findsOneWidget);
+      // No trophies offline, so no record card
+      expect(find.text('Personal records'), findsNothing);
+    });
+  });
+
+  testWidgets('summary counts only the records of this session', (WidgetTester tester) async {
+    UserTrophy record(int id, String sessionId) => UserTrophy(
+      id: id,
+      trophy: Trophy(
+        id: id,
+        uuid: 'pr-$id',
+        name: 'PR',
+        description: '',
+        image: '',
+        type: TrophyType.pr,
+        isHidden: false,
+        isProgressive: false,
+      ),
+      earnedAt: DateTime(2021, 5, 1),
+      progress: 100,
+      isNotified: true,
+      contextData: ContextData(
+        logId: '$id',
+        date: DateTime(2021, 5, 1),
+        sessionId: sessionId,
+        exerciseId: 1,
+        repetitionsUnitId: 1,
+        repetitions: 10,
+        weightUnitId: 1,
+        weight: 10,
+        oneRepMaxEstimate: 13,
+      ),
+    );
+    final mockTrophyRepo = MockTrophyRepository();
+    when(mockTrophyRepo.fetchTrophies(language: anyNamed('language'))).thenAnswer((_) async => []);
+    when(
+      mockTrophyRepo.fetchProgression(
+        filterQuery: anyNamed('filterQuery'),
+        language: anyNamed('language'),
+      ),
+    ).thenAnswer((_) async => []);
+    when(
+      mockTrophyRepo.fetchUserTrophies(
+        filterQuery: anyNamed('filterQuery'),
+        language: anyNamed('language'),
+      ),
+    ).thenAnswer((_) async => [record(1, '1'), record(2, '1'), record(3, '2')]);
+
+    await withClock(Clock.fixed(DateTime(2021, 5, 1, 14, 33)), () async {
+      await tester.pumpWidget(
+        renderGymMode(
+          extraOverrides: [trophyRepositoryProvider.overrideWithValue(mockTrophyRepo)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('End workout'));
+      await tester.pumpAndSettle();
+
+      // Two of the three records were set in today's session
+      final card = find.ancestor(of: find.text('Personal records'), matching: find.byType(Card));
+      expect(find.descendant(of: card, matching: find.text('2')), findsOneWidget);
     });
   });
 
