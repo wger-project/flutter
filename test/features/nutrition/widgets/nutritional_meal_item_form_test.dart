@@ -33,6 +33,7 @@ import 'package:wger/features/nutrition/models/ingredient.dart';
 import 'package:wger/features/nutrition/models/ingredient_weight_unit.dart';
 import 'package:wger/features/nutrition/models/log.dart';
 import 'package:wger/features/nutrition/models/meal.dart';
+import 'package:wger/features/nutrition/models/meal_item.dart';
 import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_notifier.dart';
@@ -123,14 +124,20 @@ void main() {
     container.dispose();
   });
 
-  Widget createMealItemFormScreen(Meal meal, String code, bool test, {locale = 'en'}) {
+  Widget createMealItemFormScreen(
+    Meal meal,
+    String code,
+    bool test, {
+    locale = 'en',
+    List<MealItem> recent = const [],
+  }) {
     final key = GlobalKey<NavigatorState>();
 
     return testApp(
       Scaffold(
         body: Scrollable(
           viewportBuilder: (BuildContext context, ViewportOffset position) =>
-              getMealItemForm(meal, const [], code, test),
+              getMealItemForm(meal, recent, code, test),
         ),
       ),
       container: container,
@@ -328,6 +335,37 @@ void main() {
       expect(formState.mealItem.weightUnitObj, isNull);
       expect(inSummary('· 316 g'), findsNothing);
       expect(inSummary('10'), findsOneWidget);
+    });
+
+    testWidgets('picking a suggestion keeps its portion', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final withUnits = ingredientWithUnits();
+      final cup = withUnits.weightUnits.single;
+      final recent = MealItem(
+        ingredientId: withUnits.id,
+        amount: 2,
+        weightUnitId: cup.id,
+        ingredient: withUnits,
+        weightUnitObj: cup,
+      );
+
+      await tester.pumpWidget(createMealItemFormScreen(meal1, '', true, recent: [recent]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Water (2 × cup, loosely packed)'));
+      await mockNetworkImagesFor(() => tester.pumpAndSettle());
+
+      // Two cups, not two grams
+      final IngredientFormState formState = tester.state(find.byType(IngredientForm));
+      expect(formState.mealItem.amount, 2);
+      expect(formState.mealItem.weightUnitId, cup.id);
+      expect(formState.mealItem.weightUnitObj, cup);
+      expect(find.text('× cup, loosely packed'), findsOneWidget);
+      final cupChip = tester.widget<ChoiceChip>(
+        find.widgetWithText(ChoiceChip, 'cup, loosely packed (158g)'),
+      );
+      expect(cupChip.selected, isTrue);
     });
 
     testWidgets('clearing the selected ingredient brings back the search', (

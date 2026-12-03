@@ -203,21 +203,23 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
 
   MealItem get mealItem => _mealItem;
 
-  void selectIngredient(Ingredient ingredient, num? amount) {
+  /// Selects [ingredient], with [amount] and [weightUnit] when they come
+  /// from a suggestion. Without a [weightUnit] the amount is in grams.
+  void selectIngredient(Ingredient ingredient, num? amount, {IngredientWeightUnit? weightUnit}) {
     setState(() {
       _mealItem = _mealItem.copyWith(
         ingredient: ingredient,
         ingredientId: ingredient.id,
         amount: amount ?? _mealItem.amount,
-        weightUnitId: null,
-        weightUnitObj: null,
+        weightUnitId: weightUnit?.id,
+        weightUnitObj: weightUnit,
       );
       _ingredientController.text = ingredient.name;
       _ingredientIdController.text = ingredient.id.toString();
       if (amount != null) {
         _amountController.text = amount.toStringAsFixed(0);
       }
-      _selectedWeightUnit = null;
+      _selectedWeightUnit = weightUnit;
       _weightUnits = ingredient.weightUnits;
     });
   }
@@ -491,6 +493,7 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
                     selectIngredient(
                       ingredient,
                       suggestions[index].amount,
+                      weightUnit: suggestions[index].weightUnitObj,
                     );
                   }
 
