@@ -16,7 +16,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wger/features/routines/models/day_data.dart';
 
 import '../../../../test_data/exercises.dart';
 import '../../../../test_data/routines.dart';
@@ -53,6 +55,48 @@ void main() {
       // Assert
       expect(routine.dayDataCurrentIteration.length, equals(3));
       expect(routine.dayDataCurrentIterationFiltered, [routine.dayData[2]]);
+    });
+
+    group('current iteration', () {
+      // Two weeks of a routine: iteration 1 on 5/6 January, iteration 2 on
+      // 12/13 January
+      DayData entry(int iteration, int day) =>
+          DayData(iteration: iteration, date: DateTime(2026, 1, day), day: null);
+
+      final routine = getTestRoutine()
+        ..dayData = [entry(1, 5), entry(1, 6), entry(2, 12), entry(2, 13)]
+        ..dayDataGym = [entry(1, 5), entry(2, 12)];
+
+      test('follows the day the clock is on', () {
+        withClock(Clock.fixed(DateTime(2026, 1, 12, 9)), () {
+          expect(routine.getIteration(), 2);
+          expect(routine.dayDataCurrentIteration.map((e) => e.date.day), [12, 13]);
+          expect(routine.dayDataCurrentIterationGym.map((e) => e.date.day), [12]);
+        });
+      });
+
+      test('still counts the last minute of a day', () {
+        withClock(Clock.fixed(DateTime(2026, 1, 13, 23, 59)), () {
+          expect(routine.getIteration(), 2);
+        });
+        withClock(Clock.fixed(DateTime(2026, 1, 6, 23, 59)), () {
+          expect(routine.getIteration(), 1);
+        });
+      });
+
+      test('falls back to the first iteration on a day outside the plan', () {
+        withClock(Clock.fixed(DateTime(2026, 1, 14)), () {
+          expect(routine.getIteration(), isNull);
+          expect(routine.dayDataCurrentIteration.map((e) => e.date.day), [5, 6]);
+          expect(routine.dayDataCurrentIterationGym.map((e) => e.date.day), [5]);
+        });
+      });
+
+      test('an explicit date wins over the clock', () {
+        withClock(Clock.fixed(DateTime(2026, 1, 5)), () {
+          expect(routine.getIteration(date: DateTime(2026, 1, 13, 18)), 2);
+        });
+      });
     });
 
     test('Test the filterLogsByExercise method', () {

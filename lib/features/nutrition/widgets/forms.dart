@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/colors.dart';
@@ -49,7 +50,7 @@ class MealForm extends ConsumerWidget {
   final _nameController = TextEditingController();
 
   MealForm(this._planId, [meal]) {
-    _meal = meal ?? Meal(plan: _planId, time: TimeOfDay.fromDateTime(DateTime.now()));
+    _meal = meal ?? Meal(plan: _planId, time: TimeOfDay.fromDateTime(clock.now()));
     _nameController.text = _meal.name;
   }
 

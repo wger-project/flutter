@@ -511,6 +511,11 @@ void main() {
         LogItem(planId: planUuid1, ingredientId: 1, amount: 100, datetime: localDateTime),
       );
 
+      // The row itself holds the UTC instant, as the server and sync expect
+      final raw = await db.customSelect('SELECT datetime FROM nutrition_logitem').getSingle();
+      expect(raw.read<String>('datetime'), localDateTime.toUtc().toIso8601String());
+      expect(raw.read<String>('datetime'), endsWith('Z'));
+
       final stored = (await repo.watchAllLogsHydrated().first).single.datetime;
 
       expect(stored.isUtc, isFalse);

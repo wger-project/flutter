@@ -82,7 +82,7 @@ void main() {
     container.dispose();
   });
 
-  Widget createFormScreen(Meal meal, {locale = 'en'}) {
+  Widget createFormScreen(Meal? meal, {locale = 'en'}) {
     final key = GlobalKey<NavigatorState>();
 
     return UncontrolledProviderScope(
@@ -133,46 +133,24 @@ void main() {
     verifyNever(mockRepo.addMealLocalDrift(any));
   });
 
-  testWidgets('Test creating a new nutritional plan', (WidgetTester tester) async {
-    // DateTime.now() is difficult to mock as it pull directly from the platform
-    // currently being run. The clock pacakge (https://pub.dev/packages/clock)
-    // addresses this issue, using clock.now() allows us to set a fixed value as the
-    // response when using withClock.
-    final fixedDateTimeValue = DateTime(2020, 09, 01, 01, 01);
-    withClock(Clock.fixed(fixedDateTimeValue), () async {
-      // The time set in the meal object is what is displayed by default
-      // and can be matched with the find.text function. By creating the meal
-      // wrapped in the withClock it also shares the same now value.
-
-      // Note: it seems there is something wrong with withClock that seems to
-      //       get ignored, so passing the time to the constructor for now
-      final fixedTimeMeal = Meal(time: const TimeOfDay(hour: 1, minute: 1));
-
-      await tester.pumpWidget(createFormScreen(fixedTimeMeal));
+  testWidgets('a new meal defaults to the current time', (WidgetTester tester) async {
+    await withClock(Clock.fixed(DateTime(2020, 09, 01, 01, 01)), () async {
+      // Without a meal the form builds its own, at the time of the clock
+      await tester.pumpWidget(createFormScreen(null));
       await tester.pumpAndSettle();
 
-      expect(
-        clock.now(),
-        fixedDateTimeValue,
-        reason: 'Current time is set to a fixed value for testing',
-      );
-
-      expect(
-        find.text('1:01 AM'),
-        findsOneWidget,
-        reason: 'Current time is filled in',
-      );
+      expect(find.text('1:01 AM'), findsOneWidget, reason: 'Current time is filled in');
 
       await tester.enterText(find.byKey(const Key('field-name')), 'test meal');
       await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
+      await tester.pump();
 
-      // Correct method was called
       verifyNever(mockRepo.editMealLocalDrift(any));
-      verify(mockRepo.addMealLocalDrift(any));
+      final meal = verify(mockRepo.addMealLocalDrift(captureAny)).captured.single as Meal;
+      expect(meal.planId, plan1.id);
+      expect(meal.name, 'test meal');
+      expect(meal.time, const TimeOfDay(hour: 1, minute: 1));
     });
-
-    // Detail page
-    // ...
   });
 
   testWidgets('Submit stays enabled offline (PowerSync handles create/edit locally)', (
