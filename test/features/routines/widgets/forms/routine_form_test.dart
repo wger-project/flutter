@@ -163,11 +163,19 @@ void main() {
       findsOneWidget,
       reason: 'Description of existing routine',
     );
-    await tester.enterText(find.byKey(const Key('field-name')), 'New description');
+    await tester.enterText(find.byKey(const Key('field-name')), 'Renamed routine');
+    await tester.enterText(find.byKey(const Key('field-description')), 'New description');
     await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
 
-    // Correct method was called
-    verify(mockRoutinesRepository.editLocalDrift(any));
+    // The typed values reach the stored routine, the dates stay as they were
+    final saved =
+        verify(mockRoutinesRepository.editLocalDrift(captureAny)).captured.single as Routine;
+    expect(saved.id, 1);
+    expect(saved.name, 'Renamed routine');
+    expect(saved.description, 'New description');
+    expect(saved.start, DateTime(2024, 11, 1));
+    expect(saved.end, DateTime(2024, 12, 1));
+    expect(saved.fitInWeek, isFalse);
     verifyNever(mockRoutinesRepository.addRoutineServer(any));
 
     // TODO(x): edit calls Navigator.pop(), since the form can only be reached from the
@@ -215,10 +223,17 @@ void main() {
     await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
 
     verifyNever(mockRoutinesRepository.editLocalDrift(any));
-    verify(mockRoutinesRepository.addRoutineServer(any));
+    final sent =
+        verify(mockRoutinesRepository.addRoutineServer(captureAny)).captured.single as Routine;
+    expect(sent.id, isNull);
+    expect(sent.name, 'New cool routine');
+    expect(sent.description, '');
 
-    // Detail page
+    // The form's route is replaced by the edit screen of the created routine
+    // (which embeds its own RoutineForm), so there is nothing to go back to
     await tester.pumpAndSettle();
+    expect(find.byType(RoutineEditScreen), findsOneWidget);
+    expect(tester.state<NavigatorState>(find.byType(Navigator)).canPop(), isFalse);
     expect(find.text('New cool routine'), findsWidgets, reason: 'routine detail page');
   });
 
@@ -242,7 +257,10 @@ void main() {
     await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
 
     verifyNever(mockRoutinesRepository.editLocalDrift(any));
-    verify(mockRoutinesRepository.addRoutineServer(any));
+    final sent =
+        verify(mockRoutinesRepository.addRoutineServer(captureAny)).captured.single as Routine;
+    expect(sent.name, 'My routine');
+    expect(sent.description, 'Get yuuuge');
 
     // Detail page
     await tester.pumpAndSettle();
