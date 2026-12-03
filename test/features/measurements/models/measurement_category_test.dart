@@ -38,6 +38,23 @@ void main() {
     });
   });
 
+  group('deterministicCategoryId', () {
+    test('derives the same id as the server', () {
+      // Computed the server's way, independently of this code:
+      // uuid.uuid5(CATEGORY_NAMESPACE, f'{user_id}:{metric_type}') in
+      // wger/measurements/models/category.py. A different namespace or input
+      // format here would create a second category the server rejects
+      expect(
+        deterministicCategoryId('1', MetricType.steps),
+        'b5b1d243-f6e2-5132-bca7-2e1ec38d5d8d',
+      );
+      expect(
+        deterministicCategoryId('42', MetricType.heartRate),
+        'ae52cb71-ec99-5508-abc8-0f3fca632fda',
+      );
+    });
+  });
+
   group('ChartType', () {
     test('fromWire maps null, the server default, to no override', () {
       expect(ChartType.fromWire(null), ChartType.auto);
