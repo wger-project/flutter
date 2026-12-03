@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:stream_transform/stream_transform.dart';
@@ -41,15 +42,19 @@ class NutritionState {
 
   /// Returns the current active nutritional plan.
   ///
-  /// A plan is considered active if its start date is before now and its end
-  /// date is after now (or not set). With multiple matches, the most recently
-  /// created plan wins.
+  /// A plan is considered active from its start day up to and including its
+  /// end day (or open-ended if not set). With multiple matches, the most
+  /// recently created plan wins.
   NutritionalPlan? get currentPlan {
-    final now = DateTime.now();
+    // Start and end are calendar days (read back as UTC midnight), so today is
+    // compared as one too, not the current instant
+    DateTime day(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+    final today = day(clock.now());
     return plans
         .where(
           (plan) =>
-              plan.startDate.isBefore(now) && (plan.endDate == null || plan.endDate!.isAfter(now)),
+              !day(plan.startDate).isAfter(today) &&
+              (plan.endDate == null || !day(plan.endDate!).isBefore(today)),
         )
         .toList()
         .sorted((a, b) => b.creationDate.compareTo(a.creationDate))

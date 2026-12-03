@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,7 +52,7 @@ class Meal with _$Meal {
   final List<LogItem> diaryEntries;
 
   List<LogItem> get diaryEntriesToday =>
-      diaryEntries.where((element) => element.datetime.isSameDayAs(DateTime.now())).toList();
+      diaryEntries.where((element) => element.datetime.isSameDayAs(clock.now())).toList();
 
   Meal({
     this.id,
@@ -84,7 +85,7 @@ class Meal with _$Meal {
   /// Returns the logged nutritional values for today
   NutritionalValues get loggedNutritionalValuesToday {
     return diaryEntries
-        .where((l) => l.datetime.isSameDayAs(DateTime.now()))
+        .where((l) => l.datetime.isSameDayAs(clock.now()))
         .fold(NutritionalValues(), (a, b) => a + b.nutritionalValues);
   }
 

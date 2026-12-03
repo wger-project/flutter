@@ -183,7 +183,7 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
   final _ingredientController = TextEditingController();
   final _ingredientIdController = TextEditingController();
   final _amountController = TextEditingController();
-  DateTime _date = DateTime.now();
+  DateTime _date = clock.now();
   TimeOfDay _time = TimeOfDay.now();
   var _mealItem = MealItem.empty();
   var _searchQuery = ''; // copy from typeahead. for filtering suggestions
@@ -416,8 +416,8 @@ class IngredientFormState extends ConsumerState<IngredientForm> {
                       child: DateInputWidget(
                         value: _date,
                         labelText: i18n.date,
-                        firstDate: DateTime(DateTime.now().year - 10),
-                        lastDate: DateTime.now(),
+                        firstDate: DateTime(clock.now().year - 10),
+                        lastDate: clock.now(),
                         onChanged: (date) => _date = date,
                       ),
                     ),

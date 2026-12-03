@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wger/features/nutrition/models/ingredient_weight_unit.dart';
 import 'package:wger/features/nutrition/models/log.dart';
@@ -198,6 +199,77 @@ void main() {
 
         expect(planWith([oatsFirst, apple, oatsLast]).dedupDiaryEntries, [oatsLast, apple]);
       });
+    });
+  });
+
+  group('diary by date', () {
+    /// 100 g of ingredient1, so 500 kcal each
+    LogItem log(DateTime datetime) => LogItem(
+      planId: 'plan',
+      ingredientId: ingredient1.id,
+      ingredient: ingredient1,
+      amount: 100,
+      datetime: datetime,
+    );
+
+    NutritionalPlan planWith(List<LogItem> diary) =>
+        NutritionalPlan(description: 'diary', startDate: DateTime(2026, 3, 1), diaryEntries: diary);
+
+    final dayStart = log(DateTime(2026, 3, 10));
+    final dayEnd = log(DateTime(2026, 3, 10, 23, 59));
+    final dayBefore = log(DateTime(2026, 3, 9, 23, 59));
+    final dayAfter = log(DateTime(2026, 3, 11));
+    final diary = planWith([dayBefore, dayStart, dayEnd, dayAfter]);
+
+    test('the logs of a day run from midnight to midnight', () {
+      // Whatever time of the day is asked for
+      expect(diary.getLogsForDate(DateTime(2026, 3, 10, 15)), [dayStart, dayEnd]);
+    });
+
+    test('the values of a day add up its logs', () {
+      expect(diary.getValuesForDate(DateTime(2026, 3, 10, 15))!.energy, 1000);
+      expect(diary.getValuesForDate(DateTime(2026, 3, 12)), isNull);
+    });
+
+    test("today's values are those of the current calendar day", () {
+      final today = withClock(
+        Clock.fixed(DateTime(2026, 3, 10, 0, 1)),
+        () => diary.loggedNutritionalValuesToday,
+      );
+
+      expect(today.energy, 1000);
+    });
+
+    test('the 7 day average covers the 7 days up to now, divided by 7', () {
+      final now = DateTime(2026, 3, 10, 12);
+      final plan = planWith([
+        log(DateTime(2026, 3, 3, 11, 59)),
+        log(DateTime(2026, 3, 3, 12, 1)),
+        log(DateTime(2026, 3, 10, 11)),
+      ]);
+
+      final average = withClock(Clock.fixed(now), () => plan.loggedNutritionalValues7DayAvg);
+
+      expect(average.energy, closeTo(1000 / 7, 0.001));
+    });
+
+    test('the 7 days are calendar days over the switch to summer time', () {
+      // Europe switches on 2026-03-29: 7 times 24 hours back from noon would
+      // end at 11:00 on the 24th, an hour short
+      final now = DateTime(2026, 3, 31, 12);
+      final plan = planWith([log(DateTime(2026, 3, 24, 11, 30)), log(DateTime(2026, 3, 31, 9))]);
+
+      final average = withClock(Clock.fixed(now), () => plan.loggedNutritionalValues7DayAvg);
+
+      expect(average.energy, closeTo(500 / 7, 0.001));
+    });
+
+    test('a new plan starts now', () {
+      final now = DateTime(2026, 3, 10, 12);
+
+      final plan = withClock(Clock.fixed(now), NutritionalPlan.empty);
+
+      expect((plan.startDate, plan.creationDate, plan.endDate), (now, now, null));
     });
   });
 }

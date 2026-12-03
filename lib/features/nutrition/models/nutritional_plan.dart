@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/widgets.dart';
@@ -92,11 +93,11 @@ class NutritionalPlan with _$NutritionalPlan {
     this.goalFiber,
     this.meals = const [],
     this.diaryEntries = const [],
-  }) : creationDate = creationDate ?? DateTime.now(),
+  }) : creationDate = creationDate ?? clock.now(),
        endDate = _checkedEndDate(id, startDate, endDate);
 
   /// Default for a new plan: starts today, open-ended, goals from the meals
-  NutritionalPlan.empty() : this(description: '', startDate: DateTime.now());
+  NutritionalPlan.empty() : this(description: '', startDate: clock.now());
 
   /// Drops an end date before the start, the server would refuse the plan
   static DateTime? _checkedEndDate(String? id, DateTime startDate, DateTime? endDate) {
@@ -191,15 +192,26 @@ class NutritionalPlan with _$NutritionalPlan {
   }
 
   NutritionalValues get loggedNutritionalValuesToday {
-    final now = DateTime.now();
+    final now = clock.now();
     final today = DateTime(now.year, now.month, now.day);
 
     return logEntriesValues.containsKey(today) ? logEntriesValues[today]! : NutritionalValues();
   }
 
   NutritionalValues get loggedNutritionalValues7DayAvg {
-    final currentDate = DateTime.now();
-    final sevenDaysAgo = currentDate.subtract(const Duration(days: 7));
+    final now = clock.now();
+    // Seven calendar days back at the same time of day: subtracting 7 * 24
+    // hours ends an hour off when the window spans a daylight-saving switch
+    final sevenDaysAgo = DateTime(
+      now.year,
+      now.month,
+      now.day - 7,
+      now.hour,
+      now.minute,
+      now.second,
+      now.millisecond,
+      now.microsecond,
+    );
 
     return diaryEntries
             .where((obj) => obj.datetime.isAfter(sevenDaysAgo))

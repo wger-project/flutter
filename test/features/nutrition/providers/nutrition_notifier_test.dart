@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
@@ -183,6 +184,102 @@ void main() {
         container.read(nutritionProvider).requireValue.currentPlan?.id,
         equals(newerPlan.id),
       );
+    });
+  });
+
+  group('currentPlan on the first and the last day', () {
+    // Start and end are calendar days, read back from Drift as UTC midnight
+    NutritionalPlan planFrom(DateTime start, [DateTime? end]) =>
+        NutritionalPlan(id: planUuidA, description: 'plan', startDate: start, endDate: end);
+
+    NutritionalPlan? currentAt(DateTime now, NutritionalPlan plan) =>
+        withClock(Clock.fixed(now), () => NutritionState(plans: [plan]).currentPlan);
+
+    test('a plan is current from the first minute of its first day', () {
+      final plan = planFrom(DateTime.utc(2026, 3, 10), DateTime.utc(2026, 3, 20));
+
+      expect(currentAt(DateTime(2026, 3, 10, 0, 30), plan), plan);
+    });
+
+    test('a plan is current until the last minute of its last day', () {
+      final plan = planFrom(DateTime.utc(2026, 3, 1), DateTime.utc(2026, 3, 10));
+
+      expect(currentAt(DateTime(2026, 3, 10, 23, 30), plan), plan);
+    });
+
+    test('a plan is over the day after its last day', () {
+      final plan = planFrom(DateTime.utc(2026, 3, 1), DateTime.utc(2026, 3, 10));
+
+      expect(currentAt(DateTime(2026, 3, 11, 0, 30), plan), isNull);
+    });
+
+    test('a plan starting tomorrow is not current yet', () {
+      final plan = planFrom(DateTime.utc(2026, 3, 11));
+
+      expect(currentAt(DateTime(2026, 3, 10, 23, 30), plan), isNull);
+    });
+
+    test('a plan without an end stays current', () {
+      final plan = planFrom(DateTime.utc(2026, 3, 1));
+
+      expect(currentAt(DateTime(2027, 1, 1, 12), plan), plan);
+    });
+  });
+
+  test('deleteLog deletes the log locally', () async {
+    when(mockRepo.deleteLogLocalDrift(any)).thenAnswer((_) async {});
+    final container = makeContainer();
+
+    await container.read(nutritionProvider.notifier).deleteLog('log-1');
+
+    verify(mockRepo.deleteLogLocalDrift('log-1')).called(1);
+  });
+
+  group('diary', () {
+    setUp(() => when(mockRepo.addLogLocalDrift(any)).thenAnswer((_) async {}));
+
+    List<LogItem> loggedItems() =>
+        verify(mockRepo.addLogLocalDrift(captureAny)).captured.cast<LogItem>();
+
+    test('logging a meal logs each of its items at the given time', () async {
+      const mealUuid = 'aa000000-0000-4000-8000-000000000001';
+      final meal = Meal(
+        id: mealUuid,
+        planId: planUuidA,
+        mealItems: [
+          MealItem(ingredientId: 1, amount: 100),
+          MealItem(ingredientId: 2, amount: 3, weightUnitId: 7),
+        ],
+      );
+      final eatenAt = DateTime(2026, 3, 10, 13, 15);
+
+      await makeContainer().read(nutritionProvider.notifier).logMealToDiary(meal, eatenAt);
+
+      expect(
+        loggedItems().map(
+          (l) => (l.planId, l.mealId, l.ingredientId, l.amount, l.weightUnitId, l.datetime),
+        ),
+        [
+          (planUuidA, mealUuid, 1, 100, null, eatenAt),
+          (planUuidA, mealUuid, 2, 3, 7, eatenAt),
+        ],
+      );
+    });
+
+    test('a single ingredient is logged now unless a time is given', () async {
+      final item = MealItem(ingredientId: 1, amount: 50);
+      final notifier = makeContainer().read(nutritionProvider.notifier);
+
+      await withClock(
+        Clock.fixed(DateTime(2026, 3, 10, 8)),
+        () => notifier.logIngredientToDiary(item, planUuidA),
+      );
+      await notifier.logIngredientToDiary(item, planUuidA, DateTime(2026, 3, 9, 20), 'meal');
+
+      expect(loggedItems().map((l) => (l.datetime, l.mealId)), [
+        (DateTime(2026, 3, 10, 8), null),
+        (DateTime(2026, 3, 9, 20), 'meal'),
+      ]);
     });
   });
 

@@ -110,6 +110,32 @@ void main() {
     });
   });
 
+  group('single ingredient', () {
+    test('ingredientById looks up the ingredient with that id', () async {
+      final apple = makeIngredient(7, 'Apple');
+      when(mockRepo.getById(7)).thenAnswer((_) async => apple);
+
+      expect(await makeContainer().read(ingredientByIdProvider(7).future), apple);
+    });
+
+    test('ingredientByIdStream follows the ingredient with that id', () async {
+      final apple = makeIngredient(7, 'Apple');
+      final renamed = makeIngredient(7, 'Green apple');
+      when(mockRepo.watchById(7)).thenAnswer((_) => Stream.fromIterable([null, apple, renamed]));
+
+      final container = makeContainer();
+      final seen = <String?>[];
+      container.listen(
+        ingredientByIdStreamProvider(7),
+        (_, next) => next.whenData((i) => seen.add(i?.name)),
+        fireImmediately: true,
+      );
+      await pumpEventQueue();
+
+      expect(seen, [null, 'Apple', 'Green apple']);
+    });
+  });
+
   group('searchedIngredientsProvider', () {
     const debounce = Duration(milliseconds: 350);
 

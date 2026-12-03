@@ -30,6 +30,7 @@ import 'package:wger/features/measurements/providers/measurement_repository.dart
 import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
+import 'package:wger/features/nutrition/screens/nutritional_plan_screen.dart';
 import 'package:wger/features/nutrition/screens/nutritional_plans_screen.dart';
 import 'package:wger/features/nutrition/widgets/forms.dart';
 
@@ -243,5 +244,76 @@ void main() {
 
     expect(find.textContaining(RegExp(r'^[+-]\d+,\d kg$')), findsWidgets);
     expect(find.textContaining(RegExp(r'\d\.\d kg$')), findsNothing);
+  });
+
+  /// Body weight on the first and the last day of test plan 1, the moving
+  /// average runs from the first reading to the last.
+  void stubWeights(double first, double last) => stubMeasurementReads(
+    mockMeasurementRepository,
+    [getBodyWeightCategory()],
+    bodyWeightEntries([
+      testWeightEntry2.copyWith(value: last),
+      testWeightEntry1.copyWith(value: first),
+    ]),
+  );
+
+  Color colorOf(WidgetTester tester, String text) =>
+      tester.widget<Text>(find.text(text).first).style!.color!;
+
+  testWidgets('A weight loss shows as negative in green', (WidgetTester tester) async {
+    stubWeights(82, 80);
+    await tester.pumpWidget(createHomeScreen());
+    await tester.pumpAndSettle();
+
+    expect(colorOf(tester, '-2.0 kg'), Colors.green);
+  });
+
+  testWidgets('A weight gain shows with a plus in red', (WidgetTester tester) async {
+    stubWeights(80, 82);
+    await tester.pumpWidget(createHomeScreen());
+    await tester.pumpAndSettle();
+
+    expect(colorOf(tester, '+2.0 kg'), Colors.red);
+  });
+
+  testWidgets('An unchanged weight shows as zero in grey', (WidgetTester tester) async {
+    stubWeights(80, 80);
+    await tester.pumpWidget(createHomeScreen());
+    await tester.pumpAndSettle();
+
+    expect(colorOf(tester, '0 kg'), Colors.grey);
+  });
+
+  testWidgets('Tapping a plan opens it', (WidgetTester tester) async {
+    Object? openedWith;
+    final container = ProviderContainer.test(
+      overrides: [
+        networkStatusProvider.overrideWithValue(true),
+        measurementRepositoryProvider.overrideWithValue(mockMeasurementRepository),
+        userProfileRepositoryProvider.overrideWithValue(mockUserProfileRepository),
+        nutritionRepositoryProvider.overrideWithValue(mockNutritionRepo),
+        ingredientRepositoryProvider.overrideWithValue(mockIngredientRepo),
+      ],
+    );
+    await tester.pumpWidget(
+      testApp(
+        const NutritionalPlansScreen(),
+        container: container,
+        locale: const Locale('en'),
+        routes: {
+          NutritionalPlanScreen.routeName: (context) {
+            openedWith = ModalRoute.of(context)!.settings.arguments;
+            return const Text('plan page');
+          },
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('test plan 2'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('plan page'), findsOneWidget);
+    expect(openedWith, planUuid2);
   });
 }

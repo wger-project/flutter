@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:wger/database/powersync/database.dart';
@@ -84,7 +85,7 @@ class LogItem with _$LogItem {
         weightUnitId: mealItem.weightUnitId,
         weightUnitObj: mealItem.weightUnitObj,
         ingredient: mealItem.ingredient,
-        datetime: dateTime ?? DateTime.now(),
+        datetime: dateTime ?? clock.now(),
         amount: mealItem.amount,
       );
 

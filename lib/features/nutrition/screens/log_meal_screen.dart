@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/snackbar.dart';
@@ -45,7 +46,7 @@ class LogMealScreen extends ConsumerStatefulWidget {
 
 class _LogMealScreenState extends ConsumerState<LogMealScreen> {
   double portionPct = 100;
-  DateTime _date = DateTime.now();
+  DateTime _date = clock.now();
   TimeOfDay _time = TimeOfDay.now();
 
   @override
@@ -121,8 +122,8 @@ class _LogMealScreenState extends ConsumerState<LogMealScreen> {
                           key: const ValueKey('field-date'),
                           value: _date,
                           labelText: i18n.date,
-                          firstDate: DateTime.now().subtract(const Duration(days: 3000)),
-                          lastDate: DateTime.now(),
+                          firstDate: clock.now().subtract(const Duration(days: 3000)),
+                          lastDate: clock.now(),
                           onChanged: (date) => _date = date,
                         ),
                       ),
