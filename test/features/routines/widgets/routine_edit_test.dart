@@ -44,8 +44,8 @@ void main() {
     ).thenAnswer((_) => Future.value(getTestRoutine()));
   });
 
-  testWidgets('RoutineEditScreen smoke test', (WidgetTester tester) async {
-    // Build the RoutineEditScreen widget with the correct arguments
+  testWidgets('RoutineEdit smoke test', (WidgetTester tester) async {
+    // Build the RoutineEdit widget with the test routine
     await pumpApp(
       tester,
       Scaffold(
