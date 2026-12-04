@@ -88,6 +88,16 @@ void main() {
       await tester.tap(find.byType(TextButton));
       await tester.pumpAndSettle();
 
+      // Decode the exercise images before the golden. Otherwise they only show
+      // up when an earlier test of this file left them in the image cache, and
+      // the golden depends on the test order.
+      await tester.runAsync(() async {
+        for (final element in find.byType(Image).evaluate()) {
+          await precacheImage((element.widget as Image).image, element);
+        }
+      });
+      await tester.pumpAndSettle();
+
       if (Platform.isLinux) {
         await expectLater(
           find.byType(MaterialApp),
