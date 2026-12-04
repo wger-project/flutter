@@ -267,6 +267,44 @@ void main() {
     });
   });
 
+    group('localizedDayMonth', () {
+    final date = DateTime(2026, 10, 25);
+
+    Future<String> dayMonthFor(WidgetTester tester, {required Locale deviceLocale}) async {
+      tester.platformDispatcher.localeTestValue = deviceLocale;
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+      late String text;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              text = localizedDayMonth(context).format(date);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return text;
+    }
+
+    testWidgets('writes the day first on a device set to English (Australia)', (tester) async {
+      final text = await dayMonthFor(tester, deviceLocale: const Locale('en', 'AU'));
+
+      expect(text, startsWith('25'));
+    });
+
+    testWidgets('keeps the month first on a device set to English (US)', (tester) async {
+      final text = await dayMonthFor(tester, deviceLocale: const Locale('en', 'US'));
+
+      expect(text, startsWith('10'));
+    });
+  });
+
   group('dateLocale', () {
     test('keeps the region of a device that speaks the app language', () {
       expect(

@@ -47,6 +47,11 @@ DateFormat localizedDate(BuildContext context) => DateFormat.yMd(dateLocaleOf(co
 NumberFormat localizedNumberFormat(BuildContext context) =>
     NumberFormat.decimalPattern(Localizations.localeOf(context).toString());
 
+/// A day and month format (`DateFormat.Md`) bound to the locale dates are
+/// written in, see [dateLocale].
+DateFormat localizedDayMonth(BuildContext context) =>
+    DateFormat.Md(dateLocaleOf(context).toString());
+
 /// The localized label of the profile's weight unit (kg or lb).
 String weightUnit(bool isMetric, BuildContext context) {
   return isMetric ? AppLocalizations.of(context).kg : AppLocalizations.of(context).lb;
