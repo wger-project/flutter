@@ -40,6 +40,7 @@ import 'package:wger/features/routines/providers/workout_session_notifier.dart';
 import '../../../../test_data/body_weight.dart';
 import '../../../../test_data/nutritional_plans.dart';
 import '../../../../test_data/routines.dart';
+import '../../../helpers/dst.dart';
 import '../../../helpers/pump_app.dart';
 
 /// Feeds a fixed profile into the widget without the repository underneath.
@@ -130,10 +131,23 @@ void main() {
     );
   }
 
-  /// The day the calendar starts on, which is the one it lists events for
-  final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+  /// The day the calendar starts on, which is the one it lists events for.
+  /// The switch to summer time where the zone has one: there adding hours to
+  /// midnight is not the wall-clock time.
+  final today = firstSpringForwardDay(2026) ?? DateTime(2026, 3, 10);
 
-  testWidgets('sessions without a routine appear alongside linked sessions exactly once', (
+  /// [today] at the given wall-clock time
+  DateTime at(int hour, [int minute = 0]) =>
+      DateTime(today.year, today.month, today.day, hour, minute);
+
+  /// A widget test on a fixed clock at noon of [today]: the calendar opens on
+  /// the day of `clock.now()`, which must not move past midnight mid-run
+  void testCalendar(String description, WidgetTesterCallback body) => testWidgets(
+    description,
+    (tester) => withClock(Clock.fixed(at(12)), () => body(tester)),
+  );
+
+  testCalendar('sessions without a routine appear alongside linked sessions exactly once', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -143,13 +157,13 @@ void main() {
           WorkoutSession(
             id: 'standalone-session',
             routineId: null,
-            datetimeStart: today.add(const Duration(hours: 9)),
+            datetimeStart: at(9),
             impression: WorkoutImpression.good,
           ),
           WorkoutSession(
             id: 'linked-session',
             routineId: getTestRoutine().id,
-            datetimeStart: today.add(const Duration(hours: 10)),
+            datetimeStart: at(10),
           ),
         ],
       ),
@@ -162,7 +176,7 @@ void main() {
   });
 
   for (final routineId in <int?>[null, 99]) {
-    testWidgets('sessions remain visible with no routines (routine: $routineId)', (tester) async {
+    testCalendar('sessions remain visible with no routines (routine: $routineId)', (tester) async {
       await tester.pumpWidget(
         renderWidget(
           dailyBuckets: const {},
@@ -170,7 +184,7 @@ void main() {
           sessions: [
             WorkoutSession(
               routineId: routineId,
-              datetimeStart: today.add(const Duration(hours: 9)),
+              datetimeStart: at(9),
             ),
           ],
         ),
@@ -181,13 +195,13 @@ void main() {
     });
   }
 
-  testWidgets('the calendar updates when a session loses its routine', (tester) async {
+  testCalendar('the calendar updates when a session loses its routine', (tester) async {
     final controller = StreamController<List<WorkoutSession>>();
     addTearDown(() => unawaited(controller.close()));
     final session = WorkoutSession(
       id: 'preserved-session',
       routineId: getTestRoutine().id,
-      datetimeStart: today.add(const Duration(hours: 9)),
+      datetimeStart: at(9),
     );
 
     await tester.pumpWidget(
@@ -205,7 +219,7 @@ void main() {
     expect(find.textContaining('Impression: Neutral'), findsNothing);
   });
 
-  testWidgets('waits for the session stream before showing the calendar', (tester) async {
+  testCalendar('waits for the session stream before showing the calendar', (tester) async {
     final controller = StreamController<List<WorkoutSession>>();
     addTearDown(() => unawaited(controller.close()));
 
@@ -223,7 +237,7 @@ void main() {
     expect(find.text('Workout session'), findsNothing);
   });
 
-  testWidgets('shows an error when the session stream fails', (tester) async {
+  testCalendar('shows an error when the session stream fails', (tester) async {
     await tester.pumpWidget(
       renderWidget(
         dailyBuckets: const {},
@@ -237,7 +251,7 @@ void main() {
     expect(find.byType(BoxedProgressIndicator), findsNothing);
   });
 
-  testWidgets('a day of readings is one event, not one per reading', (tester) async {
+  testCalendar('a day of readings is one event, not one per reading', (tester) async {
     await tester.pumpWidget(
       renderWidget(
         categories: [bodyWeight],
@@ -252,7 +266,7 @@ void main() {
     expect(find.text('80 kg'), findsOneWidget);
   });
 
-  testWidgets('body weight is shown in the unit of the profile', (tester) async {
+  testCalendar('body weight is shown in the unit of the profile', (tester) async {
     await tester.pumpWidget(
       renderWidget(
         categories: [bodyWeight],
@@ -268,7 +282,7 @@ void main() {
     expect(find.text('176.37 lb'), findsOneWidget);
   });
 
-  testWidgets('another measurement is named and shown in its category unit', (tester) async {
+  testCalendar('another measurement is named and shown in its category unit', (tester) async {
     final biceps = MeasurementCategory(id: 'biceps', name: 'Biceps', unit: 'cm');
 
     await tester.pumpWidget(
@@ -291,7 +305,7 @@ void main() {
   // depends on the zone the test machine runs in
   WorkoutSession sessionAtMidnight() => WorkoutSession(routineId: 1, datetimeStart: today.toUtc());
 
-  testWidgets('a session counts towards the day it is on in the owner zone', (tester) async {
+  testCalendar('a session counts towards the day it is on in the owner zone', (tester) async {
     await tester.pumpWidget(
       renderWidget(
         dailyBuckets: const {},
@@ -304,7 +318,7 @@ void main() {
     expect(find.textContaining('Impression'), findsOneWidget);
   });
 
-  testWidgets('the same session is the day before in a zone far enough west', (tester) async {
+  testCalendar('the same session is the day before in a zone far enough west', (tester) async {
     await tester.pumpWidget(
       renderWidget(
         dailyBuckets: const {},
@@ -317,10 +331,10 @@ void main() {
     expect(find.textContaining('Impression'), findsNothing);
   });
 
-  testWidgets('a profile without a zone falls back to the device day', (tester) async {
+  testCalendar('a profile without a zone falls back to the device day', (tester) async {
     final session = WorkoutSession(
       routineId: 1,
-      datetimeStart: today.add(const Duration(hours: 12)),
+      datetimeStart: at(12),
     );
 
     await tester.pumpWidget(
@@ -331,11 +345,11 @@ void main() {
     expect(find.textContaining('Impression'), findsOneWidget);
   });
 
-  testWidgets('a finished session shows when it ran', (tester) async {
+  testCalendar('a finished session shows when it ran', (tester) async {
     final session = WorkoutSession(
       routineId: 1,
-      datetimeStart: today.add(const Duration(hours: 10)),
-      datetimeEnd: today.add(const Duration(hours: 11, minutes: 30)),
+      datetimeStart: at(10),
+      datetimeEnd: at(11, 30),
     );
 
     await tester.pumpWidget(renderWidget(dailyBuckets: const {}, sessions: [session]));
@@ -344,7 +358,7 @@ void main() {
     expect(find.textContaining('(10:00 - 11:30)'), findsOneWidget);
   });
 
-  testWidgets('a day of diary entries is one event with the calories of the day', (tester) async {
+  testCalendar('a day of diary entries is one event with the calories of the day', (tester) async {
     LogItem entry(DateTime datetime, num amount) => LogItem(
       ingredientId: 1,
       ingredient: ingredient1,
@@ -359,10 +373,10 @@ void main() {
       startDate: today,
       diaryEntries: [
         // ingredient1 has 500 kcal per 100 g
-        entry(today.add(const Duration(hours: 8)), 100),
-        entry(today.add(const Duration(hours: 19)), 50),
+        entry(at(8), 100),
+        entry(at(19), 50),
         // Another day, not part of today's sum
-        entry(today.add(const Duration(days: 1, hours: 8)), 100),
+        entry(DateTime(today.year, today.month, today.day + 1, 8), 100),
       ],
     );
 
@@ -373,7 +387,7 @@ void main() {
     expect(find.text('Nutritional diary'), findsOneWidget);
   });
 
-  testWidgets('tapping another day lists that day', (tester) async {
+  testCalendar('tapping another day lists that day', (tester) async {
     // A day of the current month that is not today, so it is on the page
     final other = DateTime(today.year, today.month, today.day == 1 ? 2 : 1);
     await tester.pumpWidget(
@@ -395,7 +409,7 @@ void main() {
     expect(find.text('80 kg'), findsNothing);
   });
 
-  testWidgets('a selected range lists the events of every day in it', (tester) async {
+  testCalendar('a selected range lists the events of every day in it', (tester) async {
     // A fixed day mid-month, so the whole range is on the first page
     await withClock(Clock.fixed(DateTime(2026, 3, 10, 12)), () async {
       DateTime day(int d) => DateTime(2026, 3, d);
