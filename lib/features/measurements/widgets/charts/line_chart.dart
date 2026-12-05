@@ -20,7 +20,6 @@ import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/charts.dart';
 import 'package:wger/core/consts.dart';
@@ -249,9 +248,7 @@ class MeasurementChartWidgetFl extends StatelessWidget {
             }
             final msSinceEpoch = touchedSpot.x.toInt();
             final DateTime date = DateTime.fromMillisecondsSinceEpoch(touchedSpot.x.toInt());
-            final dateStr = DateFormat.Md(
-              Localizations.localeOf(context).languageCode,
-            ).format(date);
+            final dateStr = localizedDayMonth(context).format(date);
 
             // Check if this is an interpolated point (milliseconds ending with 123)
             final bool isInterpolated = msSinceEpoch % 1000 == INTERPOLATION_MARKER;
@@ -361,7 +358,7 @@ class MeasurementChartWidgetFl extends StatelessWidget {
                 );
               }
               return Text(
-                DateFormat.Md(Localizations.localeOf(context).languageCode).format(date),
+                localizedDayMonth(context).format(date),
               );
             },
             interval: dates.isNotEmpty

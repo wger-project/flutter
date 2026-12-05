@@ -19,7 +19,6 @@
 import 'dart:math';
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/formatting/formatting.dart';
 import 'package:wger/features/measurements/charts/colors.dart';
@@ -55,9 +54,7 @@ class MeasurementStackedBarChartWidgetFl extends StatelessWidget {
   BarTouchData tooltipData(BuildContext context) {
     return barTooltipData(context, _entries.length, (groupIndex, rod) {
       final entry = _entries[groupIndex];
-      final dateStr = DateFormat.Md(
-        Localizations.localeOf(context).languageCode,
-      ).format(entry.date);
+      final dateStr = localizedDayMonth(context).format(entry.date);
       final parts = [
         for (final (index, value) in entry.values.indexed)
           if (value != null) '${_labels[index]}: ${measurementValue(context, value, _unit)}',

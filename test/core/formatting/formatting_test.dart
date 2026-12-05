@@ -19,6 +19,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/formatting/formatting.dart';
+import 'package:wger/l10n/generated/app_localizations.dart';
+import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -208,6 +210,115 @@ void main() {
     testWidgets('speaks the locale it is read in', (tester) async {
       expect(await phraseFor(tester, 0, locale: 'de'), 'heute');
       expect(await phraseFor(tester, 21, locale: 'de'), 'vor 3 Wochen');
+    });
+  });
+
+  group('localizedDate', () {
+    // 25 October can only be read one way, so whether the day or the month
+    // comes first shows in the first two characters whatever the padding is
+    final date = DateTime(2026, 10, 25);
+
+    /// [localizedDate] of [date] in an app shown in [appLocale], on a device
+    /// set to [deviceLocale].
+    Future<String> dateFor(
+      WidgetTester tester, {
+      required Locale deviceLocale,
+      Locale appLocale = const Locale('en'),
+    }) async {
+      tester.platformDispatcher.localeTestValue = deviceLocale;
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+      late String text;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: appLocale,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              text = localizedDate(context).format(date);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return text;
+    }
+
+    testWidgets('writes the day first on a device set to English (Australia)', (tester) async {
+      final text = await dateFor(tester, deviceLocale: const Locale('en', 'AU'));
+
+      expect(text, startsWith('25'));
+    });
+
+    testWidgets('keeps the month first on a device set to English (US)', (tester) async {
+      final text = await dateFor(tester, deviceLocale: const Locale('en', 'US'));
+
+      expect(text, startsWith('10'));
+    });
+
+    testWidgets('falls back to the app locale when the device speaks another language', (
+      tester,
+    ) async {
+      final text = await dateFor(tester, deviceLocale: const Locale('de', 'DE'));
+
+      expect(text, startsWith('10'));
+    });
+  });
+
+    group('localizedDayMonth', () {
+    final date = DateTime(2026, 10, 25);
+
+    Future<String> dayMonthFor(WidgetTester tester, {required Locale deviceLocale}) async {
+      tester.platformDispatcher.localeTestValue = deviceLocale;
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+      late String text;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              text = localizedDayMonth(context).format(date);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return text;
+    }
+
+    testWidgets('writes the day first on a device set to English (Australia)', (tester) async {
+      final text = await dayMonthFor(tester, deviceLocale: const Locale('en', 'AU'));
+
+      expect(text, startsWith('25'));
+    });
+
+    testWidgets('keeps the month first on a device set to English (US)', (tester) async {
+      final text = await dayMonthFor(tester, deviceLocale: const Locale('en', 'US'));
+
+      expect(text, startsWith('10'));
+    });
+  });
+
+  group('dateLocale', () {
+    test('keeps the region of a device that speaks the app language', () {
+      expect(
+        dateLocale(const Locale('en'), const Locale('en', 'AU')),
+        const Locale('en', 'AU'),
+      );
+    });
+
+    test('falls back to the app locale when the languages differ', () {
+      expect(dateLocale(const Locale('en'), const Locale('de', 'DE')), const Locale('en'));
+    });
+
+    test('is the app locale when the device has no region', () {
+      expect(dateLocale(const Locale('en'), const Locale('en')), const Locale('en'));
     });
   });
 }
