@@ -134,9 +134,10 @@ void main() {
     // one crashes the submission on the missing description
     await pumpStep(tester);
     await toggleTranslation(tester);
-    await pickLanguage(tester, testGerman);
-    await tester.enterText(field(0), 'Kniebeuge');
-    await tester.pumpAndSettle();
+    await fillTranslation(tester);
+    // The alternative names only reach the state on save
+    formKey.currentState!.save();
+    expect(container.read(addExerciseProvider).alternateNamesTrans, isNotEmpty);
 
     await toggleTranslation(tester);
 
