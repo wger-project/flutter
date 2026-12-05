@@ -32,9 +32,11 @@ import 'language_test.mocks.dart';
   SharedPreferencesAsync,
 ])
 void main() {
-  final mockSharedPreferences = MockSharedPreferencesAsync();
+  // Fresh per test: verify(...).called(n) counts every call on the mock
+  late MockSharedPreferencesAsync mockSharedPreferences;
 
   setUp(() {
+    mockSharedPreferences = MockSharedPreferencesAsync();
     when(mockSharedPreferences.getBool(any)).thenAnswer((_) async => null);
     when(mockSharedPreferences.getString(any)).thenAnswer((_) async => null);
     when(
