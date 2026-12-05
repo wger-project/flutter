@@ -83,6 +83,18 @@ void main() {
     expect(tester.view.physicalSize, const Size(1170, 2532));
   });
 
+  testWidgets('hands the scaffold messenger key to the app', (tester) async {
+    final key = GlobalKey<ScaffoldMessengerState>();
+
+    await pumpApp(tester, const _Probe(), scaffoldMessengerKey: key);
+
+    expect(key.currentState, isNotNull);
+  });
+
+  testWidgets('refuses a pixel ratio without a size', (tester) async {
+    await expectLater(pumpApp(tester, const _Probe(), devicePixelRatio: 3), throwsAssertionError);
+  });
+
   testWidgets('pumpRoute opens the screen as a pushed route with its arguments', (tester) async {
     await pumpRoute(tester, (_) => const Scaffold(body: _Probe()), arguments: 'id-1');
 

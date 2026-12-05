@@ -12,6 +12,7 @@ on:
       - 'lib/l10n/*.arb'
       - 'test/fixtures/**'
       - 'test/**/goldens/**'
+      - 'assets/**'
       - 'dart_test.yaml'
       - 'build.yaml'
       - 'l10n.yaml'
@@ -24,6 +25,7 @@ on:
       - 'lib/l10n/*.arb'
       - 'test/fixtures/**'
       - 'test/**/goldens/**'
+      - 'assets/**'
       - 'dart_test.yaml'
       - 'build.yaml'
       - 'l10n.yaml'
@@ -68,8 +70,10 @@ jobs:
       #
       # Generated code (l10n, json_serializable, freezed, drift) and the drift
       # table declarations, which only the code generator reads, are removed
-      # from the coverage, they would only distort the number. Not every shard
-      # loads a file for every pattern, hence --ignore-errors unused.
+      # from the coverage, they would only distort the number. Every shard loads
+      # every file (sharding splits the tests inside each file);
+      # --ignore-errors unused only keeps a pattern that stops matching, e.g.
+      # once no freezed file is left, from failing the job.
       - name: Test app
         run: |
           flutter test --coverage --test-randomize-ordering-seed=random --total-shards 8 --shard-index ${{ matrix.shard }}

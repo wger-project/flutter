@@ -19,6 +19,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -87,8 +88,9 @@ void stubAuthBackend(http.Client client, {AuthBackendUris uris = const AuthBacke
 
 /// Persists a logged-in session, so the auth notifier auto-logs in on build.
 ///
-/// The token expires far enough in the future that no test trips the
-/// pre-emptive refresh unless it seeds its own.
+/// The token expires an hour after `clock.now()`, the clock the app checks it
+/// against, so no test trips the pre-emptive refresh unless it seeds its own,
+/// also under a fixed clock.
 Future<void> seedSavedLogin({
   String serverUrl = testServerUrl,
   String accessToken = 'access-token-12345',
@@ -97,7 +99,7 @@ Future<void> seedSavedLogin({
   await prefs.setString(PREFS_ACCESS_TOKEN, accessToken);
   await prefs.setInt(
     PREFS_ACCESS_EXPIRES_AT,
-    DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
+    clock.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
   );
   await prefs.setString(PREFS_SERVER_URL, serverUrl);
 }

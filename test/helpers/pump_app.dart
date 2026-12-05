@@ -72,7 +72,7 @@ Widget testApp(
 /// [size] is the logical size of the test view; it is applied through
 /// `tester.view` and reset when the test ends, so it can't leak into the next
 /// test the way `setSurfaceSize` does. Without it the test keeps the default
-/// 800x600. Pass `settle: false` to inspect the first frame or to settle
+/// 800x600; [devicePixelRatio] only applies together with [size]. Pass `settle: false` to inspect the first frame or to settle
 /// yourself (e.g. inside `mockNetworkImagesFor`).
 Future<void> pumpApp(
   WidgetTester tester,
@@ -83,10 +83,15 @@ Future<void> pumpApp(
   Map<String, WidgetBuilder> routes = const {},
   String? initialRoute,
   GlobalKey<NavigatorState>? navigatorKey,
+  GlobalKey<ScaffoldMessengerState>? scaffoldMessengerKey,
   Size? size,
   double devicePixelRatio = 1.0,
   bool settle = true,
 }) async {
+  assert(
+    size != null || devicePixelRatio == 1.0,
+    'devicePixelRatio only applies together with a size',
+  );
   if (size != null) {
     setTestViewSize(tester, size, devicePixelRatio: devicePixelRatio);
   }
@@ -100,6 +105,7 @@ Future<void> pumpApp(
       routes: routes,
       initialRoute: initialRoute,
       navigatorKey: navigatorKey,
+      scaffoldMessengerKey: scaffoldMessengerKey,
     ),
   );
   if (settle) {
