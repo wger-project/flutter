@@ -36,6 +36,26 @@ DateTime? firstDstDay(int year) {
   return null;
 }
 
+/// The first calendar day of [year] that the local zone makes 23 hours long,
+/// the switch to summer time, or null in a zone without daylight saving time.
+///
+/// For tests of code that measures elapsed time instead of calendar days:
+/// that comes up short only over this switch (in the southern hemisphere it
+/// is not the first one of the year, so [firstDstDay] won't do).
+DateTime? firstSpringForwardDay(int year) {
+  for (var day = DateTime(year); day.year == year; day = _next(day)) {
+    if (_next(day).difference(day) < const Duration(hours: 24)) {
+      return day;
+    }
+  }
+  return null;
+}
+
+/// [firstSpringForwardDay], failing the test where the zone has none.
+DateTime requireSpringForwardDay(int year) =>
+    firstSpringForwardDay(year) ??
+    fail('No daylight saving time in the local zone; run with e.g. TZ=Europe/Berlin');
+
 DateTime _next(DateTime day) => DateTime(day.year, day.month, day.day + 1);
 
 /// The `skip:` value for a test that needs [firstDstDay].

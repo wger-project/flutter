@@ -43,6 +43,7 @@ import 'package:wger/features/routines/screens/routine_screen.dart';
 import 'package:wger/features/routines/widgets/forms/routine.dart';
 
 import '../../../../../test_data/routines.dart';
+import '../../../../helpers/dst.dart';
 import '../../../../helpers/fake_connectivity.dart';
 import '../../../../helpers/pump_app.dart';
 import './routine_test.mocks.dart';
@@ -390,28 +391,32 @@ void main() {
     }
 
     // Callers pass local midnights from the date picker. Over the switch to
-    // summer time (Europe: 29 March 2026) such a range is an hour short of
-    // its calendar days, and must still count all of them.
+    // summer time such a range is an hour short of its calendar days, and
+    // must still count all of them. Built around the local zone's switch, so
+    // the tests hold in either hemisphere.
+    DateTime day(DateTime d, int offset) => DateTime(d.year, d.month, d.day + offset);
 
     testWidgets('two weeks over the switch to summer time are long enough', (tester) async {
-      expect(await save(tester, DateTime(2026, 3, 20), DateTime(2026, 4, 3)), isTrue);
+      final spring = requireSpringForwardDay(2026);
+      expect(await save(tester, day(spring, -3), day(spring, 11)), isTrue);
       expect(find.text(tooShort), findsNothing);
-    });
+    }, skip: dstSkip(2026) != false);
 
     testWidgets('a day short of two weeks is too short', (tester) async {
       expect(await save(tester, DateTime(2026, 5, 1), DateTime(2026, 5, 14)), isFalse);
       expect(find.text(tooShort), findsOne);
     });
 
-    testWidgets('exactly 17 weeks are allowed', (tester) async {
-      // 119 days, over the switch to summer time
-      expect(await save(tester, DateTime(2026, 3, 1), DateTime(2026, 6, 28)), isTrue);
-    });
+    testWidgets('exactly 17 weeks are allowed, also over the switch', (tester) async {
+      final start = day(requireSpringForwardDay(2026), -10);
+      expect(await save(tester, start, day(start, 119)), isTrue);
+    }, skip: dstSkip(2026) != false);
 
     testWidgets('a day over 17 weeks is too long, also over the switch', (tester) async {
       // 120 calendar days, but only 119 days and 23 hours of elapsed time
-      expect(await save(tester, DateTime(2026, 3, 1), DateTime(2026, 6, 29)), isFalse);
+      final start = day(requireSpringForwardDay(2026), -10);
+      expect(await save(tester, start, day(start, 120)), isFalse);
       expect(find.text(tooLong), findsOne);
-    });
+    }, skip: dstSkip(2026) != false);
   });
 }

@@ -27,6 +27,7 @@ import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/models/nutritional_values.dart';
 
 import '../../../../test_data/nutritional_plans.dart';
+import '../../../helpers/dst.dart';
 
 void main() {
   late NutritionalPlan plan;
@@ -254,15 +255,18 @@ void main() {
     });
 
     test('the 7 days are calendar days over the switch to summer time', () {
-      // Europe switches on 2026-03-29: 7 times 24 hours back from noon would
-      // end at 11:00 on the 24th, an hour short
-      final now = DateTime(2026, 3, 31, 12);
-      final plan = planWith([log(DateTime(2026, 3, 24, 11, 30)), log(DateTime(2026, 3, 31, 9))]);
+      // 7 times 24 hours back from noon would end at 11:00, an hour short
+      final spring = requireSpringForwardDay(2026);
+      final now = DateTime(spring.year, spring.month, spring.day + 2, 12);
+      final plan = planWith([
+        log(DateTime(spring.year, spring.month, spring.day - 5, 11, 30)),
+        log(DateTime(spring.year, spring.month, spring.day + 2, 9)),
+      ]);
 
       final average = withClock(Clock.fixed(now), () => plan.loggedNutritionalValues7DayAvg);
 
       expect(average.energy, closeTo(500 / 7, 0.001));
-    });
+    }, skip: dstSkip(2026));
 
     test('copyWith keeps an end date before the start, for the form to refuse', () {
       final plan = NutritionalPlan(
