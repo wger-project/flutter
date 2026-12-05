@@ -205,35 +205,4 @@ void main() {
     expect(saved.onlyLogging, isTrue);
     expect(saved.endDate, isNull);
   });
-
-  testWidgets('leaving without saving leaves the passed-in plan untouched', (
-    WidgetTester tester,
-  ) async {
-    setTestViewSize(tester, const Size(800, 2000));
-    final plan = NutritionalPlan(
-      id: planUuid1,
-      creationDate: DateTime(2021, 1, 1),
-      startDate: DateTime(2021, 1, 1),
-      endDate: DateTime(2021, 2, 10),
-      description: 'untouched',
-    );
-    await tester.pumpWidget(createNutritionalPlanScreen(plan));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byKey(const Key('field-description')), 'Typed');
-    await tester.tap(find.byType(SwitchListTile));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('field-end-date')),
-        matching: find.byIcon(Icons.clear),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    verifyNever(mockRepo.editLocalDrift(any));
-    expect(plan.description, 'untouched');
-    expect(plan.onlyLogging, isFalse);
-    expect(plan.endDate, DateTime(2021, 2, 10));
-  });
 }

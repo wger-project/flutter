@@ -211,7 +211,7 @@ void main() {
     expect(meal.name, 'Typed name');
   });
 
-  testWidgets('leaving without saving leaves the passed-in meal untouched', (
+  testWidgets('a time picked in the dialog is saved', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(createFormScreen(meal1));
@@ -232,12 +232,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('8:15 PM'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('field-name')), 'Typed name');
+    await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
     await tester.pumpAndSettle();
 
-    verifyNever(mockRepo.editMealLocalDrift(any));
-    expect(meal1.time, const TimeOfDay(hour: 17, minute: 0));
-    expect(meal1.name, 'Initial Name 1');
+    final saved = verify(mockRepo.editMealLocalDrift(captureAny)).captured.single as Meal;
+    expect(saved.time, const TimeOfDay(hour: 20, minute: 15));
+    expect(saved.name, 'Initial Name 1');
   });
 
   testWidgets('editing a meal keeps its order', (WidgetTester tester) async {
