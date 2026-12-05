@@ -67,20 +67,20 @@ void main() {
     expect(find.text('provider: shared'), findsOneWidget);
   });
 
-  group('size', () {
-    testWidgets('sets the logical size', (tester) async {
-      await pumpApp(tester, const _Probe(), size: const Size(390, 844), devicePixelRatio: 3);
-
-      expect(find.text('size: 390x844'), findsOneWidget);
-      expect(tester.view.physicalSize, const Size(1170, 2532));
+  testWidgets('sets the logical size and resets it when the test ends', (tester) async {
+    final physicalSize = tester.view.physicalSize;
+    final devicePixelRatio = tester.view.devicePixelRatio;
+    // Tear-downs run last registered first: this one runs after the reset
+    // the helper registers, in this test and not in whichever comes next
+    addTearDown(() {
+      expect(tester.view.physicalSize, physicalSize);
+      expect(tester.view.devicePixelRatio, devicePixelRatio);
     });
 
-    // Runs after the one above: a size that leaked would show here
-    testWidgets('is gone in the next test', (tester) async {
-      await pumpApp(tester, const _Probe());
+    await pumpApp(tester, const _Probe(), size: const Size(390, 844), devicePixelRatio: 3);
 
-      expect(find.text('size: 800x600'), findsOneWidget);
-    });
+    expect(find.text('size: 390x844'), findsOneWidget);
+    expect(tester.view.physicalSize, const Size(1170, 2532));
   });
 
   testWidgets('pumpRoute opens the screen as a pushed route with its arguments', (tester) async {
