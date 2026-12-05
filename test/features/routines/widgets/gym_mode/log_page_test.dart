@@ -280,6 +280,34 @@ void main() {
     });
 
     for (final fieldKey in ['logs-reps-widget', 'logs-weight-widget']) {
+      testWidgets('tapping the page background dismisses the keypad while editing $fieldKey', (
+        tester,
+      ) async {
+        seedLogPage(testdata.getTestRoutine());
+        await pumpLogPage(tester);
+
+        final field = find.descendant(
+          of: find.byKey(ValueKey(fieldKey)),
+          matching: find.byType(EditableText),
+        );
+        await tester.tap(field);
+        await tester.pump();
+        expect(tester.testTextInput.isVisible, isTrue);
+        tester.testTextInput.enterText('17');
+        await tester.pumpAndSettle();
+
+        // Tap the empty page margin beside the form card.
+        final card = tester.getRect(find.ancestor(of: field, matching: find.byType(Card)));
+        await tester.tapAt(
+          Offset((tester.getRect(find.byType(LogPage)).left + card.left) / 2, card.center.dy),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.testTextInput.isVisible, isFalse);
+        expect(tester.widget<EditableText>(field).controller.text, '17');
+        expect(storedLogs, isEmpty);
+      });
+
       testWidgets('save dismisses the keyboard after a successful write from $fieldKey', (
         tester,
       ) async {
