@@ -23,7 +23,6 @@ library;
 import 'dart:math';
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/formatting/formatting.dart';
 
@@ -95,7 +94,7 @@ AxisTitles _dateIndexTitles(BuildContext context, List<DateTime> dates) {
         if (spansYears) {
           return Text(localizedDate(context).format(date));
         }
-        return Text(DateFormat.Md(Localizations.localeOf(context).languageCode).format(date));
+        return Text(localizedDayMonth(context).format(date));
       },
     ),
   );

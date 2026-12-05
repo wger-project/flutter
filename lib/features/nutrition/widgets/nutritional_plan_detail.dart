@@ -19,6 +19,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wger/core/formatting/formatting.dart';
 import 'package:wger/features/measurements/models/unit_conversion.dart';
 import 'package:wger/features/measurements/providers/body_weight_provider.dart';
 import 'package:wger/features/measurements/providers/measurement_notifier.dart';
@@ -52,7 +53,7 @@ class NutritionalPlanDetailWidget extends riverpod.ConsumerWidget {
         : null;
 
     final i18n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = dateLocaleOf(context).toString();
     final startDateFormatted = DateFormat.yMd(locale).format(_nutritionalPlan.startDate);
 
     String dateDisplay;
