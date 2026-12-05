@@ -28,7 +28,7 @@ import 'package:wger/features/nutrition/models/meal.dart';
 import 'package:wger/features/nutrition/models/meal_item.dart';
 import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 
-@UseRowClass(NutritionalPlan)
+@UseRowClass(NutritionalPlan, constructor: 'fromDb')
 class NutritionalPlanTable extends Table {
   @override
   String get tableName => 'nutrition_nutritionplan';

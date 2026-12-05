@@ -264,6 +264,33 @@ void main() {
       expect(average.energy, closeTo(500 / 7, 0.001));
     });
 
+    test('copyWith keeps an end date before the start, for the form to refuse', () {
+      final plan = NutritionalPlan(
+        id: 'p1',
+        description: 'd',
+        startDate: DateTime(2026, 1, 1),
+        endDate: DateTime(2026, 2, 1),
+      );
+
+      final moved = plan.copyWith(startDate: DateTime(2026, 3, 1));
+
+      expect(moved.endDate, DateTime(2026, 2, 1));
+    });
+
+    test('a stored end date before the start is dropped when read', () {
+      final plan = NutritionalPlan.fromDb(
+        id: 'p1',
+        description: 'd',
+        creationDate: DateTime.utc(2026),
+        startDate: DateTime.utc(2026, 3, 1),
+        endDate: DateTime.utc(2026, 2, 1),
+        onlyLogging: false,
+        hasGoalCalories: false,
+      );
+
+      expect(plan.endDate, isNull);
+    });
+
     test('a new plan starts now', () {
       final now = DateTime(2026, 3, 10, 12);
 

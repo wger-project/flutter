@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:wger/core/consts.dart';
+import 'package:wger/core/widgets/datetime_input.dart';
 import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
@@ -99,6 +100,27 @@ void main() {
     final saved = verify(mockRepo.editLocalDrift(captureAny)).captured.single as NutritionalPlan;
     expect(saved.id, planUuid1);
     expect(saved.description, 'New description');
+  });
+
+  testWidgets('a start moved past the end date is refused instead of dropping the end', (
+    WidgetTester tester,
+  ) async {
+    setTestViewSize(tester, const Size(800, 2000));
+    await tester.pumpWidget(createNutritionalPlanScreen(plan1));
+    await tester.pumpAndSettle();
+
+    // plan1 ends on 2021-02-10
+    tester
+        .widget<DateInputWidget>(find.byKey(const Key('field-start-date')))
+        .onChanged(DateTime(2021, 3, 1));
+    await tester.pumpAndSettle();
+    expect(find.text('2/10/2021'), findsOneWidget, reason: 'The end date is still there');
+
+    await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('The end value cannot be before the start'), findsOneWidget);
+    verifyNever(mockRepo.editLocalDrift(any));
   });
 
   testWidgets('Goal macros survive a no-op save in a comma-decimal locale', (

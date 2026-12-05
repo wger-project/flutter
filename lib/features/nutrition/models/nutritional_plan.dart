@@ -83,7 +83,7 @@ class NutritionalPlan with _$NutritionalPlan {
     required this.description,
     DateTime? creationDate,
     required this.startDate,
-    DateTime? endDate,
+    this.endDate,
     this.onlyLogging = false,
     this.hasGoalCalories = false,
     this.goalEnergy,
@@ -93,11 +93,43 @@ class NutritionalPlan with _$NutritionalPlan {
     this.goalFiber,
     this.meals = const [],
     this.diaryEntries = const [],
-  }) : creationDate = creationDate ?? clock.now(),
-       endDate = _checkedEndDate(id, startDate, endDate);
+  }) : creationDate = creationDate ?? clock.now();
 
   /// Default for a new plan: starts today, open-ended, goals from the meals
   NutritionalPlan.empty() : this(description: '', startDate: clock.now());
+
+  /// Constructor used by Drift's generated row factory.
+  ///
+  /// Drops a stored end date before the start. Only here and not in the main
+  /// constructor: `copyWith` goes through that one, and the form must be able
+  /// to hold such a range so its validator can refuse it.
+  NutritionalPlan.fromDb({
+    required String id,
+    required String description,
+    required DateTime creationDate,
+    required DateTime startDate,
+    DateTime? endDate,
+    required bool onlyLogging,
+    int? goalEnergy,
+    int? goalProtein,
+    int? goalCarbohydrates,
+    int? goalFiber,
+    int? goalFat,
+    required bool hasGoalCalories,
+  }) : this(
+         id: id,
+         description: description,
+         creationDate: creationDate,
+         startDate: startDate,
+         endDate: _checkedEndDate(id, startDate, endDate),
+         onlyLogging: onlyLogging,
+         goalEnergy: goalEnergy,
+         goalProtein: goalProtein,
+         goalCarbohydrates: goalCarbohydrates,
+         goalFiber: goalFiber,
+         goalFat: goalFat,
+         hasGoalCalories: hasGoalCalories,
+       );
 
   /// Drops an end date before the start, the server would refuse the plan
   static DateTime? _checkedEndDate(String? id, DateTime startDate, DateTime? endDate) {
