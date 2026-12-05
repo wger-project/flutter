@@ -88,77 +88,82 @@ class LogPage extends ConsumerWidget {
         ? TextDecoration.lineThrough
         : TextDecoration.none;
 
-    return Column(
-      children: [
-        NavigationHeader(
-          setConfigData.exercise.getTranslation(languageCode).name,
-        ),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: Column(
+        children: [
+          NavigationHeader(
+            setConfigData.exercise.getTranslation(languageCode).name,
+          ),
 
-        Container(
-          color: theme.colorScheme.onInverseSurface,
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Center(
-            child: Column(
-              children: [
-                Column(
-                  children: [
-                    Text(
-                      setConfigData.textRepr,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        decoration: decorationStyle,
-                      ),
-                    ),
-                    if (setConfigData.type != SlotEntryType.normal)
+          Container(
+            color: theme.colorScheme.onInverseSurface,
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Center(
+              child: Column(
+                children: [
+                  Column(
+                    children: [
                       Text(
-                        setConfigData.type.name.toUpperCase(),
+                        setConfigData.textRepr,
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall?.copyWith(
+                        style: theme.textTheme.headlineMedium?.copyWith(
                           color: Theme.of(context).colorScheme.primary,
                           decoration: decorationStyle,
                         ),
                       ),
-                  ],
-                ),
-                Text(
-                  '${slotEntryPage.setIndex + 1} / ${page.slotPages.where((e) => e.type == SlotPageType.log).length}',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
+                      if (setConfigData.type != SlotEntryType.normal)
+                        Text(
+                          setConfigData.type.name.toUpperCase(),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            decoration: decorationStyle,
+                          ),
+                        ),
+                    ],
                   ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (setConfigData.exercise.showPlateCalculator) const LogsPlatesWidget(),
-        if (slotEntryPage.setConfigData!.comment.isNotEmpty)
-          Text(slotEntryPage.setConfigData!.comment, textAlign: TextAlign.center),
-        const SizedBox(height: 10),
-
-        // Overriding the log scope from here is handled in a follow-up, the
-        // settings currently only live in the gym mode options.
-        // _LogScopeControls(gymState: gymState),
-        Expanded(child: _buildPastLogs(pastLogs)),
-
-        Padding(
-          padding: const EdgeInsets.all(10),
-          child: Card(
-            color: Theme.of(context).colorScheme.inversePrimary,
-            // color: Theme.of(context).secondaryHeaderColor,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: LogFormWidget(
-                controller: _controller,
-                configData: setConfigData,
-                key: ValueKey('log-form-${slotEntryPage.key}'),
+                  Text(
+                    '${slotEntryPage.setIndex + 1} / ${page.slotPages.where((e) => e.type == SlotPageType.log).length}',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
             ),
           ),
-        ),
-        NavigationFooter(_controller),
-      ],
+          if (setConfigData.exercise.showPlateCalculator) const LogsPlatesWidget(),
+          if (slotEntryPage.setConfigData!.comment.isNotEmpty)
+            Text(slotEntryPage.setConfigData!.comment, textAlign: TextAlign.center),
+          const SizedBox(height: 10),
+
+          // Overriding the log scope from here is handled in a follow-up, the
+          // settings currently only live in the gym mode options.
+          // _LogScopeControls(gymState: gymState),
+          Expanded(child: _buildPastLogs(pastLogs)),
+
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Card(
+              color: Theme.of(context).colorScheme.inversePrimary,
+              // color: Theme.of(context).secondaryHeaderColor,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: LogFormWidget(
+                  controller: _controller,
+                  configData: setConfigData,
+                  key: ValueKey('log-form-${slotEntryPage.key}'),
+                ),
+              ),
+            ),
+          ),
+          NavigationFooter(_controller),
+        ],
+      ),
     );
   }
 
