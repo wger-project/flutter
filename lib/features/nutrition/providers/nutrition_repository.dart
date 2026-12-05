@@ -58,12 +58,12 @@ class NutritionRepository {
   }
 
   /// Inserts a nutritional plan into the local Drift table. If [plan] has no
-  /// id, Drift mints one and writes it back to `plan.id` so the caller can
+  /// id, Drift mints one; the returned copy carries it so the caller can
   /// reference it immediately (e.g. to add child meals in the same flow).
-  Future<void> addPlanLocalDrift(NutritionalPlan plan) async {
+  Future<NutritionalPlan> addPlanLocalDrift(NutritionalPlan plan) async {
     _logger.finer('Inserting local nutritional plan');
     final inserted = await _db.into(_db.nutritionalPlanTable).insertReturning(plan.toCompanion());
-    plan.id = inserted.id;
+    return plan.copyWith(id: inserted.id);
   }
 
   /// Updates a nutritional plan via the local Drift table. PowerSync's CRUD
@@ -161,40 +161,41 @@ class NutritionRepository {
       ing.weightUnits = weightUnitsByIngredient[ing.id] ?? const [];
     }
     for (final entry in itemsByMeal.entries) {
-      final meal = meals[entry.key]!;
-      meal.mealItems = entry.value.values.toList()..sort((a, b) => a.order.compareTo(b.order));
-      for (final item in meal.mealItems) {
-        // Ingredient stays null when the JOIN found no matching row,
-        // PowerSync will pull it down and the watcher will re-emit.
-        final ing = ingredients[item.ingredientId];
-        item.ingredient = ing;
-        if (ing != null && item.weightUnitId != null) {
-          item.weightUnitObj = ing.weightUnits.firstWhereOrNull(
-            (w) => w.id == item.weightUnitId,
+      final items = entry.value.values.toList()..sort((a, b) => a.order.compareTo(b.order));
+      meals[entry.key] = meals[entry.key]!.copyWith(
+        mealItems: items.map((item) {
+          // Ingredient stays null when the JOIN found no matching row,
+          // PowerSync will pull it down and the watcher will re-emit.
+          final ing = ingredients[item.ingredientId];
+          return item.copyWith(
+            ingredient: ing,
+            weightUnitObj: ing != null && item.weightUnitId != null
+                ? ing.weightUnits.firstWhereOrNull((w) => w.id == item.weightUnitId)
+                : null,
           );
-        }
-      }
+        }).toList(),
+      );
     }
 
     return meals.values.toList();
   }
 
   /// Inserts a meal into the local Drift table. The caller must have set
-  /// [Meal.planId]; if [Meal.id] is null Drift mints one and writes it back
-  /// to [meal] so the caller can reference it immediately. The `order` is
+  /// [Meal.planId]; if [Meal.id] is null Drift mints one, the returned copy
+  /// carries it so the caller can reference it immediately. The `order` is
   /// computed here as `MAX(order) + 1` over the plan's existing meals so
   /// that newly added meals land at the bottom of the ordering.
-  Future<void> addMealLocalDrift(Meal meal) async {
+  Future<Meal> addMealLocalDrift(Meal meal) async {
     final maxOrder =
         await (_db.selectOnly(_db.mealTable)
               ..addColumns([_db.mealTable.order.max()])
               ..where(_db.mealTable.planId.equals(meal.planId)))
             .map((row) => row.read(_db.mealTable.order.max()))
             .getSingleOrNull();
-    meal.order = (maxOrder ?? 0) + 1;
-    _logger.finer('Inserting local meal (order=${meal.order})');
-    final inserted = await _db.into(_db.mealTable).insertReturning(meal.toCompanion());
-    meal.id = inserted.id;
+    final ordered = meal.copyWith(order: (maxOrder ?? 0) + 1);
+    _logger.finer('Inserting local meal (order=${ordered.order})');
+    final inserted = await _db.into(_db.mealTable).insertReturning(ordered.toCompanion());
+    return ordered.copyWith(id: inserted.id);
   }
 
   /// Updates a meal via the local Drift table. PowerSync's CRUD queue picks
@@ -219,19 +220,19 @@ class NutritionRepository {
 
   /// Inserts a meal item into the local Drift table. The caller must have
   /// set [MealItem.mealId] (parent meal's UUID); if [MealItem.id] is null
-  /// Drift mints one and writes it back. `order` is computed here as
-  /// `MAX(order) + 1` over the meal's existing items.
-  Future<void> addMealItemLocalDrift(MealItem item) async {
+  /// Drift mints one, the returned copy carries it. `order` is computed here
+  /// as `MAX(order) + 1` over the meal's existing items.
+  Future<MealItem> addMealItemLocalDrift(MealItem item) async {
     final maxOrder =
         await (_db.selectOnly(_db.mealItemTable)
               ..addColumns([_db.mealItemTable.order.max()])
               ..where(_db.mealItemTable.mealId.equals(item.mealId)))
             .map((row) => row.read(_db.mealItemTable.order.max()))
             .getSingleOrNull();
-    item.order = (maxOrder ?? 0) + 1;
-    _logger.finer('Inserting local meal item (order=${item.order})');
-    final inserted = await _db.into(_db.mealItemTable).insertReturning(item.toCompanion());
-    item.id = inserted.id;
+    final ordered = item.copyWith(order: (maxOrder ?? 0) + 1);
+    _logger.finer('Inserting local meal item (order=${ordered.order})');
+    final inserted = await _db.into(_db.mealItemTable).insertReturning(ordered.toCompanion());
+    return ordered.copyWith(id: inserted.id);
   }
 
   /// Updates a meal item via the local Drift table. PowerSync picks the
@@ -307,19 +308,17 @@ class NutritionRepository {
     for (final ing in ingredients.values) {
       ing.weightUnits = weightUnitsByIngredient[ing.id] ?? const [];
     }
-    for (final log in logs.values) {
+    return logs.values.map((log) {
       // Ingredient stays null when the JOIN found no matching row,
       // PowerSync will pull it down and the watcher will re-emit.
       final ing = ingredients[log.ingredientId];
-      log.ingredient = ing;
-      if (ing != null && log.weightUnitId != null) {
-        log.weightUnitObj = ing.weightUnits.firstWhereOrNull(
-          (w) => w.id == log.weightUnitId,
-        );
-      }
-    }
-
-    return logs.values.toList();
+      return log.copyWith(
+        ingredient: ing,
+        weightUnitObj: ing != null && log.weightUnitId != null
+            ? ing.weightUnits.firstWhereOrNull((w) => w.id == log.weightUnitId)
+            : null,
+      );
+    }).toList();
   }
 
   /// Inserts a new diary entry

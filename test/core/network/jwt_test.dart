@@ -18,18 +18,13 @@
 
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wger/core/network/jwt.dart';
 
-void main() {
-  /// Builds a JWT-shaped string with the given payload (signature is a sham,
-  /// we only ever decode the middle segment).
-  String makeJwt(Map<String, dynamic> payload) {
-    String enc(Map<String, dynamic> m) =>
-        base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
-    return '${enc({'alg': 'HS256', 'typ': 'JWT'})}.${enc(payload)}.signature';
-  }
+import '../../helpers/fake_auth_backend.dart';
 
+void main() {
   group('decodeJwtPayload', () {
     test('decodes the middle segment into a map', () {
       final jwt = makeJwt({'sub': '42', 'exp': 1700000000});
@@ -86,10 +81,14 @@ void main() {
   group('jwtExpOnLocalClock', () {
     test('anchors the token lifetime to the local clock', () {
       // iat/exp lie far in the past; only their 600 s difference may matter.
-      final result = jwtExpOnLocalClock({'iat': 1700000000, 'exp': 1700000600});
+      final now = DateTime.utc(2026, 3, 7, 18, 30);
+      final result = withClock(
+        Clock.fixed(now),
+        () => jwtExpOnLocalClock({'iat': 1700000000, 'exp': 1700000600}),
+      );
 
-      final expected = DateTime.now().toUtc().add(const Duration(seconds: 600));
-      expect(result!.difference(expected).abs(), lessThan(const Duration(seconds: 5)));
+      expect(result, DateTime.utc(2026, 3, 7, 18, 40));
+      expect(result!.isUtc, isTrue);
     });
 
     test('falls back to the absolute exp when iat is missing', () {

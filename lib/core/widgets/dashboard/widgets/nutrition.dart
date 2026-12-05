@@ -28,7 +28,8 @@ import 'package:wger/features/nutrition/providers/nutrition_notifier.dart';
 import 'package:wger/features/nutrition/screens/log_meals_screen.dart';
 import 'package:wger/features/nutrition/screens/nutritional_plan_screen.dart';
 import 'package:wger/features/nutrition/widgets/charts.dart';
-import 'package:wger/features/nutrition/widgets/forms.dart';
+import 'package:wger/features/nutrition/widgets/forms/ingredient.dart';
+import 'package:wger/features/nutrition/widgets/forms/plan.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
 class DashboardNutritionWidget extends ConsumerWidget {
@@ -96,7 +97,7 @@ class DashboardNutritionWidget extends ConsumerWidget {
             child: NothingFound(
               i18n.noNutritionalPlans,
               i18n.newNutritionalPlan,
-              PlanForm(),
+              const PlanForm(),
             ),
           );
         }

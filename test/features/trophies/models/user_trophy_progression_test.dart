@@ -17,7 +17,6 @@
  */
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wger/features/trophies/models/trophy.dart';
 import 'package:wger/features/trophies/models/user_trophy_progression.dart';
 
 void main() {
@@ -57,41 +56,6 @@ void main() {
       expect(utp.currentValue, 12.5);
       expect(utp.targetValue, 100);
       expect(utp.progressDisplay, '12.5/100');
-    });
-
-    test('toJson returns expected map', () {
-      final trophy = Trophy(
-        id: 2,
-        uuid: '00000000-0000-0000-0000-000000000000',
-        name: 'Progressor',
-        description: 'Progressive trophy',
-        image: 'https://example.org/prog.png',
-        type: TrophyType.time,
-        isHidden: true,
-        isProgressive: false,
-      );
-
-      final earnedAt = DateTime.parse('2020-01-02T15:04:05Z').toLocal();
-
-      final utp = UserTrophyProgression(
-        trophy: trophy,
-        isEarned: true,
-        earnedAt: earnedAt,
-        progress: 75,
-        currentValue: 75,
-        targetValue: 100,
-        progressDisplay: '75/100',
-      );
-
-      final json = utp.toJson();
-
-      expect(json['trophy'], same(trophy));
-      expect(json['is_earned'], true);
-      expect(json['earned_at'], earnedAt.toIso8601String());
-      expect(json['progress'], 75);
-      expect(json['current_value'], 75);
-      expect(json['target_value'], 100);
-      expect(json['progress_display'], '75/100');
     });
   });
 }

@@ -17,68 +17,77 @@
  */
 
 import 'package:drift/drift.dart' as drift;
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:wger/database/powersync/database.dart';
 import 'package:wger/features/nutrition/models/ingredient.dart';
 import 'package:wger/features/nutrition/models/ingredient_weight_unit.dart';
 import 'package:wger/features/nutrition/models/nutritional_values.dart';
 
-class MealItem {
+part 'meal_item.freezed.dart';
+
+@freezed
+class MealItem with _$MealItem {
   /// Client-generated UUID, is `null` only before the first persist
-  String? id;
+  final String? id;
 
   /// FK to the parent meal, the meal's UUID, not the server-side integer PK.
-  late String mealId;
+  ///
+  /// Empty while the item isn't attached to a meal yet (e.g. the draft of
+  /// the ingredient form); `NutritionNotifier.addMealItem` sets it.
+  final String mealId;
 
-  late int ingredientId;
+  final int ingredientId;
 
   /// Nullable because of the way powersync works. This will be only the case
   /// in the time between setting the ingredient ID (e.g. while editing a meal)
   /// and when the sync comes from the server and the provider can load the
   /// ingredient.Callers must treat null as "data still arriving" rather than
   /// as an error.
-  Ingredient? ingredient;
+  final Ingredient? ingredient;
 
-  int? weightUnitId;
+  final int? weightUnitId;
 
-  IngredientWeightUnit? weightUnitObj;
+  final IngredientWeightUnit? weightUnitObj;
 
-  late num amount;
+  final num amount;
 
   /// Server-side ordering inside the meal. Replicated down for completeness;
   /// the client computes new values as `MAX(order) + 1` on insert.
-  int order = 1;
+  final int order;
 
   MealItem({
     this.id,
-    String? mealId,
+    this.mealId = '',
     required this.ingredientId,
+    this.ingredient,
     this.weightUnitId,
+    this.weightUnitObj,
     required this.amount,
-    Ingredient? ingredient,
-  }) {
-    if (mealId != null) {
-      this.mealId = mealId;
-    }
-    if (ingredient != null) {
-      this.ingredient = ingredient;
-      ingredientId = ingredient.id;
-    }
-  }
+    this.order = 1,
+  });
 
-  MealItem.empty();
+  /// Placeholder before the user picked an ingredient and typed an amount
+  MealItem.empty() : this(ingredientId: 0, amount: 0);
 
   /// Constructor used by Drift's generated row factory.
   ///
   /// The hydrated [ingredient]/[weightUnitObj] are filled in by the repository
   /// after a JOIN; instances built here have only the FK ids set.
   MealItem.fromDrift({
-    this.id,
-    required this.mealId,
-    required this.ingredientId,
-    this.weightUnitId,
-    required this.order,
-    required double this.amount,
-  });
+    String? id,
+    required String mealId,
+    required int ingredientId,
+    int? weightUnitId,
+    required int order,
+    required double amount,
+  }) : this(
+         id: id,
+         mealId: mealId,
+         ingredientId: ingredientId,
+         weightUnitId: weightUnitId,
+         order: order,
+         amount: amount,
+       );
 
   /// Drift companion for inserts/updates against `nutrition_mealitem`.
   ///
@@ -110,26 +119,5 @@ class MealItem {
     }
     final weight = weightUnitObj == null ? amount : amount * weightUnitObj!.grams;
     return ing.nutritionalValues / (100 / weight);
-  }
-
-  MealItem copyWith({
-    String? id,
-    String? mealId,
-    int? ingredientId,
-    int? weightUnitId,
-    num? amount,
-    Ingredient? ingredient,
-    IngredientWeightUnit? weightUnitObj,
-  }) {
-    final m = MealItem(
-      id: id ?? this.id,
-      mealId: mealId ?? this.mealId,
-      ingredientId: ingredientId ?? this.ingredientId,
-      weightUnitId: weightUnitId ?? this.weightUnitId,
-      amount: amount ?? this.amount,
-      ingredient: ingredient ?? this.ingredient,
-    );
-    m.weightUnitObj = weightUnitObj ?? this.weightUnitObj;
-    return m;
   }
 }

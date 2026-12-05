@@ -24,6 +24,8 @@ import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/widgets/gym_mode/elapsed_time.dart';
 
+import '../../../../helpers/pump_app.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -43,13 +45,11 @@ void main() {
 
   Future<void> pumpTimer(WidgetTester tester) async {
     await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(
-          home: Scaffold(
-            body: ElapsedWorkoutTimer(),
-          ),
+      testApp(
+        const Scaffold(
+          body: ElapsedWorkoutTimer(),
         ),
+        container: container,
       ),
     );
   }

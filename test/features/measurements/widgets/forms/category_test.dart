@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -29,13 +28,12 @@ import 'package:wger/features/measurements/models/measurement_calculation.dart';
 import 'package:wger/features/measurements/models/measurement_category.dart';
 import 'package:wger/features/measurements/providers/measurement_repository.dart';
 import 'package:wger/features/measurements/widgets/forms/category.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/exercises.dart';
 import '../../../../../test_data/measurements.dart';
 import '../../../../helpers/fake_auth_environment.dart';
 import '../../../../helpers/measurement_repository_stubs.dart';
+import '../../../../helpers/pump_app.dart';
 import 'category_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository, ExerciseRepository, UserProfileRepository])
@@ -62,17 +60,13 @@ void main() {
   /// The form as the app shows it: the screen hands it the space and the form
   /// brings its own scrolling, see FormScreenArguments.hasListView
   Widget wrap(Widget child) {
-    return ProviderScope(
+    return testApp(
+      Scaffold(body: child),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockRepo),
         exerciseRepositoryProvider.overrideWithValue(mockExerciseRepo),
         userProfileRepositoryProvider.overrideWithValue(mockProfileRepo),
       ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: child),
-      ),
     );
   }
 
@@ -81,18 +75,20 @@ void main() {
       await tester.pumpWidget(wrap(const MeasurementCategoryForm()));
       await tester.pumpAndSettle();
 
-      // Tap save without entering any text
+      // Fill the unit but leave the name empty, so only the name can complain
+      await tester.enterText(find.byType(TextFormField).at(1), 'cm');
       await tester.tap(find.byType(ElevatedButton));
       await tester.pumpAndSettle();
 
-      // Check for validation errors.
-      final error = find.byWidgetPredicate((widget) {
-        if (widget is TextField) {
-          return widget.decoration?.errorText != null;
-        }
-        return false;
-      });
-      expect(error, findsAtLeastNWidgets(1));
+      expect(
+        find.descendant(
+          of: find.byType(TextFormField).first,
+          matching: find.text('Please enter a value'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Please enter a value'), findsOneWidget);
+      verifyNever(mockRepo.addLocalDriftCategory(any));
     });
 
     testWidgets('empty unit field fails validation', (tester) async {
@@ -104,8 +100,15 @@ void main() {
       await tester.tap(find.byType(ElevatedButton));
       await tester.pumpAndSettle();
 
-      // still on same screen
-      expect(find.byType(MeasurementCategoryForm), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(TextFormField).at(1),
+          matching: find.text('Please enter a value'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Please enter a value'), findsOneWidget);
+      verifyNever(mockRepo.addLocalDriftCategory(any));
     });
 
     testWidgets('the metric type is not offered', (tester) async {

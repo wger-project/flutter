@@ -18,6 +18,7 @@
 
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/formatting/formatting.dart';
@@ -109,7 +110,7 @@ class _MeasurementHeatmapWidgetFlState extends State<MeasurementHeatmapWidgetFl>
     if (selected == null) {
       // The grid is whole weeks and its last one usually runs past today, so
       // the span it covers ends today rather than on that Sunday
-      final today = DateTime.now();
+      final today = clock.now();
       final last = grid.dayAt(grid.weeks - 1, DateTime.daysPerWeek - 1);
       final end = last.isAfter(today) ? today : last;
       return '${dateFormat.format(grid.start)} - ${dateFormat.format(end)}';
@@ -212,7 +213,7 @@ class _HeatmapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..style = PaintingStyle.fill;
-    final today = DateTime.now();
+    final today = clock.now();
     final endOfToday = DateTime(today.year, today.month, today.day);
 
     for (var week = 0; week < grid.weeks; week++) {

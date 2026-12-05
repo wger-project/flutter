@@ -16,17 +16,22 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:ui';
 
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:wger/features/routines/notifications/workout_notification_content.dart';
 import 'package:wger/features/routines/notifications/workout_notification_service.dart';
+import 'package:wger/l10n/generated/app_localizations_en.dart';
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
@@ -323,5 +328,114 @@ void main() {
       ]);
       expect(await categoryOf(alarm(canLogSet: false)), isNull);
     });
+  });
+
+  group('Background action', () {
+    const response = NotificationResponse(
+      notificationResponseType: NotificationResponseType.selectedNotificationAction,
+      actionId: WORKOUT_NOTIFICATION_ACTION_LOG_SET,
+      payload: 'the payload',
+      input: '8 × 100 kg',
+    );
+
+    test('Is forwarded to the running app', () async {
+      final port = ReceivePort();
+      IsolateNameServer.registerPortWithName(port.sendPort, WORKOUT_NOTIFICATION_PORT);
+      addTearDown(() {
+        IsolateNameServer.removePortNameMapping(WORKOUT_NOTIFICATION_PORT);
+        port.close();
+      });
+
+      await workoutNotificationBackgroundHandler(response);
+
+      expect(calls.where((c) => c.method == 'show'), isEmpty);
+      expect(
+        await port.first.timeout(const Duration(seconds: 1)),
+        [WORKOUT_NOTIFICATION_ACTION_LOG_SET, 'the payload', '8 × 100 kg'],
+      );
+    });
+
+    test('Without a running app, tells the user nothing was logged', () async {
+      await workoutNotificationBackgroundHandler(response);
+
+      final expected = WorkoutNotificationLabels.of(AppLocalizationsEn());
+      final show = calls.singleWhere((c) => c.method == 'show').arguments as Map;
+      expect(show['title'], expected.notLoggedTitle);
+      expect(show['body'], expected.notLoggedBody);
+      // Loud, unlike the silent controls
+      expect((show['platformSpecifics'] as Map)['importance'], Importance.high.value);
+    });
+  });
+
+  test('Removing the notifications waits for the initialization', () async {
+    // A cancel before the plugin is initialized is lost on the platform side
+    final initialized = Completer<bool>();
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return call.method == 'initialize' ? initialized.future : null;
+    });
+    final service = LocalWorkoutNotificationService();
+    unawaited(service.initialize(labels));
+
+    final cancelled = service.cancelAll();
+    await pumpEventQueue();
+    expect(calls.map((c) => c.method), ['initialize']);
+
+    initialized.complete(true);
+    await cancelled;
+    expect(calls.map((c) => c.method), ['initialize', 'cancel']);
+  });
+
+  test('Asks Android for the notification permission', () async {
+    await LocalWorkoutNotificationService().requestPermissions(labels);
+
+    expect(calls.map((c) => c.method), ['initialize', 'requestNotificationsPermission']);
+  });
+
+  test('Sends the user to the exact alarm setting', () async {
+    await LocalWorkoutNotificationService().requestExactAlarms();
+
+    expect(calls.map((c) => c.method), ['requestExactAlarmsPermission']);
+  });
+
+  group('workoutNotificationServiceProvider', () {
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    WorkoutNotificationService serviceOn(TargetPlatform platform) {
+      debugDefaultTargetPlatformOverride = platform;
+      return ProviderContainer.test().read(workoutNotificationServiceProvider);
+    }
+
+    test('Shows real notifications on Android and iOS', () {
+      expect(serviceOn(TargetPlatform.android), isA<LocalWorkoutNotificationService>());
+      expect(serviceOn(TargetPlatform.iOS), isA<LocalWorkoutNotificationService>());
+    });
+
+    test('Does nothing on the desktop', () {
+      expect(serviceOn(TargetPlatform.linux), isA<NoopWorkoutNotificationService>());
+      expect(serviceOn(TargetPlatform.macOS), isA<NoopWorkoutNotificationService>());
+    });
+  });
+
+  test('The exact alarm permission is checked again on return to the app', () async {
+    // The user may grant it in the system settings and come back
+    final container = ProviderContainer.test(
+      overrides: [
+        workoutNotificationServiceProvider.overrideWithValue(LocalWorkoutNotificationService()),
+      ],
+    );
+    exactAllowed = false;
+    container.listen(exactAlarmsAllowedProvider, (_, _) {});
+    expect(await container.read(exactAlarmsAllowedProvider.future), isFalse);
+
+    exactAllowed = true;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    // Riverpod runs the refresh in a timer
+    await pumpEventQueue();
+
+    expect(await container.read(exactAlarmsAllowedProvider.future), isTrue);
   });
 }

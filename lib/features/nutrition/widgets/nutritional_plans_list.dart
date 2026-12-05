@@ -93,12 +93,17 @@ class NutritionalPlansList extends riverpod.ConsumerWidget {
     final String weightChangeText;
     final Color weightChangeColor;
     final unit = weightUnit(profile.isMetric, context);
+    final formatted =
+        (localizedNumberFormat(context)
+              ..minimumFractionDigits = 1
+              ..maximumFractionDigits = 1)
+            .format(weightDifference);
 
     if (weightDifference > 0) {
-      weightChangeText = '+${weightDifference.toStringAsFixed(1)} $unit';
+      weightChangeText = '+$formatted $unit';
       weightChangeColor = Colors.red;
     } else if (weightDifference < 0) {
-      weightChangeText = '${weightDifference.toStringAsFixed(1)} $unit';
+      weightChangeText = '$formatted $unit';
       weightChangeColor = Colors.green;
     } else {
       weightChangeText = '0 $unit';
@@ -110,7 +115,7 @@ class NutritionalPlansList extends riverpod.ConsumerWidget {
       child: Row(
         children: [
           Text(
-            '${AppLocalizations.of(context).weight} change: ',
+            '${AppLocalizations.of(context).weightChangeLabel} ',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           Text(
@@ -142,6 +147,7 @@ class NutritionalPlansList extends riverpod.ConsumerWidget {
           padding: const EdgeInsets.all(10.0),
           itemCount: plans.length,
           itemBuilder: (context, index) {
+            final i18n = AppLocalizations.of(context);
             final currentPlan = plans[index];
             return Card(
               child: ListTile(
@@ -157,8 +163,11 @@ class NutritionalPlansList extends riverpod.ConsumerWidget {
                   children: [
                     Text(
                       currentPlan.endDate != null
-                          ? 'from ${localizedDate(context).format(currentPlan.startDate)} to ${localizedDate(context).format(currentPlan.endDate!)}'
-                          : 'from ${localizedDate(context).format(currentPlan.startDate)} (open ended)',
+                          ? i18n.planDateRange(
+                              localizedDate(context).format(currentPlan.startDate),
+                              localizedDate(context).format(currentPlan.endDate!),
+                            )
+                          : '${i18n.planStartDate(localizedDate(context).format(currentPlan.startDate))} (${i18n.openEnded})',
                     ),
                     _buildWeightChangeInfo(
                       context,

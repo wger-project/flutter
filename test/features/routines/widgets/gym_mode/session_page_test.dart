@@ -27,10 +27,9 @@ import 'package:wger/features/routines/models/session.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/providers/workout_session_repository.dart';
 import 'package:wger/features/routines/widgets/gym_mode/session_page.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/routines.dart';
+import '../../../../helpers/pump_app.dart';
 import 'session_page_test.mocks.dart';
 
 @GenerateMocks([WorkoutSessionRepository])
@@ -74,27 +73,22 @@ void main() {
   Widget renderSessionPage({locale = 'en'}) {
     final pageController = PageController(initialPage: 0);
 
-    return UncontrolledProviderScope(
-      container: container,
-
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: PageView(
-            controller: pageController,
-            children: [
-              SessionPage(pageController),
-            ],
-          ),
+    return testApp(
+      Scaffold(
+        body: PageView(
+          controller: pageController,
+          children: [
+            SessionPage(pageController),
+          ],
         ),
       ),
+      container: container,
+      locale: Locale(locale),
     );
   }
 
   testWidgets('Test that data from  session is loaded', (WidgetTester tester) async {
-    withClock(Clock.fixed(DateTime(2021, 5, 1)), () async {
+    await withClock(Clock.fixed(DateTime(2021, 5, 1)), () async {
       await tester.pumpWidget(renderSessionPage());
       await tester.pumpAndSettle();
 
@@ -135,20 +129,23 @@ void main() {
       workoutStart: DateTime(2021, 5, 1, 13, 35),
     );
 
-    // Act
-    await tester.pumpWidget(renderSessionPage());
-    await tester.pumpAndSettle();
+    // A fixed clock: the wall clock would collide with the start time at
+    // 13:35 and could tick to the next minute between render and assert
+    await withClock(Clock.fixed(DateTime(2021, 5, 1, 15, 23)), () async {
+      // Act
+      await tester.pumpWidget(renderSessionPage());
+      await tester.pumpAndSettle();
 
-    // Assert
-    final timeNow = TimeOfDay.now().format(tester.element(find.byType(TextFormField).first));
-    expect(find.text('1:35 PM'), findsOneWidget);
-    expect(find.text(timeNow), findsOneWidget);
-    final toggleButtons = tester.widget<ToggleButtons>(find.byType(ToggleButtons));
-    expect(toggleButtons.isSelected[1], isTrue);
+      // Assert
+      expect(find.text('1:35 PM'), findsOneWidget);
+      expect(find.text('3:23 PM'), findsOneWidget);
+      final toggleButtons = tester.widget<ToggleButtons>(find.byType(ToggleButtons));
+      expect(toggleButtons.isSelected[1], isTrue);
+    });
   });
 
   testWidgets('Test that correct data is send to server', (WidgetTester tester) async {
-    withClock(Clock.fixed(DateTime(2021, 5, 1)), () async {
+    await withClock(Clock.fixed(DateTime(2021, 5, 1)), () async {
       await tester.pumpWidget(renderSessionPage());
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('save-button')));

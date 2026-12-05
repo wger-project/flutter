@@ -20,9 +20,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/form_validators.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
 import 'package:wger/l10n/generated/app_localizations_en.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../helpers/pump_app.dart';
 
 void main() {
   final i18n = AppLocalizationsEn();
@@ -53,29 +53,25 @@ void main() {
   group('validateOptionalDecimal max bound', () {
     testWidgets('rejects values above max, accepts within and empty', (tester) async {
       final formKey = GlobalKey<FormState>();
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: Form(
-              key: formKey,
-              child: Builder(
-                builder: (context) => TextFormField(
-                  validator: (t) => validateOptionalDecimal(
-                    t,
-                    NumberFormat.decimalPattern('en'),
-                    context,
-                    max: 100,
-                  ),
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: Form(
+            key: formKey,
+            child: Builder(
+              builder: (context) => TextFormField(
+                validator: (t) => validateOptionalDecimal(
+                  t,
+                  NumberFormat.decimalPattern('en'),
+                  context,
+                  max: 100,
                 ),
               ),
             ),
           ),
         ),
+        locale: const Locale('en'),
       );
-      await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextFormField), '101');
       expect(formKey.currentState!.validate(), isFalse);

@@ -101,12 +101,16 @@ dev_dependencies:
   freezed: ^4.0.2
   # Used to strip the alpha channel from the generated store screenshots
   image: ^4.13.1
+  # Used to stub the image picker in the exercise image step
+  image_picker_platform_interface: ^2.11.2
   json_serializable: ^6.14.1
   mockito: ^5.6.4
   network_image_mock: ^2.1.1
   plugin_platform_interface: ^2.1.8
   riverpod_generator: ^4.0.4
   shared_preferences_platform_interface: ^2.4.2
+  # Used to stub the video player of the exercise videos
+  video_player_platform_interface: ^6.9.0
 
   # Script to read out unused translations
   #translations_cleaner: ^0.0.5

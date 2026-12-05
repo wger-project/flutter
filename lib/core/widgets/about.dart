@@ -18,6 +18,7 @@
 
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,7 +59,7 @@ class AboutPage extends ConsumerWidget {
     final authState = ref.watch(authProvider).value;
     final isOnline = ref.watch(networkStatusProvider);
     final i18n = AppLocalizations.of(context);
-    final today = DateTime.now();
+    final today = clock.now();
 
     // The terms are the server operator's, not ours, so point at the instance
     // the user is actually connected to

@@ -291,4 +291,4 @@ final class SearchedIngredientsProvider
   }
 }
 
-String _$searchedIngredientsHash() => r'a1a40b390d806d95e6aa23a2e81eeb066d226a91';
+String _$searchedIngredientsHash() => r'75b3595e67846f81936e96deabc82d6a4a89ba36';

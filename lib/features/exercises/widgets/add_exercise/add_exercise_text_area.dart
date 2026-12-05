@@ -112,13 +112,19 @@ class MarkdownEditor extends StatefulWidget {
 class _MarkdownEditorState extends State<MarkdownEditor> {
   late TextEditingController _controller;
 
+  /// Set while the text is replaced by a new [MarkdownEditor.initialValue],
+  /// which is not the user's input and so isn't reported back
+  bool _applyingInitialValue = false;
+
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.initialValue);
     // Notify parent and rebuild preview on every controller change.
     _controller.addListener(() {
-      widget.onChanged(_controller.text);
+      if (!_applyingInitialValue) {
+        widget.onChanged(_controller.text);
+      }
       if (mounted) {
         setState(() {});
       }
@@ -128,9 +134,19 @@ class _MarkdownEditorState extends State<MarkdownEditor> {
   @override
   void didUpdateWidget(covariant MarkdownEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialValue != widget.initialValue && widget.initialValue != _controller.text) {
-      _controller.text = widget.initialValue;
+    if (oldWidget.initialValue == widget.initialValue) {
+      return;
     }
+    // Not during the build: the text field reports the change to its form,
+    // which rebuilds it
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.initialValue == _controller.text) {
+        return;
+      }
+      _applyingInitialValue = true;
+      _controller.text = widget.initialValue;
+      _applyingInitialValue = false;
+    });
   }
 
   @override

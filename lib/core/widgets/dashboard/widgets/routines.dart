@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/date.dart';
@@ -224,7 +225,7 @@ class DetailContentWidget extends StatelessWidget {
                 width: double.infinity,
                 child: Row(
                   children: [
-                    if (dayData.date.isSameDayAs(DateTime.now())) const Icon(Icons.today),
+                    if (dayData.date.isSameDayAs(clock.now())) const Icon(Icons.today),
                     Expanded(
                       child: Text(
                         dayData.day == null || dayData.day!.isRest

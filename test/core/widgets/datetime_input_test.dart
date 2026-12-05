@@ -19,17 +19,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/widgets/datetime_input.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../helpers/pump_app.dart';
 
 void main() {
   Widget wrap(Widget child, {String locale = 'en'}) {
-    return MaterialApp(
-      locale: Locale(locale),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: child),
-    );
+    return testApp(Scaffold(body: child), locale: Locale(locale));
   }
 
   group('TimeInputWidget', () {
@@ -65,12 +60,18 @@ void main() {
     });
 
     testWidgets('shows nothing when the value is null', (WidgetTester tester) async {
+      // With onCleared, so the clear button is left out for the missing value
+      // and not merely for want of a callback
       await tester.pumpWidget(
-        wrap(TimeInputWidget(value: null, labelText: 'Time', onChanged: (_) {})),
+        wrap(
+          TimeInputWidget(value: null, labelText: 'Time', onChanged: (_) {}, onCleared: () {}),
+        ),
       );
       await tester.pumpAndSettle();
 
+      expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, isEmpty);
       expect(find.byIcon(Icons.clear), findsNothing);
+      expect(find.byIcon(Icons.access_time_outlined), findsOneWidget);
     });
 
     testWidgets('clear button invokes onCleared and clears the display', (
@@ -196,7 +197,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Straight through the two halves, whose own pickers are covered above
+      // Straight through the two halves' callbacks, no picker is opened here
       tester.widget<DateInputWidget>(find.byType(DateInputWidget)).onChanged(DateTime(2021, 1, 5));
       await tester.pumpAndSettle();
       expect(reported, DateTime(2021, 1, 5, 15, 30));

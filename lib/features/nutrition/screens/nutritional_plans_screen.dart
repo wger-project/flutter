@@ -21,7 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/form_screen.dart';
 import 'package:wger/core/wide_screen_wrapper.dart';
 import 'package:wger/features/nutrition/screens/ingredients_screen.dart';
-import 'package:wger/features/nutrition/widgets/forms.dart';
+import 'package:wger/features/nutrition/widgets/forms/plan.dart';
 import 'package:wger/features/nutrition/widgets/nutritional_plans_list.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
@@ -68,7 +68,7 @@ class NutritionalPlansScreen extends ConsumerWidget {
             arguments: FormScreenArguments(
               AppLocalizations.of(context).newNutritionalPlan,
               hasListView: true,
-              PlanForm(),
+              const PlanForm(),
             ),
           );
         },

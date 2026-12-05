@@ -164,7 +164,7 @@ void main() {
   group('addGroupEntries', () {
     test('addGroupEntries calls repository', () async {
       final notifier = container.read(measurementProvider.notifier);
-      final entries = [testNeasurementEntry9, testNeasurementEntry10];
+      final entries = [testMeasurementEntry9, testMeasurementEntry10];
 
       await notifier.addGroupEntries(entries);
       verify(mockRepo.addLocalDriftGroupEntries(entries)).called(1);

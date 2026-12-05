@@ -30,13 +30,14 @@ import 'package:wger/features/measurements/providers/measurement_repository.dart
 import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
+import 'package:wger/features/nutrition/screens/nutritional_plan_screen.dart';
 import 'package:wger/features/nutrition/screens/nutritional_plans_screen.dart';
-import 'package:wger/features/nutrition/widgets/forms.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+import 'package:wger/features/nutrition/widgets/forms/plan.dart';
 
+import '../../../../test_data/body_weight.dart';
 import '../../../helpers/fake_connectivity.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'nutritional_plans_screen_test.mocks.dart';
 
 @GenerateMocks([
@@ -103,15 +104,11 @@ void main() {
       ],
     );
 
-    return UncontrolledProviderScope(
+    return testApp(
+      const NutritionalPlansScreen(),
       container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const NutritionalPlansScreen(),
-        routes: {FormScreen.routeName: (ctx) => const FormScreen()},
-      ),
+      locale: Locale(locale),
+      routes: {FormScreen.routeName: (ctx) => const FormScreen()},
     );
   }
 
@@ -129,16 +126,20 @@ void main() {
     await tester.pumpWidget(createHomeScreen());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.delete).first);
+    // Delete the second plan, so a handler that always deletes the first one fails.
+    final tile = find.ancestor(of: find.text('test plan 2'), matching: find.byType(ListTile));
+    await tester.tap(find.descendant(of: tile, matching: find.byIcon(Icons.delete)));
     await tester.pumpAndSettle();
 
     // Confirmation dialog
     expect(find.byType(AlertDialog), findsOneWidget);
 
-    // Confirm tap, actual delete now goes through Drift + PowerSync (not
-    // REST), so we don't assert on the REST mock here.
+    // Confirm tap, the delete goes through Drift + PowerSync (not REST).
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(verify(mockNutritionRepo.deleteLocalDrift(captureAny)).captured, [planUuid2]);
   });
 
   testWidgets('Test the form on the nutritional plan screen', (WidgetTester tester) async {
@@ -175,29 +176,144 @@ void main() {
     );
     expect(deleteButton.onPressed, isNotNull);
 
-    await tester.tap(find.byIcon(Icons.delete).first);
+    final tile = find.ancestor(of: find.text('test plan 1'), matching: find.byType(ListTile));
+    await tester.tap(find.descendant(of: tile, matching: find.byIcon(Icons.delete)));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    verify(mockNutritionRepo.deleteLocalDrift(any)).called(1);
+    expect(verify(mockNutritionRepo.deleteLocalDrift(captureAny)).captured, [planUuid1]);
   });
 
   testWidgets('Tests the localization of dates - EN', (WidgetTester tester) async {
     await tester.pumpWidget(createHomeScreen());
     await tester.pumpAndSettle();
 
-    // note .. "(open ended)" at the time, depending on localisation strings
-    expect(find.textContaining('from 1/1/2021 ('), findsOneWidget);
-    expect(find.textContaining('from 1/10/2021 ('), findsOneWidget);
+    expect(find.text('from 1/1/2021 (Open ended)'), findsOneWidget);
+    expect(find.text('from 1/10/2021 (Open ended)'), findsOneWidget);
   });
 
   testWidgets('Tests the localization of dates - DE', (WidgetTester tester) async {
     await tester.pumpWidget(createHomeScreen(locale: 'de'));
     await tester.pumpAndSettle();
-    // note .. "(open ended)" at the time, depending on localisation strings
 
-    expect(find.textContaining('from 1.1.2021 ('), findsOneWidget);
-    expect(find.textContaining('from 10.1.2021 ('), findsOneWidget);
+    expect(find.text('ab 1.1.2021 (Offenes Ende)'), findsOneWidget);
+    expect(find.text('ab 10.1.2021 (Offenes Ende)'), findsOneWidget);
+  });
+
+  testWidgets('A plan with an end date shows the date range', (WidgetTester tester) async {
+    when(mockNutritionRepo.watchAllDrift()).thenAnswer(
+      (_) => Stream.value([
+        NutritionalPlan(
+          id: planUuid1,
+          description: 'test plan 1',
+          creationDate: DateTime(2021, 01, 01),
+          startDate: DateTime(2021, 01, 01),
+          endDate: DateTime(2021, 03, 31),
+        ),
+      ]),
+    );
+    await tester.pumpWidget(createHomeScreen(locale: 'de'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('von 1.1.2021 bis 31.3.2021'), findsOneWidget);
+  });
+
+  testWidgets('Shows the body weight change over the plan', (WidgetTester tester) async {
+    stubMeasurementReads(
+      mockMeasurementRepository,
+      [getBodyWeightCategory()],
+      bodyWeightEntries(),
+    );
+    await tester.pumpWidget(createHomeScreen());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Weight change: '), findsWidgets);
+  });
+
+  testWidgets('The body weight change uses the decimal separator of the locale', (
+    WidgetTester tester,
+  ) async {
+    stubMeasurementReads(
+      mockMeasurementRepository,
+      [getBodyWeightCategory()],
+      bodyWeightEntries(),
+    );
+    await tester.pumpWidget(createHomeScreen(locale: 'de'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining(RegExp(r'^[+-]\d+,\d kg$')), findsWidgets);
+    expect(find.textContaining(RegExp(r'\d\.\d kg$')), findsNothing);
+  });
+
+  /// Body weight on the first and the last day of test plan 1, the moving
+  /// average runs from the first reading to the last.
+  void stubWeights(double first, double last) => stubMeasurementReads(
+    mockMeasurementRepository,
+    [getBodyWeightCategory()],
+    bodyWeightEntries([
+      testWeightEntry2.copyWith(value: last),
+      testWeightEntry1.copyWith(value: first),
+    ]),
+  );
+
+  Color colorOf(WidgetTester tester, String text) =>
+      tester.widget<Text>(find.text(text).first).style!.color!;
+
+  testWidgets('A weight loss shows as negative in green', (WidgetTester tester) async {
+    stubWeights(82, 80);
+    await tester.pumpWidget(createHomeScreen());
+    await tester.pumpAndSettle();
+
+    expect(colorOf(tester, '-2.0 kg'), Colors.green);
+  });
+
+  testWidgets('A weight gain shows with a plus in red', (WidgetTester tester) async {
+    stubWeights(80, 82);
+    await tester.pumpWidget(createHomeScreen());
+    await tester.pumpAndSettle();
+
+    expect(colorOf(tester, '+2.0 kg'), Colors.red);
+  });
+
+  testWidgets('An unchanged weight shows as zero in grey', (WidgetTester tester) async {
+    stubWeights(80, 80);
+    await tester.pumpWidget(createHomeScreen());
+    await tester.pumpAndSettle();
+
+    expect(colorOf(tester, '0 kg'), Colors.grey);
+  });
+
+  testWidgets('Tapping a plan opens it', (WidgetTester tester) async {
+    Object? openedWith;
+    final container = ProviderContainer.test(
+      overrides: [
+        networkStatusProvider.overrideWithValue(true),
+        measurementRepositoryProvider.overrideWithValue(mockMeasurementRepository),
+        userProfileRepositoryProvider.overrideWithValue(mockUserProfileRepository),
+        nutritionRepositoryProvider.overrideWithValue(mockNutritionRepo),
+        ingredientRepositoryProvider.overrideWithValue(mockIngredientRepo),
+      ],
+    );
+    await tester.pumpWidget(
+      testApp(
+        const NutritionalPlansScreen(),
+        container: container,
+        locale: const Locale('en'),
+        routes: {
+          NutritionalPlanScreen.routeName: (context) {
+            openedWith = ModalRoute.of(context)!.settings.arguments;
+            return const Text('plan page');
+          },
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('test plan 2'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('plan page'), findsOneWidget);
+    expect(openedWith, planUuid2);
   });
 }

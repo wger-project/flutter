@@ -16,30 +16,24 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
 import 'package:wger/features/measurements/providers/measurement_repository.dart';
 import 'package:wger/features/measurements/widgets/measurement_fab.dart';
 import 'package:wger/features/measurements/widgets/metric_picker.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'measurement_fab_test.mocks.dart';
 
 Widget _wrap() {
   final mockRepo = MockMeasurementRepository();
   stubMeasurementReads(mockRepo, const [], const {});
 
-  return ProviderScope(
+  return testApp(
+    const Scaffold(floatingActionButton: MeasurementsFab()),
     overrides: [measurementRepositoryProvider.overrideWithValue(mockRepo)],
-    child: const MaterialApp(
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(floatingActionButton: MeasurementsFab()),
-    ),
   );
 }
 

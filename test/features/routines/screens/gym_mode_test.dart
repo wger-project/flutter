@@ -31,10 +31,13 @@ import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/core/shared_preferences.dart';
 import 'package:wger/core/widgets/error.dart';
 import 'package:wger/features/account/providers/user_profile_repository.dart';
+import 'package:wger/features/exercises/models/exercise.dart';
 import 'package:wger/features/exercises/providers/exercise_repository.dart';
 import 'package:wger/features/exercises/providers/exercises_notifier.dart';
+import 'package:wger/features/routines/models/day_data.dart';
 import 'package:wger/features/routines/models/log.dart';
 import 'package:wger/features/routines/models/repetition_unit.dart';
+import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/models/session.dart';
 import 'package:wger/features/routines/models/weight_unit.dart';
 import 'package:wger/features/routines/notifications/workout_notification_controller.dart';
@@ -54,13 +57,15 @@ import 'package:wger/features/routines/widgets/gym_mode/session_page.dart';
 import 'package:wger/features/routines/widgets/gym_mode/start_page.dart';
 import 'package:wger/features/routines/widgets/gym_mode/summary.dart';
 import 'package:wger/features/routines/widgets/gym_mode/timer.dart';
+import 'package:wger/features/trophies/models/trophy.dart';
+import 'package:wger/features/trophies/models/user_trophy.dart';
+import 'package:wger/features/trophies/models/user_trophy_context_data.dart';
 import 'package:wger/features/trophies/providers/trophy_repository.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/exercises.dart';
 import '../../../../test_data/routines.dart';
 import '../../../helpers/fake_connectivity.dart';
+import '../../../helpers/pump_app.dart';
 import 'gym_mode_test.mocks.dart';
 
 @GenerateMocks([
@@ -72,23 +77,58 @@ import 'gym_mode_test.mocks.dart';
   UserProfileRepository,
   WorkoutNotificationService,
 ])
+/// The test routine with a third slot on the first gym day, repeating its
+/// first slot under a slot entry of its own
+Routine withThirdSlot(Routine routine) {
+  final firstDay = routine.dayDataGym.first;
+  final firstSlot = firstDay.slots.first;
+  return routine.copyWith(
+    dayDataGym: [
+      DayData(
+        iteration: firstDay.iteration,
+        date: firstDay.date,
+        day: firstDay.day,
+        slots: [
+          ...firstDay.slots,
+          makeSlotData(
+            comment: firstSlot.comment,
+            setConfigs: [
+              for (final config in firstSlot.setConfigs) config.copyWith(slotEntryId: 4),
+            ],
+          ),
+        ],
+      ),
+      ...routine.dayDataGym.skip(1),
+    ],
+  );
+}
+
 void main() {
   installFakeConnectivity();
 
   final key = GlobalKey<NavigatorState>();
 
-  final testRoutine = getTestRoutine();
-  final testExercises = getTestExercises();
+  // Fresh per test: gym mode mutates the routine it runs, and a shared mock
+  // carries stubs and recorded calls into whichever test runs next
+  late Routine testRoutine;
+  late List<Exercise> testExercises;
 
-  final mockSessionRepo = MockWorkoutSessionRepository();
-  final mockExerciseRepo = MockExerciseRepository();
-  final mockRoutinesRepo = MockRoutinesRepository();
-  final mockLogRepo = MockWorkoutLogRepository();
-  final mockUserProfileRepo = MockUserProfileRepository();
+  late MockWorkoutSessionRepository mockSessionRepo;
+  late MockExerciseRepository mockExerciseRepo;
+  late MockRoutinesRepository mockRoutinesRepo;
+  late MockWorkoutLogRepository mockLogRepo;
+  late MockUserProfileRepository mockUserProfileRepo;
   late MockWorkoutNotificationService mockNotificationService;
 
   setUp(() {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    testRoutine = getTestRoutine();
+    testExercises = getTestExercises();
+    mockSessionRepo = MockWorkoutSessionRepository();
+    mockExerciseRepo = MockExerciseRepository();
+    mockRoutinesRepo = MockRoutinesRepository();
+    mockLogRepo = MockWorkoutLogRepository();
+    mockUserProfileRepo = MockUserProfileRepository();
     mockNotificationService = MockWorkoutNotificationService();
     when(mockNotificationService.supportsControls).thenReturn(true);
     when(mockNotificationService.requestPermissions(any)).thenAnswer((_) async {});
@@ -132,7 +172,16 @@ void main() {
     bool isOnline = true,
     List<riverpod.Override> extraOverrides = const [],
   }) {
-    return riverpod.ProviderScope(
+    return testApp(
+      TextButton(
+        onPressed: () => key.currentState!.push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(arguments: GymModeArguments(1, 1, 1)),
+            builder: (_) => const GymModeScreen(),
+          ),
+        ),
+        child: const SizedBox(),
+      ),
       overrides: [
         networkStatusProvider.overrideWithValue(isOnline),
         routinesRepositoryProvider.overrideWithValue(mockRoutinesRepo),
@@ -152,22 +201,9 @@ void main() {
           (ref) => Stream<List<WeightUnit>>.value(testWeightUnits),
         ),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: TextButton(
-          onPressed: () => key.currentState!.push(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(arguments: GymModeArguments(1, 1, 1)),
-              builder: (_) => const GymModeScreen(),
-            ),
-          ),
-          child: const SizedBox(),
-        ),
-        routes: {RoutineScreen.routeName: (ctx) => const RoutineScreen()},
-      ),
+      locale: Locale(locale),
+      navigatorKey: key,
+      routes: {RoutineScreen.routeName: (ctx) => const RoutineScreen()},
     );
   }
 
@@ -374,7 +410,6 @@ void main() {
         expect(find.byIcon(Icons.chevron_right), findsNothing);
       });
     },
-    tags: ['golden'],
     semanticsEnabled: false,
   );
 
@@ -397,10 +432,6 @@ void main() {
       );
       container.listen(routinesRiverpodProvider, (_, _) {});
       await tester.pumpAndSettle();
-
-      // The mock is shared across tests; only the gym-mode open below must
-      // stay clear of server calls.
-      clearInteractions(mockRoutinesRepo);
 
       await tester.tap(find.byType(TextButton));
       await tester.pumpAndSettle();
@@ -471,13 +502,84 @@ void main() {
       expect(find.byType(StreamErrorIndicator), findsNothing);
       expect(find.text('Duration'), findsOneWidget);
       expect(find.text('Volume'), findsOneWidget);
+      // Today's session, not the one of the next day (1h 49m, 400 kg):
+      // 10:00 to 12:34, 10 × 10 kg + 12 × 10 kg
+      expect(find.text('2h 34m'), findsOneWidget);
+      expect(find.text('220 kg'), findsOneWidget);
+      // No trophies offline, so no record card
+      expect(find.text('Personal records'), findsNothing);
     });
   });
 
-  testWidgets('summary surfaces an unexpected trophy-fetch error', (WidgetTester tester) async {
-    // Network/server errors are swallowed by the repository, so an error that
-    // does reach the summary is a genuine exception and must be shown, not
-    // hidden behind the stats.
+  testWidgets('summary counts only the records of this session', (WidgetTester tester) async {
+    UserTrophy record(int id, String sessionId) => UserTrophy(
+      id: id,
+      trophy: Trophy(
+        id: id,
+        uuid: 'pr-$id',
+        name: 'PR',
+        description: '',
+        image: '',
+        type: TrophyType.pr,
+        isHidden: false,
+        isProgressive: false,
+      ),
+      earnedAt: DateTime(2021, 5, 1),
+      progress: 100,
+      isNotified: true,
+      contextData: ContextData(
+        logId: '$id',
+        date: DateTime(2021, 5, 1),
+        sessionId: sessionId,
+        exerciseId: 1,
+        repetitionsUnitId: 1,
+        repetitions: 10,
+        weightUnitId: 1,
+        weight: 10,
+        oneRepMaxEstimate: 13,
+      ),
+    );
+    final mockTrophyRepo = MockTrophyRepository();
+    when(mockTrophyRepo.fetchTrophies(language: anyNamed('language'))).thenAnswer((_) async => []);
+    when(
+      mockTrophyRepo.fetchProgression(
+        filterQuery: anyNamed('filterQuery'),
+        language: anyNamed('language'),
+      ),
+    ).thenAnswer((_) async => []);
+    when(
+      mockTrophyRepo.fetchUserTrophies(
+        filterQuery: anyNamed('filterQuery'),
+        language: anyNamed('language'),
+      ),
+    ).thenAnswer((_) async => [record(1, '1'), record(2, '1'), record(3, '2')]);
+
+    await withClock(Clock.fixed(DateTime(2021, 5, 1, 14, 33)), () async {
+      await tester.pumpWidget(
+        renderGymMode(
+          extraOverrides: [trophyRepositoryProvider.overrideWithValue(mockTrophyRepo)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('End workout'));
+      await tester.pumpAndSettle();
+
+      // Two of the three records were set in today's session
+      final card = find.ancestor(of: find.text('Personal records'), matching: find.byType(Card));
+      expect(find.descendant(of: card, matching: find.text('2')), findsOneWidget);
+    });
+  });
+
+  testWidgets('summary shows the stats when the trophies fail to load', (
+    WidgetTester tester,
+  ) async {
+    // The trophies only add the record count; the notifier keeps what it had
+    // on a failure, so the summary still shows the session.
     final mockTrophyRepo = MockTrophyRepository();
     when(mockTrophyRepo.fetchTrophies(language: anyNamed('language'))).thenAnswer((_) async => []);
     when(
@@ -510,8 +612,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(WorkoutSummary), findsOneWidget);
-      expect(find.byType(StreamErrorIndicator), findsOneWidget);
-      expect(find.text('Duration'), findsNothing);
+      expect(find.byType(StreamErrorIndicator), findsNothing);
+      expect(find.text('Duration'), findsOneWidget);
+      expect(find.text('Personal records'), findsNothing);
     });
   });
 
@@ -536,13 +639,10 @@ void main() {
       bool timers = true,
       bool overviews = true,
     }) async {
-      tester.view.physicalSize = const Size(800, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(800, 1000));
       await PreferenceHelper.asyncPref.setBool(PREFS_SHOW_TIMER, timers);
       await PreferenceHelper.asyncPref.setBool(PREFS_SHOW_EXERCISES, overviews);
-      final routine = getTestRoutine();
-      routine.dayDataGym.first.slots.add(routine.dayDataGym.first.slots.first);
+      final routine = withThirdSlot(getTestRoutine());
       when(mockRoutinesRepo.watchAllDrift()).thenAnswer((_) => Stream.value([routine]));
       when(mockRoutinesRepo.fetchAndSetRoutineFullServer(any)).thenAnswer((_) async => routine);
       await tester.pumpWidget(renderGymMode());
@@ -665,7 +765,6 @@ void main() {
           (invocation.positionalArguments.first as Log).id = 'saved-${++writes}';
         });
         when(mockLogRepo.updateLocalDrift(any)).thenAnswer((_) async {});
-        clearInteractions(mockLogRepo);
         markDone(notifier, a);
         markDone(notifier, b);
         final lastLog = a.slotPages.lastWhere((p) => p.type == SlotPageType.log);
@@ -906,8 +1005,9 @@ void main() {
     'resuming an interrupted session reopens the page it was left on',
     (WidgetTester tester) async {
       // Coming back into a running workout must not restart it at page 0:
-      // initData returns the stored page and gym_mode jumps the PageView
-      // there. Seed the state the way a still-valid session would leave it.
+      // open() returns the stored page and gym_mode jumps the PageView there.
+      // The seeded state has no pages, so open() recalculates them instead of
+      // continuing in memory; that branch is covered in gym_state_test.
       await withClock(Clock.fixed(DateTime(2025, 3, 29, 14, 33)), () async {
         await tester.pumpWidget(
           renderGymMode(
@@ -959,8 +1059,8 @@ void main() {
   );
 }
 
-/// A gym state as an interrupted-but-still-valid session leaves it behind:
-/// initialised, on a later page, and not yet expired.
+/// A still-valid gym state on a later page: initialised and not yet expired,
+/// but without calculated pages, which open() then builds from the routine.
 class _ResumedGymState extends GymStateNotifier {
   _ResumedGymState({required this.dayId, required this.currentPage});
 

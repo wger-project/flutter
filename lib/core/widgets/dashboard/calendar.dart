@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
 import 'package:material_ui/material_ui.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -68,7 +69,7 @@ class DashboardCalendarWidget extends riverpod.ConsumerStatefulWidget {
 class _DashboardCalendarWidgetState extends riverpod.ConsumerState<DashboardCalendarWidget>
     with TickerProviderStateMixin {
   RangeSelectionMode _rangeSelectionMode = RangeSelectionMode.toggledOff;
-  DateTime _focusedDay = DateTime.now();
+  DateTime _focusedDay = clock.now();
   DateTime? _selectedDay;
   DateTime? _rangeStart;
   DateTime? _rangeEnd;
@@ -254,8 +255,8 @@ class _DashboardCalendarWidgetState extends riverpod.ConsumerState<DashboardCale
           LegacyMaterialScope(
             child: TableCalendar<Event>(
               locale: Localizations.localeOf(context).languageCode,
-              firstDay: DateTime.now().subtract(const Duration(days: 1000)),
-              lastDay: DateTime.now().add(const Duration(days: 365)),
+              firstDay: clock.now().subtract(const Duration(days: 1000)),
+              lastDay: clock.now().add(const Duration(days: 365)),
               focusedDay: _focusedDay,
               selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
               rangeStartDay: _rangeStart,

@@ -80,16 +80,28 @@ void main() {
     expect(filters.selectedCategories, isEmpty);
   });
 
-  test('resetAll clears the category selection', () async {
+  test('resetAll clears the category selection and persists the defaults', () async {
     final container = ProviderContainer.test();
     await container.read(exerciseFiltersProvider.future);
     final notifier = container.read(exerciseFiltersProvider.notifier);
 
+    await notifier.chooseLanguage(SearchLanguage.all);
+    await notifier.chooseSearchMode(ExerciseSearchMode.exact);
     notifier.toggleCategory(const ExerciseCategory(id: 1, name: 'Abs'));
     await notifier.resetAll();
 
     final filters = await container.read(exerciseFiltersProvider.future);
     expect(filters.selectedCategories, isEmpty);
+    expect(filters.searchLanguage, SearchLanguage.currentAndEnglish);
+    expect(filters.searchMode, ExerciseSearchMode.fulltext);
+    expect(
+      await PreferenceHelper.instance.getExerciseSearchLanguage(),
+      SearchLanguage.currentAndEnglish,
+    );
+    expect(
+      await PreferenceHelper.instance.getExerciseSearchMode(),
+      ExerciseSearchMode.fulltext,
+    );
   });
 
   test('settings persist across provider container restart', () async {

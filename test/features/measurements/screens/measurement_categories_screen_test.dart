@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -29,12 +28,11 @@ import 'package:wger/features/measurements/providers/measurement_repository.dart
 import 'package:wger/features/measurements/screens/measurement_categories_screen.dart';
 import 'package:wger/features/measurements/widgets/measurement_fab.dart';
 import 'package:wger/features/measurements/widgets/measurement_tile.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/measurements.dart';
 import '../../../helpers/measurement_chart_buckets.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'measurement_categories_screen_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository])
@@ -50,7 +48,8 @@ void main() {
     final mockRepo = MockMeasurementRepository();
     stubMeasurementReads(mockRepo, categories, entries);
 
-    return ProviderScope(
+    return testApp(
+      const MeasurementCategoriesScreen(),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockRepo),
         // A fresh accessor per test: the app-wide singleton keeps the
@@ -60,12 +59,7 @@ void main() {
         measurementChartBucketsProvider.overrideWith(chartBucketsFrom(entries)),
         measurementGroupBucketsProvider.overrideWith(groupBucketsFrom(categories, entries)),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const MeasurementCategoriesScreen(),
-      ),
+      locale: Locale(locale),
     );
   }
 

@@ -17,7 +17,6 @@
  */
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -27,12 +26,11 @@ import 'package:wger/features/measurements/providers/measurement_repository.dart
 import 'package:wger/features/measurements/widgets/charts/overall_change.dart';
 import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/widgets/plan_weight_chart.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/body_weight.dart';
 import '../../../../test_data/profile.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'plan_weight_chart_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository, UserProfileRepository])
@@ -55,20 +53,14 @@ void main() {
   });
 
   Future<void> pumpChart(WidgetTester tester, NutritionalPlan plan) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          measurementRepositoryProvider.overrideWithValue(mockMeasurementRepo),
-          userProfileRepositoryProvider.overrideWithValue(mockUserProfileRepo),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: SingleChildScrollView(child: PlanWeightChart(plan))),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      Scaffold(body: SingleChildScrollView(child: PlanWeightChart(plan))),
+      overrides: [
+        measurementRepositoryProvider.overrideWithValue(mockMeasurementRepo),
+        userProfileRepositoryProvider.overrideWithValue(mockUserProfileRepo),
+      ],
     );
-    await tester.pumpAndSettle();
   }
 
   testWidgets('shows the readings of the plan period', (tester) async {

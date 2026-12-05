@@ -16,8 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'dart:async';
-
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wger/database/powersync/database.dart';
@@ -77,21 +75,6 @@ void main() {
       await seed();
 
       expect((await repo.watchDrift().first)!.height, isNull);
-    });
-
-    test('re-emits after the row changes', () async {
-      await seed();
-      final iter = StreamIterator(repo.watchDrift());
-
-      await iter.moveNext();
-      expect(iter.current!.weightUnitStr, 'kg');
-
-      await repo.editLocalDrift(UserProfile(id: 1, weightUnitStr: 'lb'));
-
-      await iter.moveNext();
-      expect(iter.current!.weightUnitStr, 'lb');
-
-      await iter.cancel();
     });
   });
 

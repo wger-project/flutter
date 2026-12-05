@@ -65,4 +65,35 @@ void main() {
 
     expect([read.year, read.month, read.day], [2026, 12, 31]);
   });
+
+  group('DateTimeTextConverter', () {
+    const converter = DateTimeTextConverter();
+
+    test('writes the instant in UTC, whatever zone it was created in', () {
+      final local = DateTime.utc(2026, 3, 7, 18, 30).toLocal();
+
+      expect(converter.toSql(local), '2026-03-07T18:30:00.000Z');
+    });
+
+    test('reads the instant back in the local zone', () {
+      final read = converter.fromSql('2026-03-07T18:30:00.000Z');
+
+      expect(read.isUtc, isFalse);
+      expect(read.isAtSameMomentAs(DateTime.utc(2026, 3, 7, 18, 30)), isTrue);
+    });
+
+    test('the written strings sort like the instants', () {
+      // The session lookup of the log repository compares the column as text
+      final instants = [
+        DateTime.utc(2026, 3, 29, 0, 30),
+        // Created locally, an hour later in time
+        DateTime.utc(2026, 3, 29, 1, 30).toLocal(),
+        DateTime.utc(2026, 3, 29, 2, 30),
+        DateTime.utc(2026, 10, 25, 0, 59, 59),
+      ];
+      final written = instants.map(converter.toSql).toList();
+
+      expect([...written]..sort(), written);
+    });
+  });
 }

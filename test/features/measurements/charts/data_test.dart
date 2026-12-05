@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -444,26 +445,26 @@ void main() {
   });
   group('chartSeriesFor', () {
     test('cuts both series at the range, after averaging over all points', () {
-      // The points reach back beyond the range so the first ones in it average
+      // Six weeks of daily points, one at noon each day up to today. The
+      // points reach back beyond the range so the first ones in it average
       // the days before them instead of starting over at the cutoff
       final points = [
-        for (var day = 0; day < 20; day++)
-          MeasurementChartEntry(
-            day.isEven ? 70 : 80,
-            DateTime.now().subtract(Duration(days: 19 - day)),
-          ),
+        for (var day = 0; day < 40; day++)
+          MeasurementChartEntry(day.isEven ? 70 : 80, DateTime(2026, 3, 15 - 39 + day, 12)),
       ];
 
-      final (:entries, :average) = chartSeriesFor(
-        points,
-        ChartRange.lastMonth,
-        const ChartSettings(),
+      final (:entries, :average) = withClock(
+        Clock.fixed(DateTime(2026, 3, 15, 18)),
+        () => chartSeriesFor(points, ChartRange.lastWeek, const ChartSettings()),
       );
 
-      expect(entries, hasLength(20));
-      expect(average, hasLength(20));
-      // The last point averages a full window, not just itself
-      expect(average.last.value, closeTo(75, 1));
+      // Today and the six days before it; the day before the cutoff is out
+      expect(entries.map((e) => e.date), [
+        for (var day = 9; day <= 15; day++) DateTime(2026, 3, day, 12),
+      ]);
+      expect(average.map((e) => e.date), entries.map((e) => e.date));
+      // The first point in range averages a full window, not just itself (80)
+      expect(average.first.value, closeTo(75, 1));
     });
   });
   group('niceBinWidth', () {

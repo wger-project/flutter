@@ -16,10 +16,12 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:wger/features/nutrition/models/log.dart';
 import 'package:wger/features/nutrition/models/meal.dart';
 import 'package:wger/features/nutrition/models/meal_item.dart';
 import 'package:wger/features/nutrition/models/nutritional_plan.dart';
@@ -62,6 +64,9 @@ void main() {
     return container;
   }
 
+  /// What the repository mock hands back as the id Drift minted on insert
+  const mintedUuid = 'dd000000-0000-4000-8000-000000000001';
+
   setUp(() {
     mockRepo = MockNutritionRepository();
     mockIngredientRepo = MockIngredientRepository();
@@ -75,14 +80,20 @@ void main() {
     when(mockRepo.watchAllLogsHydrated()).thenAnswer((_) => Stream.value(const []));
 
     // Edit + delete now go through Drift instead of REST.
-    when(mockRepo.addPlanLocalDrift(any)).thenAnswer((_) async => Future.value());
+    when(mockRepo.addPlanLocalDrift(any)).thenAnswer(
+      (inv) async => (inv.positionalArguments.single as NutritionalPlan).copyWith(id: mintedUuid),
+    );
     when(mockRepo.editLocalDrift(any)).thenAnswer((_) async => Future.value());
     when(mockRepo.deleteLocalDrift(any)).thenAnswer((_) async => Future.value());
     when(mockRepo.watchAllMealsHydrated()).thenAnswer((_) => Stream.value(const []));
-    when(mockRepo.addMealLocalDrift(any)).thenAnswer((_) async => Future.value());
+    when(mockRepo.addMealLocalDrift(any)).thenAnswer(
+      (inv) async => (inv.positionalArguments.single as Meal).copyWith(id: mintedUuid),
+    );
     when(mockRepo.editMealLocalDrift(any)).thenAnswer((_) async => Future.value());
     when(mockRepo.deleteMealLocalDrift(any)).thenAnswer((_) async => Future.value());
-    when(mockRepo.addMealItemLocalDrift(any)).thenAnswer((_) async => Future.value());
+    when(mockRepo.addMealItemLocalDrift(any)).thenAnswer(
+      (inv) async => (inv.positionalArguments.single as MealItem).copyWith(id: mintedUuid),
+    );
     when(mockRepo.editMealItemLocalDrift(any)).thenAnswer((_) async => Future.value());
     when(mockRepo.deleteMealItemLocalDrift(any)).thenAnswer((_) async => Future.value());
 
@@ -93,45 +104,6 @@ void main() {
   const planUuid2 = 'cc000000-0000-4000-8000-000000000002';
   const planUuidA = 'cc000000-0000-4000-8000-00000000000a';
   const planUuidB = 'cc000000-0000-4000-8000-00000000000b';
-
-  group('currentPlan', () {
-    test('gibt den aktiven Plan zurück, wenn nur einer aktiv ist', () async {
-      final plan = NutritionalPlan(
-        id: planUuid1,
-        description: 'Aktiver Plan',
-        startDate: now.subtract(const Duration(days: 1)),
-        endDate: now.add(const Duration(days: 1)),
-        creationDate: now.subtract(const Duration(days: 2)),
-      );
-      final container = await containerWithPlans([plan]);
-      expect(
-        container.read(nutritionProvider).requireValue.currentPlan?.id,
-        equals(plan.id),
-      );
-    });
-
-    test('gibt den neuesten aktiven Plan zurück, wenn mehrere aktiv sind', () async {
-      final olderPlan = NutritionalPlan(
-        id: planUuid1,
-        description: 'Älterer aktiver Plan',
-        startDate: now.subtract(const Duration(days: 10)),
-        endDate: now.add(const Duration(days: 10)),
-        creationDate: now.subtract(const Duration(days: 10)),
-      );
-      final newerPlan = NutritionalPlan(
-        id: planUuid2,
-        description: 'Neuerer aktiver Plan',
-        startDate: now.subtract(const Duration(days: 5)),
-        endDate: now.add(const Duration(days: 5)),
-        creationDate: now.subtract(const Duration(days: 2)),
-      );
-      final container = await containerWithPlans([olderPlan, newerPlan]);
-      expect(
-        container.read(nutritionProvider).requireValue.currentPlan?.id,
-        equals(newerPlan.id),
-      );
-    });
-  });
 
   group('currentPlan correctly returns the active plan', () {
     test('no plans available -> null', () async {
@@ -215,6 +187,136 @@ void main() {
     });
   });
 
+  group('currentPlan on the first and the last day', () {
+    // Start and end are calendar days, read back from Drift as UTC midnight
+    NutritionalPlan planFrom(DateTime start, [DateTime? end]) =>
+        NutritionalPlan(id: planUuidA, description: 'plan', startDate: start, endDate: end);
+
+    NutritionalPlan? currentAt(DateTime now, NutritionalPlan plan) =>
+        withClock(Clock.fixed(now), () => NutritionState(plans: [plan]).currentPlan);
+
+    test('a plan is current from the first minute of its first day', () {
+      final plan = planFrom(DateTime.utc(2026, 3, 10), DateTime.utc(2026, 3, 20));
+
+      expect(currentAt(DateTime(2026, 3, 10, 0, 30), plan), plan);
+    });
+
+    test('a plan is current until the last minute of its last day', () {
+      final plan = planFrom(DateTime.utc(2026, 3, 1), DateTime.utc(2026, 3, 10));
+
+      expect(currentAt(DateTime(2026, 3, 10, 23, 30), plan), plan);
+    });
+
+    test('a plan is over the day after its last day', () {
+      final plan = planFrom(DateTime.utc(2026, 3, 1), DateTime.utc(2026, 3, 10));
+
+      expect(currentAt(DateTime(2026, 3, 11, 0, 30), plan), isNull);
+    });
+
+    test('a plan starting tomorrow is not current yet', () {
+      final plan = planFrom(DateTime.utc(2026, 3, 11));
+
+      expect(currentAt(DateTime(2026, 3, 10, 23, 30), plan), isNull);
+    });
+
+    test('a plan without an end stays current', () {
+      final plan = planFrom(DateTime.utc(2026, 3, 1));
+
+      expect(currentAt(DateTime(2027, 1, 1, 12), plan), plan);
+    });
+  });
+
+  test('deleteLog deletes the log locally', () async {
+    when(mockRepo.deleteLogLocalDrift(any)).thenAnswer((_) async {});
+    final container = makeContainer();
+
+    await container.read(nutritionProvider.notifier).deleteLog('log-1');
+
+    verify(mockRepo.deleteLogLocalDrift('log-1')).called(1);
+  });
+
+  group('diary', () {
+    setUp(() => when(mockRepo.addLogLocalDrift(any)).thenAnswer((_) async {}));
+
+    List<LogItem> loggedItems() =>
+        verify(mockRepo.addLogLocalDrift(captureAny)).captured.cast<LogItem>();
+
+    test('logging a meal logs each of its items at the given time', () async {
+      const mealUuid = 'aa000000-0000-4000-8000-000000000001';
+      final meal = Meal(
+        id: mealUuid,
+        planId: planUuidA,
+        mealItems: [
+          MealItem(ingredientId: 1, amount: 100),
+          MealItem(ingredientId: 2, amount: 3, weightUnitId: 7),
+        ],
+      );
+      final eatenAt = DateTime(2026, 3, 10, 13, 15);
+
+      await makeContainer().read(nutritionProvider.notifier).logMealToDiary(meal, eatenAt);
+
+      expect(
+        loggedItems().map(
+          (l) => (l.planId, l.mealId, l.ingredientId, l.amount, l.weightUnitId, l.datetime),
+        ),
+        [
+          (planUuidA, mealUuid, 1, 100, null, eatenAt),
+          (planUuidA, mealUuid, 2, 3, 7, eatenAt),
+        ],
+      );
+    });
+
+    test('a single ingredient is logged now unless a time is given', () async {
+      final item = MealItem(ingredientId: 1, amount: 50);
+      final notifier = makeContainer().read(nutritionProvider.notifier);
+
+      await withClock(
+        Clock.fixed(DateTime(2026, 3, 10, 8)),
+        () => notifier.logIngredientToDiary(item, planUuidA),
+      );
+      await notifier.logIngredientToDiary(item, planUuidA, DateTime(2026, 3, 9, 20), 'meal');
+
+      expect(loggedItems().map((l) => (l.datetime, l.mealId)), [
+        (DateTime(2026, 3, 10, 8), null),
+        (DateTime(2026, 3, 9, 20), 'meal'),
+      ]);
+    });
+  });
+
+  test('build attaches meals and diary entries to their plan and meal', () async {
+    const mealUuid = 'aa000000-0000-4000-8000-000000000001';
+    LogItem log(String planId, String? mealId, int ingredientId) => LogItem(
+      planId: planId,
+      mealId: mealId,
+      ingredientId: ingredientId,
+      amount: 100,
+      datetime: now,
+    );
+    final inMeal = log(planUuidA, mealUuid, 1);
+    final loose = log(planUuidA, null, 2);
+    final otherPlan = log(planUuidB, null, 3);
+    when(
+      mockRepo.watchAllMealsHydrated(),
+    ).thenAnswer((_) => Stream.value([Meal(id: mealUuid, planId: planUuidA, name: 'lunch')]));
+    when(
+      mockRepo.watchAllLogsHydrated(),
+    ).thenAnswer((_) => Stream.value([inMeal, loose, otherPlan]));
+
+    final container = await containerWithPlans([
+      NutritionalPlan(id: planUuidA, description: 'A', startDate: now),
+      NutritionalPlan(id: planUuidB, description: 'B', startDate: now),
+    ]);
+
+    final plans = container.read(nutritionProvider).requireValue.plans;
+    final planA = plans.firstWhere((p) => p.id == planUuidA);
+    final planB = plans.firstWhere((p) => p.id == planUuidB);
+    expect(planA.meals.single.id, mealUuid);
+    expect(planA.meals.single.diaryEntries, [inMeal]);
+    expect(planA.diaryEntries, [inMeal, loose]);
+    expect(planB.meals, isEmpty);
+    expect(planB.diaryEntries, [otherPlan]);
+  });
+
   group('plan write operations', () {
     test('addPlan delegates to addPlanLocalDrift; the repository owns the UUID mint', () async {
       final toAdd = NutritionalPlan(
@@ -227,9 +329,9 @@ void main() {
       final container = makeContainer();
       final result = await container.read(nutritionProvider.notifier).addPlan(toAdd);
 
-      // Notifier no longer mints, the repository (Drift's clientDefault)
-      // does, on insert. The mock doesn't run that, so id stays null here.
-      expect(identical(result, toAdd), isTrue);
+      // Notifier doesn't mint, the repository (Drift's clientDefault) does,
+      // on insert, and the notifier hands back what the repository returned
+      expect(result.id, mintedUuid);
       verify(mockRepo.addPlanLocalDrift(toAdd)).called(1);
     });
 
@@ -260,20 +362,21 @@ void main() {
     const mealUuid = 'aa000000-0000-4000-8000-000000000001';
 
     test('addMeal delegates to addMealLocalDrift; the repository owns the UUID mint', () async {
-      final meal = Meal(plan: planUuid1, name: 'breakfast');
+      final meal = Meal(planId: planUuid1, name: 'breakfast');
       final container = makeContainer();
 
-      final saved = await container.read(nutritionProvider.notifier).addMeal(meal, planUuid1);
+      final saved = await container.read(nutritionProvider.notifier).addMeal(meal, planUuid2);
 
       // Notifier sets planId and delegates; the UUID is minted by Drift on
-      // insert inside the repository. The mock doesn't run that.
-      expect(identical(saved, meal), isTrue);
-      expect(saved.planId, planUuid1);
-      verify(mockRepo.addMealLocalDrift(meal)).called(1);
+      // insert inside the repository
+      final stored = verify(mockRepo.addMealLocalDrift(captureAny)).captured.single as Meal;
+      expect(stored.planId, planUuid2);
+      expect(saved.id, mintedUuid);
+      expect(saved.planId, planUuid2);
     });
 
     test('editMeal delegates to editMealLocalDrift (PowerSync), not REST', () async {
-      final meal = Meal(id: mealUuid, plan: planUuid1, name: 'breakfast');
+      final meal = Meal(id: mealUuid, planId: planUuid1, name: 'breakfast');
       final container = makeContainer();
 
       await container.read(nutritionProvider.notifier).editMeal(meal);
@@ -282,7 +385,7 @@ void main() {
     });
 
     test('deleteMeal delegates to deleteMealLocalDrift', () async {
-      final meal = Meal(id: mealUuid, plan: planUuid1, name: 'breakfast');
+      final meal = Meal(id: mealUuid, planId: planUuid1, name: 'breakfast');
       final container = makeContainer();
 
       await container.read(nutritionProvider.notifier).deleteMeal(meal);
@@ -298,17 +401,19 @@ void main() {
     test(
       'addMealItem delegates to addMealItemLocalDrift; the repository owns the UUID mint',
       () async {
-        final meal = Meal(id: mealUuid, plan: planUuid1, name: 'breakfast');
+        final meal = Meal(id: mealUuid, planId: planUuid1, name: 'breakfast');
         final item = MealItem(ingredientId: 1, amount: 100);
         final container = makeContainer();
 
         final saved = await container.read(nutritionProvider.notifier).addMealItem(item, meal);
 
         // Notifier sets mealId and delegates; the UUID is minted by Drift on
-        // insert inside the repository. The mock doesn't run that.
-        expect(identical(saved, item), isTrue);
+        // insert inside the repository
+        final stored =
+            verify(mockRepo.addMealItemLocalDrift(captureAny)).captured.single as MealItem;
+        expect(stored.mealId, mealUuid);
+        expect(saved.id, mintedUuid);
         expect(saved.mealId, mealUuid);
-        verify(mockRepo.addMealItemLocalDrift(item)).called(1);
       },
     );
 

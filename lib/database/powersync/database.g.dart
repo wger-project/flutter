@@ -7376,7 +7376,7 @@ class $NutritionalPlanTableTable extends NutritionalPlanTable
   @override
   NutritionalPlan map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return NutritionalPlan(
+    return NutritionalPlan.fromDb(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -7405,10 +7405,6 @@ class $NutritionalPlanTableTable extends NutritionalPlanTable
         DriftSqlType.bool,
         data['${effectivePrefix}only_logging'],
       )!,
-      hasGoalCalories: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}has_goal_calories'],
-      )!,
       goalEnergy: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}goal_energy'],
@@ -7421,14 +7417,18 @@ class $NutritionalPlanTableTable extends NutritionalPlanTable
         DriftSqlType.int,
         data['${effectivePrefix}goal_carbohydrates'],
       ),
-      goalFat: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}goal_fat'],
-      ),
       goalFiber: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}goal_fiber'],
       ),
+      goalFat: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_fat'],
+      ),
+      hasGoalCalories: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_goal_calories'],
+      )!,
     );
   }
 

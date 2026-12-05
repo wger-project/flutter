@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -28,10 +27,9 @@ import 'package:wger/core/widgets/form_submit_button.dart';
 import 'package:wger/features/gallery/models/image.dart';
 import 'package:wger/features/gallery/providers/gallery_repository.dart';
 import 'package:wger/features/gallery/widgets/forms.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/gallery.dart';
+import '../../../helpers/pump_app.dart';
 import 'forms_test.mocks.dart';
 
 @GenerateMocks([GalleryRepository])
@@ -47,17 +45,13 @@ void main() {
   });
 
   Widget createScreen({useImage = true, locale = 'en', bool isOnline = true}) {
-    return ProviderScope(
+    return testApp(
+      Scaffold(body: useImage ? ImageForm(image) : ImageForm()),
       overrides: [
         networkStatusProvider.overrideWithValue(isOnline),
         galleryRepositoryProvider.overrideWithValue(mockGalleryRepository),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: useImage ? ImageForm(image) : ImageForm()),
-      ),
+      locale: Locale(locale),
     );
   }
 
@@ -69,17 +63,22 @@ void main() {
     expect(find.text('A very cool image from the gym'), findsOneWidget);
     expect(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)), findsOneWidget);
 
-    // Date can only be edited via the datepicker
+    // Date can only be edited via the datepicker, which opens on the image's month (May 2021)
     await tester.tap(find.byKey(const Key('field-date')));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('15'));
     await tester.tap(find.text('OK'));
-    await tester.tap(find.text('15'), warnIfMissed: false);
+    await tester.pumpAndSettle();
 
-    await tester.pump();
     await tester.tap(find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME)));
+    await tester.pump();
 
     verifyNever(mockGalleryRepository.addImageServer(any, any));
-    verify(mockGalleryRepository.editLocalDrift(any));
+    final saved =
+        verify(mockGalleryRepository.editLocalDrift(captureAny)).captured.single as GalleryImage;
+    expect(saved.id, 1);
+    expect(saved.date, DateTime(2021, 5, 15));
+    expect(saved.description, 'A very cool image from the gym');
   });
 
   testWidgets('Test opening the form for a new image', (WidgetTester tester) async {

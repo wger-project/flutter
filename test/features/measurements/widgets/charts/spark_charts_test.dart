@@ -23,10 +23,12 @@ import 'package:wger/features/measurements/charts/series.dart';
 import 'package:wger/features/measurements/charts/spark.dart';
 import 'package:wger/features/measurements/widgets/charts/spark_charts.dart';
 
+import '../../../../helpers/pump_app.dart';
+
 const _size = Size(150, 40);
 
-Widget _wrap(Widget spark) => MaterialApp(
-  home: Scaffold(
+Widget _wrap(Widget spark) => testApp(
+  Scaffold(
     body: SizedBox(width: _size.width, height: _size.height, child: spark),
   ),
 );

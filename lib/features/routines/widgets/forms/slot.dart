@@ -361,7 +361,7 @@ class _SlotFormWidgetStateNg extends ConsumerState<ReorderableSlotList> {
               child: cardChild,
             );
           },
-          onReorderItem: (int oldIndex, int newIndex) {
+          onReorderItem: (int oldIndex, int newIndex) async {
             setState(() {
               // Update the order of slots in your data source
               final item = widget.slots.removeAt(oldIndex);
@@ -370,20 +370,22 @@ class _SlotFormWidgetStateNg extends ConsumerState<ReorderableSlotList> {
               for (int i = 0; i < widget.slots.length; i++) {
                 widget.slots[i].order = i + 1;
               }
+            });
 
-              try {
-                provider.editSlots(widget.slots, widget.day.routineId);
+            try {
+              await provider.editSlots(widget.slots, widget.day.routineId);
+              if (mounted) {
                 setState(() {
                   errorMessage = const SizedBox.shrink();
                 });
-              } on WgerHttpException catch (error) {
-                if (context.mounted) {
-                  setState(() {
-                    errorMessage = FormHttpErrorsWidget(error);
-                  });
-                }
               }
-            });
+            } on WgerHttpException catch (error) {
+              if (mounted) {
+                setState(() {
+                  errorMessage = FormHttpErrorsWidget(error);
+                });
+              }
+            }
           },
         ),
         if (!widget.day.isRest)

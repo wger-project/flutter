@@ -100,7 +100,7 @@ class _ReorderableDaysListState extends ConsumerState<ReorderableDaysList> {
               ),
             );
           },
-          onReorderItem: (int oldIndex, int newIndex) {
+          onReorderItem: (int oldIndex, int newIndex) async {
             setState(() {
               final Day item = widget.days.removeAt(oldIndex);
               widget.days.insert(newIndex, item);
@@ -111,12 +111,14 @@ class _ReorderableDaysListState extends ConsumerState<ReorderableDaysList> {
             });
 
             try {
-              provider.editDays(widget.days);
-              setState(() {
-                errorMessage = const SizedBox.shrink();
-              });
+              await provider.editDays(widget.days);
+              if (mounted) {
+                setState(() {
+                  errorMessage = const SizedBox.shrink();
+                });
+              }
             } on WgerHttpException catch (error) {
-              if (context.mounted) {
+              if (mounted) {
                 setState(() {
                   errorMessage = FormHttpErrorsWidget(error);
                 });

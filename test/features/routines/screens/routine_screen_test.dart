@@ -26,11 +26,10 @@ import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
 import 'package:wger/features/routines/screens/routine_screen.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/routines.dart';
 import '../../../helpers/fake_auth_environment.dart';
+import '../../../helpers/pump_app.dart';
 
 class _StubRoutinesRiverpod extends RoutinesRiverpod {
   _StubRoutinesRiverpod(this._routines);
@@ -63,36 +62,40 @@ void main() {
       ],
     );
 
-    return UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: TextButton(
-          onPressed: () => key.currentState!.push(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(arguments: 1),
-              builder: (_) => const RoutineScreen(),
-            ),
+    return testApp(
+      TextButton(
+        onPressed: () => key.currentState!.push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(arguments: 1),
+            builder: (_) => const RoutineScreen(),
           ),
-          child: const SizedBox(),
         ),
-        routes: {RoutineScreen.routeName: (ctx) => const RoutineScreen()},
+        child: const SizedBox(),
       ),
+      container: container,
+      locale: Locale(locale),
+      navigatorKey: key,
+      routes: {RoutineScreen.routeName: (ctx) => const RoutineScreen()},
     );
   }
 
   testWidgets(
     'Test the widgets on the routine screen',
     (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(500, 1000);
-      tester.view.devicePixelRatio = 1.0; // Ensure correct pixel ratio
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(500, 1000));
 
       await tester.pumpWidget(renderWidget());
       await tester.tap(find.byType(TextButton));
+      await tester.pumpAndSettle();
+
+      // Decode the exercise images before the golden. Otherwise they only show
+      // up when an earlier test of this file left them in the image cache, and
+      // the golden depends on the test order.
+      await tester.runAsync(() async {
+        for (final element in find.byType(Image).evaluate()) {
+          await precacheImage((element.widget as Image).image, element);
+        }
+      });
       await tester.pumpAndSettle();
 
       if (Platform.isLinux) {
@@ -110,8 +113,8 @@ void main() {
       expect(find.text('second day'), findsOneWidget);
       expect(find.text('legs'), findsOneWidget);
 
-      expect(find.byType(Card), findsWidgets);
-      // expect(find.byType(Card), findsNWidgets(4));
+      // One card per day of the routine
+      expect(find.byType(Card), findsNWidgets(2));
     },
     tags: ['golden'],
   );
@@ -119,12 +122,7 @@ void main() {
   testWidgets('App bar menu: delete works offline, edit needs online', (
     WidgetTester tester,
   ) async {
-    tester.view.physicalSize = const Size(500, 1000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+    setTestViewSize(tester, const Size(500, 1000));
 
     await tester.pumpWidget(renderWidget(isOnline: false));
     await tester.tap(find.byType(TextButton));
@@ -160,12 +158,7 @@ void main() {
   testWidgets('a routine deleted from the live stream pops instead of crashing', (
     WidgetTester tester,
   ) async {
-    tester.view.physicalSize = const Size(500, 1000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+    setTestViewSize(tester, const Size(500, 1000));
 
     // Single-subscription (not broadcast) so the first value is buffered until
     // the lazily-built provider subscribes, rather than dropped.
@@ -181,23 +174,19 @@ void main() {
     );
 
     await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          navigatorKey: key,
-          home: TextButton(
-            onPressed: () => key.currentState!.push(
-              MaterialPageRoute<void>(
-                settings: const RouteSettings(arguments: 1),
-                builder: (_) => const RoutineScreen(),
-              ),
+      testApp(
+        TextButton(
+          onPressed: () => key.currentState!.push(
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(arguments: 1),
+              builder: (_) => const RoutineScreen(),
             ),
-            child: const SizedBox(),
           ),
+          child: const SizedBox(),
         ),
+        container: container,
+        locale: const Locale('en'),
+        navigatorKey: key,
       ),
     );
 

@@ -17,7 +17,6 @@
  */
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/measurements/charts/range.dart';
@@ -25,11 +24,10 @@ import 'package:wger/features/measurements/models/measurement_category.dart';
 import 'package:wger/features/measurements/models/measurement_entry.dart';
 import 'package:wger/features/measurements/providers/measurement_notifier.dart';
 import 'package:wger/features/measurements/widgets/categories_card.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/measurements.dart';
 import '../../../helpers/measurement_chart_buckets.dart';
+import '../../../helpers/pump_app.dart';
 
 /// A category and the entries it holds, which it no longer carries itself.
 typedef _Seed = ({MeasurementCategory category, Map<String, List<MeasurementEntry>> entries});
@@ -40,7 +38,8 @@ Widget _wrap(
   List<MeasurementCategory> categories = const [],
   Map<String, List<MeasurementEntry>> entries = const {},
   Locale? locale,
-}) => ProviderScope(
+}) => testApp(
+  Scaffold(body: child),
   overrides: [
     // The component rows read their last known value from its own query
     latestMeasurementEntriesProvider.overrideWith((ref) => Stream.value(latest)),
@@ -48,12 +47,7 @@ Widget _wrap(
     measurementChartBucketsProvider.overrideWith(chartBucketsFrom(entries)),
     measurementGroupBucketsProvider.overrideWith(groupBucketsFrom(categories, entries)),
   ],
-  child: MaterialApp(
-    locale: locale,
-    localizationsDelegates: appLocalizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(body: child),
-  ),
+  locale: locale,
 );
 
 /// The newest entry per category, i.e. what the query behind the rows returns
@@ -109,16 +103,6 @@ _Seed _tripleGroup() {
 
 /// A sleep group: the total plus two stages, all on the same night
 _Seed _sleepGroup() {
-  MeasurementCategory child(String id, String name, MetricType type, int order) =>
-      MeasurementCategory(
-        id: id,
-        name: name,
-        unit: 'min',
-        metricType: type,
-        parentId: 'sleep',
-        order: order,
-      );
-
   MeasurementEntry reading(String id, num value) => MeasurementEntry(
     id: 'e-$id',
     categoryId: id,
@@ -128,17 +112,7 @@ _Seed _sleepGroup() {
   );
 
   return (
-    category: MeasurementCategory(
-      id: 'sleep',
-      name: 'Sleep',
-      unit: 'min',
-      metricType: MetricType.sleep,
-      children: [
-        child('total', 'Total sleep', MetricType.sleepTotal, 0),
-        child('deep', 'Deep sleep', MetricType.sleepDeep, 1),
-        child('rem', 'REM sleep', MetricType.sleepRem, 2),
-      ],
-    ),
+    category: getSleepGroup(),
     entries: {
       'total': [reading('total', 480)],
       'deep': [reading('deep', 90)],
@@ -185,10 +159,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // The ends of the bar say which is which
-      expect(
-        tester.widgetList<ListTile>(find.byType(ListTile)).every((t) => t.leading == null),
-        isTrue,
-      );
+      final tiles = tester.widgetList<ListTile>(find.byType(ListTile));
+      expect(tiles, hasLength(2));
+      expect(tiles.every((t) => t.leading == null), isTrue);
     });
 
     testWidgets('falls back to lines when the readings are not paired', (tester) async {
@@ -198,8 +171,8 @@ void main() {
       final group = (
         category: testMeasurementCategoryBloodPressure,
         entries: {
-          'sys': [testNeasurementEntry9],
-          'dia': [testNeasurementEntry10.copyWith(date: DateTime(2026, 1, 1, 9, 30))],
+          'sys': [testMeasurementEntry9],
+          'dia': [testMeasurementEntry10.copyWith(date: DateTime(2026, 1, 1, 9, 30))],
         },
       );
 
@@ -276,6 +249,7 @@ void main() {
 
       // Total sleep is no segment of the stack, so no colour identifies it
       final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
+      expect(tiles, hasLength(3));
       expect(tiles.first.leading, isNull);
       expect(tiles.skip(1).every((t) => t.leading != null), isTrue);
     });

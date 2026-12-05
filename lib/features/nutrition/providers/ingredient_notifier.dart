@@ -64,10 +64,8 @@ Future<List<Ingredient>> searchedIngredients(Ref ref) async {
   // If the filters change again (or the provider is disposed) before the
   // delay elapses, abort this run so we don't fire a request for an
   // intermediate keystroke.
-  var disposed = false;
-  ref.onDispose(() => disposed = true);
   await Future.delayed(_searchDebounce);
-  if (disposed) {
+  if (!ref.mounted) {
     throw StateError('search debounced');
   }
 

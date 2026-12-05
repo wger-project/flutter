@@ -19,7 +19,6 @@
 import 'dart:async';
 import 'dart:io' show SocketException;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:powersync/powersync.dart'
@@ -34,13 +33,12 @@ import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/core/widgets/sync_status_dialog.dart';
 import 'package:wger/database/powersync/powersync.dart'
     show pendingUploadCountProvider, syncStatus, syncWatchdogProvider;
-import 'package:wger/l10n/generated/app_localizations.dart';
 import 'package:wger/l10n/generated/app_localizations_en.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 import 'package:wger/powersync/connector.dart'
     show NoPowerSyncEndpointException, RetryableUploadException;
 import 'package:wger/powersync/sync_watchdog.dart';
 
+import '../../helpers/pump_app.dart';
 import '../../helpers/sync_status.dart';
 
 /// Wraps [child] in a MaterialApp with the providers the dialog watches
@@ -54,19 +52,15 @@ Widget _wrap(
 }) {
   final watchdog = SyncStreamWatchdog();
   watchdog.stalled.value = stalled;
-  return ProviderScope(
+  return testApp(
+    Scaffold(body: child),
     overrides: [
       syncStatus.overrideWithValue(status),
       networkStatusProvider.overrideWithValue(deviceOnline),
       syncWatchdogProvider.overrideWithValue(watchdog),
       pendingUploadCountProvider.overrideWith((ref) => pendingUploads ?? const Stream.empty()),
     ],
-    child: MaterialApp(
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: const Locale('en'),
-      home: Scaffold(body: child),
-    ),
+    locale: const Locale('en'),
   );
 }
 

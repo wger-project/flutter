@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:wger/core/network/jwt.dart';
 
@@ -43,7 +44,7 @@ abstract class JwtCredential with _$JwtCredential {
   /// True when the expiry falls within [leeway] of now, or is already past.
   /// False when the token carries no expiry at all.
   bool needsRefresh(Duration leeway) =>
-      expiresAt != null && expiresAt!.isBefore(DateTime.now().toUtc().add(leeway));
+      expiresAt != null && expiresAt!.isBefore(clock.now().toUtc().add(leeway));
 
   /// User identifier carried by the token: its `sub` claim. Decoded on
   /// every call, so callers should not hammer it in tight loops. Null when

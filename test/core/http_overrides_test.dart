@@ -25,6 +25,18 @@ import 'package:wger/core/http_overrides.dart';
 
 class _FakeCertificate extends Fake implements X509Certificate {}
 
+/// Records the certificate callback the code under test installs on it.
+class _RecordingHttpClient extends Fake implements HttpClient {
+  bool Function(X509Certificate, String, int)? callback;
+
+  @override
+  set badCertificateCallback(bool Function(X509Certificate, String, int)? value) =>
+      callback = value;
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
   final cert = _FakeCertificate();
 
@@ -139,11 +151,18 @@ void main() {
     });
   });
 
-  test('syncHttpClientFactory builds a dart:io backed client', () {
-    final client = WgerHttpOverrides.syncHttpClientFactory('gym.example.com')();
+  test('syncHttpClientFactory builds a dart:io backed client exempting the host', () {
+    final inner = _RecordingHttpClient();
+    final client = HttpOverrides.runZoned(
+      () => WgerHttpOverrides.syncHttpClientFactory('gym.example.com')(),
+      createHttpClient: (_) => inner,
+    );
     addTearDown(client.close);
 
     expect(client, isA<IOClient>());
+    expect(inner.callback, isNotNull);
+    expect(inner.callback!(cert, 'gym.example.com', 443), isTrue);
+    expect(inner.callback!(cert, 'other.example.com', 443), isFalse);
   });
 
   test('trustServer clears the host for a null, empty or hostless URL', () {
