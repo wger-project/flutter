@@ -88,6 +88,25 @@ void main() {
       expect(find.text('2/5'), findsOneWidget);
       expect(find.text('1/1'), findsNothing);
     });
+
+    testWidgets('writes the day first on the x axis of a device set to English (Australia)', (
+      tester,
+    ) async {
+      tester.platformDispatcher.localeTestValue = const Locale('en', 'AU');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+      final entries = List.generate(
+        40,
+        (i) => entry(1000 + i, DateTime(2026, 1, 1).add(Duration(days: i))),
+      );
+      await tester.pumpWidget(_wrap(MeasurementBarChartWidgetFl(entries, 'steps')));
+      await tester.pumpAndSettle();
+
+      // 6 January and 5 February, which the US test above reads as 1/6 and 2/5
+      expect(find.text('6/1'), findsOneWidget);
+      expect(find.text('5/2'), findsOneWidget);
+      expect(find.text('1/6'), findsNothing);
+    });
   });
 
   group('MeasurementBarChartWidgetFl ranges', () {
