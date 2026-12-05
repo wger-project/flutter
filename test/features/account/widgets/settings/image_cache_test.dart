@@ -92,6 +92,10 @@ void main() {
     await pumpTile(tester);
 
     expect(find.text('-/-'), findsOneWidget);
+    // The same text shows while loading: the delete button only turns on
+    // once the empty cache has been read
+    final button = tester.widget<IconButton>(find.byKey(const ValueKey('cacheIconImages')));
+    expect(button.onPressed, isNotNull);
   });
 
   testWidgets('clearing deletes the files and says so', (tester) async {

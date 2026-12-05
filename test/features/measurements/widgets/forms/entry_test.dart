@@ -158,6 +158,7 @@ void main() {
       await tester.pumpAndSettle();
 
       verifyNever(mockRepo.addLocalDrift(any));
+      expect(find.text('Please enter a value'), findsOneWidget);
     });
 
     testWidgets('a value outside the limits of the metric type is refused', (tester) async {
