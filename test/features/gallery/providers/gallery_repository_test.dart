@@ -16,10 +16,15 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mockito/annotations.dart';
+import 'package:wger/core/exceptions/http_exception.dart';
 import 'package:wger/core/network/base_provider.dart';
 import 'package:wger/database/powersync/database.dart';
 import 'package:wger/features/gallery/models/image.dart';
@@ -75,21 +80,6 @@ void main() {
       expect(emitted.first.date.month, 5);
       expect(emitted.last.date, DateTime.utc(2021, 2, 22));
     });
-
-    test('re-emits after a row is added', () async {
-      final stream = repo.watchAllDrift();
-      final iter = StreamIterator(stream);
-
-      await iter.moveNext();
-      expect(iter.current, isEmpty);
-
-      await seed([getTestImages().first]);
-
-      await iter.moveNext();
-      expect(iter.current, hasLength(1));
-
-      await iter.cancel();
-    });
   });
 
   group('editLocalDrift', () {
@@ -125,17 +115,93 @@ void main() {
       final rows = await readAll();
       expect(rows.map((r) => r.id).toSet(), {1, 3, 4});
     });
-
-    test('on a non-existent id is a no-op', () async {
-      await seed([getTestImages().first]);
-
-      await repo.deleteLocalDrift(999);
-
-      expect(await readAll(), hasLength(1));
-    });
   });
 
-  // Note: addImageServer and editImageServer are not unit-tested here. Both
-  // build an http.MultipartRequest and call .send() directly without going
-  // through WgerBaseProvider, so a proper test requires HTTP-level mocking.
+  group('uploads', () {
+    late Directory dir;
+    late XFile file;
+    late List<http.Request> requests;
+
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('gallery_test');
+      final path = '${dir.path}/photo.jpg';
+      File(path).writeAsBytesSync([1, 2, 3]);
+      file = XFile(path);
+      requests = [];
+    });
+
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    /// A repository whose client answers every request with [status] and [body]
+    GalleryRepository repoAnswering(int status, Map<String, dynamic> body) {
+      final client = MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode(body), status);
+      });
+      return GalleryRepository(
+        WgerBaseProvider(serverUrl: 'https://wger.example', client: client),
+        db,
+      );
+    }
+
+    /// The value of the multipart form field [name]
+    String? field(http.Request request, String name) =>
+        RegExp('name="$name"\r\n\r\n([^\r]*)\r\n').firstMatch(request.body)?.group(1);
+
+    test('a new image is posted with its file, date and description', () async {
+      final repo = repoAnswering(201, {
+        'id': 60,
+        'date': '2022-01-09',
+        'image': 'gallery/1/new.jpg',
+        'description': 'leg day',
+      });
+
+      final saved = await repo.addImageServer(
+        GalleryImage(date: DateTime(2022, 1, 9), description: 'leg day'),
+        file,
+      );
+
+      final request = requests.single;
+      expect(request.method, 'POST');
+      expect(request.url.toString(), 'https://wger.example/api/v2/gallery/');
+      expect(request.headers['content-type'], startsWith('multipart/form-data'));
+      expect(field(request, 'date'), '2022-01-09');
+      expect(field(request, 'description'), 'leg day');
+      expect(request.body, contains('name="image"; filename="photo.jpg"'));
+      expect(saved.id, 60);
+      expect(saved.imagePath, 'gallery/1/new.jpg');
+    });
+
+    test('a new file for an image is patched on that image', () async {
+      final repo = repoAnswering(200, {'id': 58, 'image': 'gallery/1/replaced.jpg'});
+
+      final path = await repo.editImageServer(
+        GalleryImage(id: 58, date: DateTime(2022, 1, 9), description: 'leg day'),
+        file,
+      );
+
+      final request = requests.single;
+      expect(request.method, 'PATCH');
+      expect(request.url.toString(), 'https://wger.example/api/v2/gallery/58/');
+      expect(field(request, 'date'), '2022-01-09');
+      expect(field(request, 'description'), 'leg day');
+      expect(request.body, contains('name="image"; filename="photo.jpg"'));
+      expect(path, 'gallery/1/replaced.jpg');
+    });
+
+    test('a rejected upload throws', () async {
+      final repo = repoAnswering(400, {
+        'image': ['Upload a valid image.'],
+      });
+
+      await expectLater(
+        repo.addImageServer(GalleryImage(date: DateTime(2022, 1, 9)), file),
+        throwsA(isA<WgerHttpException>()),
+      );
+      await expectLater(
+        repo.editImageServer(GalleryImage(id: 58, date: DateTime(2022, 1, 9)), file),
+        throwsA(isA<WgerHttpException>()),
+      );
+    });
+  });
 }

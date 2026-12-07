@@ -37,11 +37,10 @@ import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/providers/workout_logs_repository.dart';
 import 'package:wger/features/routines/widgets/gym_mode/log_page.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/exercises.dart';
 import '../../../../../test_data/routines.dart' as testdata;
+import '../../../../helpers/pump_app.dart';
 import 'log_page_test.mocks.dart';
 
 /// Strips the exercise off a fixture log, watchLogsByExerciseDrift only joins the units
@@ -135,25 +134,21 @@ void main() {
       // the gym state was seeded on (via setCurrentPage above).
       final slotKey = container.read(gymStateProvider).getSlotEntryPageByIndex()!.key;
       await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            locale: const Locale('en'),
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              // A PageView gives LogPage's PageController something to attach to.
-              body: Builder(
-                builder: (context) {
-                  final controller = PageController();
-                  return PageView(
-                    controller: controller,
-                    children: [LogPage(controller, slotKey)],
-                  );
-                },
-              ),
+        testApp(
+          Scaffold(
+            // A PageView gives LogPage's PageController something to attach to.
+            body: Builder(
+              builder: (context) {
+                final controller = PageController();
+                return PageView(
+                  controller: controller,
+                  children: [LogPage(controller, slotKey)],
+                );
+              },
             ),
           ),
+          container: container,
+          locale: const Locale('en'),
         ),
       );
       await tester.pumpAndSettle();
@@ -161,37 +156,39 @@ void main() {
 
     testWidgets('handles null reps/weight without crashing', (tester) async {
       final notifier = container.read(gymStateProvider.notifier);
-      final routine = testdata.getTestRoutine();
-      routine.dayDataGym = [
-        DayData(
-          iteration: 1,
-          date: DateTime(2024, 11, 01),
-          label: '',
-          day: routine.dayDataGym.first.day,
-          slots: [
-            SlotData(
-              isSuperset: false,
-              exerciseIds: [testExercises[0].id],
-              setConfigs: [
-                SetConfigData(
-                  exerciseId: testExercises[0].id,
-                  exercise: testExercises[0],
-                  slotEntryId: 1,
-                  nrOfSets: 1,
-                  repetitions: null,
-                  repetitionsUnit: null,
-                  weight: null,
-                  weightUnit: null,
-                  restTime: 120,
-                  rir: 1.5,
-                  rpe: 8,
-                  textRepr: '3x100kg',
-                ),
-              ],
-            ),
-          ],
-        ),
-      ];
+      final base = testdata.getTestRoutine();
+      final routine = base.copyWith(
+        dayDataGym: [
+          DayData(
+            iteration: 1,
+            date: DateTime(2024, 11, 01),
+            label: '',
+            day: base.dayDataGym.first.day,
+            slots: [
+              SlotData(
+                isSuperset: false,
+                exerciseIds: [testExercises[0].id],
+                setConfigs: [
+                  SetConfigData(
+                    exerciseId: testExercises[0].id,
+                    exercise: testExercises[0],
+                    slotEntryId: 1,
+                    nrOfSets: 1,
+                    repetitions: null,
+                    repetitionsUnit: null,
+                    weight: null,
+                    weightUnit: null,
+                    restTime: 120,
+                    rir: 1.5,
+                    rpe: 8,
+                    textRepr: '3x100kg',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
       notifier.initData(routine, routine.days.first.id!, 1);
       notifier.setCurrentPage(2);
 

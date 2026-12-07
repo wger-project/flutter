@@ -111,7 +111,7 @@ const PowersyncWorkoutLogTable = ps.Table(
   ],
 );
 
-@UseRowClass(WorkoutSession, constructor: 'fromDb')
+@UseRowClass(WorkoutSession)
 class WorkoutSessionTable extends Table {
   @override
   String get tableName => 'manager_workoutsession';
@@ -122,10 +122,8 @@ class WorkoutSessionTable extends Table {
   TextColumn get notes => text().nullable()();
   TextColumn get impression => text().map(const WorkoutImpressionConverter())();
 
-  // Nullable: rows replicated before 2.7 have no such key in the stored JSON
-  // and read as NULL until they are downloaded again.
   TextColumn get datetimeStart =>
-      text().named('datetime_start').nullable().map(const DateTimeTextConverter())();
+      text().named('datetime_start').map(const DateTimeTextConverter())();
   TextColumn get datetimeEnd =>
       text().named('datetime_end').nullable().map(const DateTimeTextConverter())();
 }

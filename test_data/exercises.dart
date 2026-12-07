@@ -25,9 +25,8 @@ import 'package:wger/features/exercises/models/translation.dart';
 
 const testGerman = Language(id: 1, shortName: 'de', fullName: 'Deutsch');
 const testEnglish = Language(id: 2, shortName: 'en', fullName: 'English');
-const testFrench = Language(id: 3, shortName: 'fr', fullName: 'Français');
-const testSpanish = Language(id: 12, shortName: 'es', fullName: 'Español');
-const testItalian = Language(id: 13, shortName: 'it', fullName: 'Italiano');
+// The ids are the server's, as in the screenshot translations
+const testFrench = Language(id: 12, shortName: 'fr', fullName: 'Français');
 const testLanguages = [testGerman, testEnglish, testFrench];
 
 const tMuscle1 = Muscle(id: 1, name: 'Flutterus maximus', nameEn: 'Glutes', isFront: true);

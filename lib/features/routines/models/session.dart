@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,31 +85,6 @@ class WorkoutSession with _$WorkoutSession {
     this.notes = '',
     this.logs = const [],
   });
-
-  /// Builds the model from a database row.
-  ///
-  /// Rows that were replicated before 2.7 have no `datetime_start` in their
-  /// stored JSON and read as NULL until they are downloaded again; they start
-  /// now. Application code uses the default constructor.
-  factory WorkoutSession.fromDb({
-    String? id,
-    int? routineId,
-    int? dayId,
-    String? notes,
-    WorkoutImpression impression = WorkoutImpression.neutral,
-    DateTime? datetimeStart,
-    DateTime? datetimeEnd,
-  }) {
-    return WorkoutSession(
-      id: id,
-      routineId: routineId,
-      dayId: dayId,
-      notes: notes,
-      impression: impression,
-      datetimeStart: datetimeStart ?? clock.now(),
-      datetimeEnd: datetimeEnd,
-    );
-  }
 
   WorkoutSessionTableCompanion toCompanion() {
     return WorkoutSessionTableCompanion(

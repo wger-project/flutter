@@ -80,27 +80,6 @@ final ingredient3 = Ingredient(
   fiber: 1,
   sodium: 10,
 );
-final muesli = Ingredient(
-  remoteId: '1',
-  sourceName: 'Built-in testdata',
-  sourceUrl: 'https://example.com/ingredient/1',
-  id: 1,
-  code: '123456787',
-  name: 'Müsli',
-  brand: 'Spar Gourmet',
-  created: DateTime(2021, 5, 1),
-  energy: 500,
-  carbohydrates: 10,
-  carbohydratesSugar: 2,
-  protein: 5,
-  fat: 20,
-  fatSaturated: 7,
-  fiber: 12,
-  sodium: 0.5,
-  isVegan: true,
-  isVegetarian: true,
-  nutriscore: NutriScore.b,
-);
 final milk = Ingredient(
   remoteId: '1',
   sourceName: 'Built-in testdata',
@@ -121,40 +100,6 @@ final milk = Ingredient(
   isVegetarian: true,
   nutriscore: NutriScore.c,
 );
-final apple = Ingredient(
-  remoteId: '1',
-  sourceName: 'Built-in testdata',
-  sourceUrl: 'https://example.com/ingredient/1',
-  id: 1,
-  code: '123456787',
-  name: 'Apple',
-  created: DateTime(2021, 5, 1),
-  energy: 500,
-  carbohydrates: 10,
-  carbohydratesSugar: 2,
-  protein: 5,
-  fat: 20,
-  fatSaturated: 7,
-  fiber: 12,
-  sodium: 0.5,
-);
-final cake = Ingredient(
-  remoteId: '1',
-  sourceName: 'Built-in testdata',
-  sourceUrl: 'https://example.com/ingredient/1',
-  id: 1,
-  code: '111111111',
-  name: 'Lemon CAke',
-  created: DateTime(2021, 5, 1),
-  energy: 400,
-  carbohydrates: 53,
-  carbohydratesSugar: 37,
-  protein: 4,
-  fat: 12,
-  fatSaturated: 0,
-  fiber: 0,
-  sodium: 0,
-);
 
 /// Stable UUIDs for the test plans and meals so cross-references
 /// (Meal.planId, MealItem.mealId, LogItem.planId/mealId) line up across
@@ -174,57 +119,57 @@ List<LogItem> getTestNutritionLogs() => [
     ingredientId: 1,
     amount: 100,
     datetime: DateTime(2021, 6, 1),
-  )..ingredient = ingredient1,
+    ingredient: ingredient1,
+  ),
   LogItem(
     planId: testPlanUuid1,
     mealId: testMealUuid1,
     ingredientId: 2,
     amount: 75,
     datetime: DateTime(2021, 6, 1),
-  )..ingredient = ingredient2,
+    ingredient: ingredient2,
+  ),
   LogItem(
     planId: testPlanUuid1,
     mealId: testMealUuid1,
     ingredientId: 3,
     amount: 300,
     datetime: DateTime(2021, 6, 10),
-  )..ingredient = ingredient3,
+    ingredient: ingredient3,
+  ),
 ];
 
 NutritionalPlan getNutritionalPlan() {
-  final mealItem1 = MealItem(ingredientId: 1, amount: 100);
-  mealItem1.ingredient = ingredient1;
+  final mealItem1 = MealItem(ingredientId: 1, amount: 100, ingredient: ingredient1);
 
-  final mealItem2 = MealItem(ingredientId: 2, amount: 75);
-  mealItem2.ingredient = ingredient2;
+  final mealItem2 = MealItem(ingredientId: 2, amount: 75, ingredient: ingredient2);
 
-  final mealItem3 = MealItem(ingredientId: 3, amount: 300);
-  mealItem3.ingredient = ingredient3;
+  final mealItem3 = MealItem(ingredientId: 3, amount: 300, ingredient: ingredient3);
 
   final meal1 = Meal(
     id: testMealUuid1,
-    plan: testPlanUuid1,
+    planId: testPlanUuid1,
     time: const TimeOfDay(hour: 17, minute: 0),
     name: 'Initial Name 1',
+    mealItems: [mealItem1, mealItem2],
   );
-  meal1.mealItems = [mealItem1, mealItem2];
 
   final meal2 = Meal(
     id: testMealUuid2,
-    plan: testPlanUuid1,
+    planId: testPlanUuid1,
     time: const TimeOfDay(hour: 22, minute: 5),
     name: 'Initial Name 2',
+    mealItems: [mealItem3],
   );
-  meal2.mealItems = [mealItem3];
 
   final NutritionalPlan plan = NutritionalPlan(
     id: testPlanUuid1,
     description: 'Less fat, more protein',
     creationDate: DateTime(2021, 5, 23),
     startDate: DateTime(2021, 5, 23),
+    meals: [meal1, meal2],
+    diaryEntries: getTestNutritionLogs(),
   );
-  plan.meals = [meal1, meal2];
-  plan.diaryEntries = getTestNutritionLogs();
 
   return plan;
 }

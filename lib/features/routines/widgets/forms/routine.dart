@@ -41,27 +41,13 @@ class RoutineForm extends ConsumerStatefulWidget {
 class _RoutineFormState extends ConsumerState<RoutineForm> {
   final _form = GlobalKey<FormState>();
 
-  late bool fitInWeek;
-  late DateTime startDate;
-  late DateTime endDate;
-  final workoutNameController = TextEditingController();
-  final workoutDescriptionController = TextEditingController();
+  /// Editable copy of the routine; the passed-in one is never mutated
+  late Routine _draft;
 
   @override
   void initState() {
     super.initState();
-    fitInWeek = widget._routine.fitInWeek;
-    workoutNameController.text = widget._routine.name;
-    workoutDescriptionController.text = widget._routine.description;
-    startDate = widget._routine.start;
-    endDate = widget._routine.end;
-  }
-
-  @override
-  void dispose() {
-    workoutNameController.dispose();
-    workoutDescriptionController.dispose();
-    super.dispose();
+    _draft = widget._routine.copyWith();
   }
 
   @override
@@ -73,7 +59,7 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
       TextFormField(
         key: const Key('field-name'),
         decoration: InputDecoration(labelText: i18n.name),
-        controller: workoutNameController,
+        initialValue: _draft.name,
         validator: (value) {
           if (value!.isEmpty ||
               value.length < Routine.MIN_LENGTH_NAME ||
@@ -86,7 +72,7 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
           return null;
         },
         onSaved: (newValue) {
-          widget._routine.name = newValue!;
+          _draft = _draft.copyWith(name: newValue);
         },
       ),
       TextFormField(
@@ -94,7 +80,7 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
         decoration: InputDecoration(labelText: i18n.description),
         minLines: 3,
         maxLines: 10,
-        controller: workoutDescriptionController,
+        initialValue: _draft.description,
         validator: (value) {
           if (value!.length > Routine.MAX_LENGTH_DESCRIPTION) {
             return i18n.enterCharacters(
@@ -105,30 +91,38 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
           return null;
         },
         onSaved: (newValue) {
-          widget._routine.description = newValue!;
+          _draft = _draft.copyWith(description: newValue);
         },
       ),
       DateInputWidget(
         key: const Key('field-start-date'),
-        value: startDate,
+        value: _draft.start,
         labelText: i18n.startDate,
         firstDate: DateTime.now().subtract(const Duration(days: 365)),
         lastDate: DateTime.now().add(const Duration(days: 365)),
         onChanged: (picked) {
-          widget._routine.start = picked;
           setState(() {
-            startDate = picked;
+            _draft = _draft.copyWith(start: picked);
           });
         },
         validator: (value) {
+          final startDate = _draft.start;
+          final endDate = _draft.end;
           final rangeError = validateDateRange(startDate, endDate, i18n);
           if (rangeError != null) {
             return rangeError;
           }
-          if (endDate.difference(startDate).inDays < Routine.MIN_DURATION * 7) {
+          // Calendar days as UTC midnights: elapsed time comes up an hour
+          // short over the switch to summer time and loses a day to inDays
+          final days = DateTime.utc(
+            endDate.year,
+            endDate.month,
+            endDate.day,
+          ).difference(DateTime.utc(startDate.year, startDate.month, startDate.day)).inDays;
+          if (days < Routine.MIN_DURATION * 7) {
             return i18n.minLengthRoutine(Routine.MIN_DURATION);
           }
-          if (endDate.difference(startDate).inDays > Routine.MAX_DURATION * 7) {
+          if (days > Routine.MAX_DURATION * 7) {
             return i18n.maxLengthRoutine(Routine.MAX_DURATION);
           }
           return null;
@@ -136,14 +130,13 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
       ),
       DateInputWidget(
         key: const Key('field-end-date'),
-        value: endDate,
+        value: _draft.end,
         labelText: i18n.endDate,
         firstDate: DateTime.now().subtract(const Duration(days: 365)),
         lastDate: DateTime.now().add(const Duration(days: 365)),
         onChanged: (picked) {
-          widget._routine.end = picked;
           setState(() {
-            endDate = picked;
+            _draft = _draft.copyWith(end: picked);
           });
         },
       ),
@@ -152,19 +145,16 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
         title: Text(i18n.fitInWeek),
         subtitle: Text(i18n.fitInWeekHelp),
         isThreeLine: true,
-        value: widget._routine.fitInWeek,
+        value: _draft.fitInWeek,
         contentPadding: const EdgeInsets.all(4),
         onChanged: (bool? value) {
           if (value == null) {
             return;
           }
 
-          widget._routine.fitInWeek = value;
-          if (mounted) {
-            setState(() {
-              fitInWeek = value;
-            });
-          }
+          setState(() {
+            _draft = _draft.copyWith(fitInWeek: value);
+          });
         },
       ),
       const SizedBox(height: 5),
@@ -172,7 +162,7 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
       // existing one syncs through PowerSync and works offline.
       FormSubmitButton(
         key: const Key(SUBMIT_BUTTON_KEY_NAME),
-        enabled: !(widget._routine.id == null && !isOnline),
+        enabled: !(_draft.id == null && !isOnline),
         label: AppLocalizations.of(context).save,
         onPressed: () async {
           // Validate and save
@@ -183,10 +173,10 @@ class _RoutineFormState extends ConsumerState<RoutineForm> {
           _form.currentState!.save();
 
           final routinesProvider = ref.read(routinesRiverpodProvider.notifier);
-          if (widget._routine.id != null) {
-            await routinesProvider.editRoutine(widget._routine);
+          if (_draft.id != null) {
+            await routinesProvider.editRoutine(_draft);
           } else {
-            final routine = await routinesProvider.addRoutine(widget._routine);
+            final routine = await routinesProvider.addRoutine(_draft);
             if (context.mounted) {
               Navigator.of(context).pushReplacementNamed(
                 RoutineEditScreen.routeName,

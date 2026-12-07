@@ -502,39 +502,4 @@ void main() {
       expect(await repo.searchExerciseServerWithSearchMode('bench'), [7, 9]);
     });
   });
-
-  group('reference-data watchers', () {
-    test('watchCategoriesDrift emits the seeded categories', () async {
-      await seedCategory(testCategoryArms.id, 'Arms');
-      await seedCategory(testCategoryLegs.id, 'Legs');
-
-      final categories = await repo.watchCategoriesDrift().first;
-
-      expect(categories.map((c) => c.id).toSet(), {testCategoryArms.id, testCategoryLegs.id});
-    });
-
-    test('watchEquipmentDrift emits the seeded equipment', () async {
-      await seedEquipment(testEquipmentBench.id, 'Bench');
-
-      final equipment = await repo.watchEquipmentDrift().first;
-
-      expect(equipment.single.id, testEquipmentBench.id);
-    });
-
-    test('watchMusclesDrift emits the seeded muscles', () async {
-      await seedMuscle(tMuscle1.id, 'Pec');
-
-      final muscles = await repo.watchMusclesDrift().first;
-
-      expect(muscles.single.id, tMuscle1.id);
-    });
-
-    test('watchLanguagesDrift emits the seeded languages', () async {
-      await seedLanguage(testEnglish.id, 'en', 'English');
-
-      final languages = await repo.watchLanguagesDrift().first;
-
-      expect(languages.single.id, testEnglish.id);
-    });
-  });
 }

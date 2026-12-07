@@ -57,6 +57,13 @@ class GymMode extends ConsumerStatefulWidget {
 class _GymModeState extends ConsumerState<GymMode> {
   late Future<int> _initData;
   bool _initialPageJumped = false;
+
+  /// Whether the running scroll was started by a finger, the only page change
+  /// the PageView reports back to the gym state
+  bool _isUserDrag = false;
+
+  /// The page the running finger scroll started on
+  int? _dragStartPage;
   late final PageController _controller;
   late final GymModeVisibleNotifier _visibility;
 
@@ -167,16 +174,18 @@ class _GymModeState extends ConsumerState<GymMode> {
     return out;
   }
 
-  /// Shows [page] when the state moved without the PageView, e.g. after a
-  /// notification action or a logged set
+  /// Shows [page] of the gym state. The state owns the current page, the
+  /// PageView never writes it back except for a settled swipe, see build().
+  /// Compares the exact position, so a page change during a running
+  /// animation retargets it instead of being taken as already shown.
   void _followCurrentPage(int page) {
-    final shown = _controller.hasClients ? _controller.page?.round() : null;
+    final shown = _controller.hasClients ? _controller.page : null;
     if (shown == null || shown == page) {
       return;
     }
 
     final resumed = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
-    if (resumed && (page - shown).abs() == 1) {
+    if (resumed && (page - shown).abs() <= 1) {
       _controller.animateToPage(
         page,
         duration: DEFAULT_ANIMATION_DURATION,
@@ -185,6 +194,33 @@ class _GymModeState extends ConsumerState<GymMode> {
     } else {
       _controller.jumpToPage(page);
     }
+  }
+
+  /// Reports a swipe that moved to another page. Any other scroll that came
+  /// to rest leaves the gym state alone and the PageView goes back to its
+  /// page: a swipe pulled back, or a touch that caught a running page
+  /// animation, e.g. a second quick tap on the footer's next button.
+  void _onScrollEnd() {
+    final wasDrag = _isUserDrag;
+    _isUserDrag = false;
+    final landed = _controller.page?.round();
+    if (wasDrag && landed != null && landed != _dragStartPage) {
+      ref.read(gymStateProvider.notifier).swipedTo(landed);
+      return;
+    }
+
+    // After the frame, the scroll that ended may still be replaced by
+    // another one, e.g. a jump that interrupted an animation
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Gym mode may have been closed in the meantime
+      if (!mounted || _isUserDrag) {
+        return;
+      }
+      final gymState = ref.read(gymStateProvider);
+      if (gymState.isInitialized) {
+        _followCurrentPage(gymState.currentPage);
+      }
+    });
   }
 
   @override
@@ -211,6 +247,9 @@ class _GymModeState extends ConsumerState<GymMode> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!_initialPageJumped && _controller.hasClients) {
               _controller.jumpToPage(initialPage);
+              // The PageView doesn't report page changes, so seed the page's
+              // log draft and rest timer here
+              ref.read(gymStateProvider.notifier).setCurrentPage(initialPage);
               setState(() => _initialPageJumped = true);
             }
           });
@@ -220,18 +259,28 @@ class _GymModeState extends ConsumerState<GymMode> {
             ..._getContent(state),
           ];
 
-          return PageView(
-            controller: _controller,
-            onPageChanged: (page) {
-              ref.read(gymStateProvider.notifier).setCurrentPage(page);
-
-              // Check if the last page is reached
-              if (page == children.length - 1) {
-                widget._logger.finer('Last page reached, clearing gym state');
-                ref.read(gymStateProvider.notifier).clear();
+          // No onPageChanged: it fires halfway through a swipe and for every
+          // page an animation passes. A swipe is reported once it came to
+          // rest, everything else moves the gym state and the PageView follows.
+          return NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification.depth != 0) {
+                return false;
               }
+              if (notification is ScrollStartNotification) {
+                _isUserDrag = notification.dragDetails != null;
+                if (_isUserDrag) {
+                  _dragStartPage = _controller.page?.round();
+                }
+              } else if (notification is ScrollEndNotification) {
+                _onScrollEnd();
+              }
+              return false;
             },
-            children: children,
+            child: PageView(
+              controller: _controller,
+              children: children,
+            ),
           );
         }
 

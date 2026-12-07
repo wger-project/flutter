@@ -23,12 +23,14 @@ import 'package:wger/features/measurements/charts/range.dart';
 void main() {
   group('ChartRange', () {
     test('the week is the shortest range, the full history the longest', () {
-      final now = DateTime.now();
+      final now = DateTime(2026, 3, 15, 12);
 
-      expect(ChartRange.all.cutoff, isNull);
-      expect(ChartRange.lastMonth.cutoff!.isAfter(ChartRange.last3Months.cutoff!), isTrue);
-      expect(ChartRange.lastWeek.cutoff!.isAfter(ChartRange.lastMonth.cutoff!), isTrue);
-      expect(ChartRange.lastWeek.cutoff!.isBefore(now), isTrue);
+      withClock(Clock.fixed(now), () {
+        expect(ChartRange.all.cutoff, isNull);
+        expect(ChartRange.lastMonth.cutoff!.isAfter(ChartRange.last3Months.cutoff!), isTrue);
+        expect(ChartRange.lastWeek.cutoff!.isAfter(ChartRange.lastMonth.cutoff!), isTrue);
+        expect(ChartRange.lastWeek.cutoff!.isBefore(now), isTrue);
+      });
     });
 
     test('the week covers today plus the six days before it', () {

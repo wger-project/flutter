@@ -25,6 +25,7 @@ import 'package:wger/features/routines/models/weight_unit.dart';
 import 'package:wger/features/routines/providers/gym_log_notifier.dart';
 
 import '../../../../test_data/exercises.dart';
+import '../../../../test_data/routines.dart';
 
 void main() {
   late ProviderContainer container;
@@ -32,24 +33,6 @@ void main() {
   setUp(() {
     container = ProviderContainer.test();
   });
-
-  Log makeLog({
-    String? id,
-    int exerciseId = 1,
-    int routineId = 100,
-    num weight = 50,
-    num repetitions = 10,
-    DateTime? date,
-  }) {
-    return Log(
-      id: id ?? 'log-1',
-      exerciseId: exerciseId,
-      routineId: routineId,
-      weight: weight,
-      repetitions: repetitions,
-      date: date ?? DateTime.utc(2020, 1, 1),
-    );
-  }
 
   test('initial state is null', () {
     expect(container.read(gymLogProvider), isNull);
@@ -66,8 +49,11 @@ void main() {
   test('setLog stores a copy with cleared id/sessionId and the current clock as date', () {
     final fixed = DateTime.utc(2026, 5, 1, 12);
     withClock(Clock.fixed(fixed), () {
-      final source = makeLog(id: 'original-id', date: DateTime.utc(2020, 1, 1))
-        ..sessionId = 'session-from-2020';
+      final source = makeLog(
+        id: 'original-id',
+        sessionId: 'session-from-2020',
+        date: DateTime.utc(2020, 1, 1),
+      );
 
       container.read(gymLogProvider.notifier).setLog(source);
 

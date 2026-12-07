@@ -1,0 +1,103 @@
+/*
+ * This file is part of wger Workout Manager <https://github.com/wger-project>.
+ * Copyright (c) 2020 - 2026 wger Team
+ *
+ * wger Workout Manager is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:wger/features/routines/models/weight_unit.dart';
+import 'package:wger/features/routines/providers/routines_notifier.dart';
+import 'package:wger/features/routines/screens/routine_screen.dart';
+import 'package:wger/features/routines/widgets/forms/weight.dart';
+
+import '../../../../helpers/pump_app.dart';
+
+void main() {
+  WeightUnit? result;
+
+  const unit1 = WeightUnit(id: 1, name: 'kg');
+  const unit2 = WeightUnit(id: 2, name: 'donkeys');
+  const unit3 = WeightUnit(id: 3, name: 'plates');
+
+  setUp(() {
+    result = null;
+  });
+
+  Widget renderWidget() {
+    final key = GlobalKey<NavigatorState>();
+
+    return testApp(
+      Scaffold(body: WeightUnitInputWidget(unit1, onChanged: (value) => result = value)),
+      overrides: [
+        routineWeightUnitProvider.overrideWithValue(const AsyncValue.data([unit1, unit2, unit3])),
+      ],
+      navigatorKey: key,
+      routes: {RoutineScreen.routeName: (ctx) => const RoutineScreen()},
+    );
+  }
+
+  testWidgets('Test that the entries are shown', (WidgetTester tester) async {
+    // arrange
+    await tester.pumpWidget(renderWidget());
+    await tester.tap(find.byKey(const Key('1')));
+    await tester.pump();
+
+    // assert
+    expect(find.text('kg'), findsWidgets);
+    expect(find.text('donkeys'), findsWidgets);
+    expect(find.text('plates'), findsWidgets);
+  });
+
+  testWidgets('Test that the correct units are set after selection', (WidgetTester tester) async {
+    // arrange
+    await tester.pumpWidget(renderWidget());
+    await tester.pump();
+
+    // The passed unit is preselected, nothing is reported yet
+    expect(find.text('kg'), findsOneWidget);
+    expect(find.text('donkeys'), findsNothing);
+    expect(result, isNull);
+
+    // act
+    await tester.tap(find.byKey(const Key('1')));
+    await tester.pump();
+    await tester.tap(find.text('donkeys').last);
+
+    // assert
+    expect(result, equals(unit2));
+  });
+
+  testWidgets('prefills a fractional value in the active locale', (WidgetTester tester) async {
+    final formKey = GlobalKey<FormState>();
+    num? saved;
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: Form(
+          key: formKey,
+          child: WeightInputWidget(value: 52.5, onChanged: (value) => saved = value),
+        ),
+      ),
+      locale: const Locale('de'),
+    );
+
+    expect(find.text('52,5'), findsOneWidget);
+    expect(formKey.currentState!.validate(), isTrue);
+    formKey.currentState!.save();
+    expect(saved, 52.5);
+  });
+}

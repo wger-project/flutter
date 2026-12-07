@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:stream_transform/stream_transform.dart';
@@ -41,15 +42,19 @@ class NutritionState {
 
   /// Returns the current active nutritional plan.
   ///
-  /// A plan is considered active if its start date is before now and its end
-  /// date is after now (or not set). With multiple matches, the most recently
-  /// created plan wins.
+  /// A plan is considered active from its start day up to and including its
+  /// end day (or open-ended if not set). With multiple matches, the most
+  /// recently created plan wins.
   NutritionalPlan? get currentPlan {
-    final now = DateTime.now();
+    // Start and end are calendar days (read back as UTC midnight), so today is
+    // compared as one too, not the current instant
+    DateTime day(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+    final today = day(clock.now());
     return plans
         .where(
           (plan) =>
-              plan.startDate.isBefore(now) && (plan.endDate == null || plan.endDate!.isAfter(now)),
+              !day(plan.startDate).isAfter(today) &&
+              (plan.endDate == null || !day(plan.endDate!).isBefore(today)),
         )
         .toList()
         .sorted((a, b) => b.creationDate.compareTo(a.creationDate))
@@ -106,25 +111,28 @@ class NutritionNotifier extends _$NutritionNotifier {
         logsByMeal.putIfAbsent(log.mealId!, () => []).add(log);
       }
     }
-    for (final plan in plans) {
-      plan.meals = mealsByPlan[plan.id] ?? const [];
-      plan.diaryEntries = logsByPlan[plan.id] ?? const [];
-      for (final meal in plan.meals) {
-        meal.diaryEntries = logsByMeal[meal.id] ?? const [];
-      }
-    }
-    return NutritionState(plans: plans);
+    return NutritionState(
+      plans: [
+        for (final plan in plans)
+          plan.copyWith(
+            meals: [
+              for (final meal in mealsByPlan[plan.id] ?? const <Meal>[])
+                meal.copyWith(diaryEntries: logsByMeal[meal.id] ?? const []),
+            ],
+            diaryEntries: logsByPlan[plan.id] ?? const [],
+          ),
+      ],
+    );
   }
 
   // --- Plans ---
 
-  /// Persists a new nutritional plan via Drift; the repository writes it
-  /// back to [plan] with the UUID Drift assigned, so callers can reference
-  /// it immediately (e.g. to add meals in the same flow)
-  Future<NutritionalPlan> addPlan(NutritionalPlan plan) async {
+  /// Persists a new nutritional plan via Drift and returns it with the UUID
+  /// Drift assigned, so callers can reference it immediately (e.g. to add
+  /// meals in the same flow)
+  Future<NutritionalPlan> addPlan(NutritionalPlan plan) {
     final repo = ref.read(nutritionRepositoryProvider);
-    await repo.addPlanLocalDrift(plan);
-    return plan;
+    return repo.addPlanLocalDrift(plan);
   }
 
   Future<void> editPlan(NutritionalPlan plan) async {
@@ -141,15 +149,13 @@ class NutritionNotifier extends _$NutritionNotifier {
 
   // --- Meals ---
 
-  /// Persists a new meal via Drift; the repository writes the assigned
-  /// UUID back to [meal] so callers can reference it immediately (e.g. to
-  /// add meal items in the same flow). The repository also computes the
-  /// next `order` value from existing rows.
-  Future<Meal> addMeal(Meal meal, String planId) async {
+  /// Persists a new meal via Drift and returns it with the assigned UUID,
+  /// so callers can reference it immediately (e.g. to add meal items in the
+  /// same flow). The repository also computes the next `order` value from
+  /// existing rows.
+  Future<Meal> addMeal(Meal meal, String planId) {
     final repo = ref.read(nutritionRepositoryProvider);
-    meal.planId = planId;
-    await repo.addMealLocalDrift(meal);
-    return meal;
+    return repo.addMealLocalDrift(meal.copyWith(planId: planId));
   }
 
   Future<void> editMeal(Meal meal) async {
@@ -165,13 +171,11 @@ class NutritionNotifier extends _$NutritionNotifier {
 
   // --- Meal items ---
 
-  /// Persists a new meal item; the repository writes the assigned UUID
-  /// back to [mealItem].
-  Future<MealItem> addMealItem(MealItem mealItem, Meal meal) async {
+  /// Persists a new meal item into [meal] and returns it with the assigned
+  /// UUID.
+  Future<MealItem> addMealItem(MealItem mealItem, Meal meal) {
     final repo = ref.read(nutritionRepositoryProvider);
-    mealItem.mealId = meal.id!;
-    await repo.addMealItemLocalDrift(mealItem);
-    return mealItem;
+    return repo.addMealItemLocalDrift(mealItem.copyWith(mealId: meal.id!));
   }
 
   /// Goes through PowerSync (Drift update → CRUD queue → backend).

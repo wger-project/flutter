@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -27,11 +27,10 @@ import 'package:wger/features/measurements/models/measurement_entry.dart';
 import 'package:wger/features/measurements/providers/measurement_repository.dart';
 import 'package:wger/features/measurements/widgets/forms/entry.dart';
 import 'package:wger/features/measurements/widgets/imported_entry_warning.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/measurements.dart';
 import '../../../../helpers/measurement_repository_stubs.dart';
+import '../../../../helpers/pump_app.dart';
 import 'entry_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository])
@@ -45,17 +44,13 @@ void main() {
   });
 
   Widget wrap(Widget child) {
-    return ProviderScope(
+    return testApp(
+      Scaffold(
+        body: SingleChildScrollView(child: child),
+      ),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockRepo),
       ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(child: child),
-        ),
-      ),
     );
   }
 
@@ -116,6 +111,55 @@ void main() {
         expect(find.byType(ImportedEntryWarning), warning);
       });
     }
+
+    testWidgets('a new entry is saved with the value, the notes and the current time', (
+      tester,
+    ) async {
+      final category = getMeasurementCategories()[0];
+      stubMeasurementReads(mockRepo, [category]);
+      when(mockRepo.addLocalDrift(any)).thenAnswer((_) async {});
+      final now = DateTime(2026, 3, 10, 7, 45);
+
+      await withClock(Clock.fixed(now), () async {
+        await tester.pumpWidget(wrap(MeasurementEntryForm(category.id!)));
+        await tester.pumpAndSettle();
+      });
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(DecimalInputWidget),
+          matching: find.byType(TextFormField),
+        ),
+        '31.5',
+      );
+      await tester.enterText(find.widgetWithText(TextFormField, 'Notes'), 'after the run');
+      await tester.ensureVisible(find.byType(ElevatedButton));
+      await tester.tap(find.byType(ElevatedButton));
+      await tester.pumpAndSettle();
+
+      final saved = verify(mockRepo.addLocalDrift(captureAny)).captured.single as MeasurementEntry;
+      expect(saved.id, isNull);
+      expect(saved.categoryId, category.id);
+      expect(saved.value, 31.5);
+      expect(saved.notes, 'after the run');
+      expect(saved.date, now);
+      verifyNever(mockRepo.updateLocalDrift(any));
+    });
+
+    testWidgets('a new entry needs a value', (tester) async {
+      final category = getMeasurementCategories()[0];
+      stubMeasurementReads(mockRepo, [category]);
+      when(mockRepo.addLocalDrift(any)).thenAnswer((_) async {});
+
+      await tester.pumpWidget(wrap(MeasurementEntryForm(category.id!)));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(ElevatedButton));
+      await tester.tap(find.byType(ElevatedButton));
+      await tester.pumpAndSettle();
+
+      verifyNever(mockRepo.addLocalDrift(any));
+      expect(find.text('Please enter a value'), findsOneWidget);
+    });
 
     testWidgets('a value outside the limits of the metric type is refused', (tester) async {
       final category = MeasurementCategory(

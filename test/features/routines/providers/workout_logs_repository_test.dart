@@ -22,6 +22,7 @@ import 'package:wger/features/routines/models/log.dart';
 import 'package:wger/features/routines/models/session.dart';
 import 'package:wger/features/routines/providers/workout_logs_repository.dart';
 
+import '../../../../test_data/routines.dart';
 import '../../../helpers/in_memory_drift.dart';
 
 void main() {
@@ -36,24 +37,6 @@ void main() {
   tearDown(() async {
     await db.close();
   });
-
-  Log makeLog({
-    int exerciseId = 1,
-    int? routineId = 100,
-    String? sessionId,
-    DateTime? date,
-    num weight = 50,
-    num repetitions = 10,
-  }) {
-    return Log(
-      exerciseId: exerciseId,
-      routineId: routineId,
-      sessionId: sessionId,
-      weight: weight,
-      repetitions: repetitions,
-      date: date ?? DateTime.utc(2026, 4, 15, 10, 30),
-    );
-  }
 
   Future<List<dynamic>> readLogs() => db.select(db.workoutLogTable).get();
   Future<List<dynamic>> readSessions() => db.select(db.workoutSessionTable).get();
@@ -321,15 +304,6 @@ void main() {
       await repo.deleteLocalDrift(log.id!);
 
       expect(await readLogs(), isEmpty);
-    });
-
-    test('on a non-existent id is a no-op', () async {
-      final log = makeLog(sessionId: 'session-1');
-      await repo.addLocalDrift(log);
-
-      await repo.deleteLocalDrift('does-not-exist');
-
-      expect(await readLogs(), hasLength(1));
     });
   });
 

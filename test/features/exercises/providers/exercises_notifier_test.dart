@@ -237,11 +237,22 @@ void main() {
       );
     });
 
-    // NOTE: a focused test for the searchEnglish=true branch is omitted because
-    // Exercise.getTranslation('xx') falls back to English when no 'xx'
-    // translation exists, so a German search already matches English names in
-    // this fixture set. A useful test would need a German translation that
-    // intentionally diverges from the English one.
+    test('offline: searchEnglish also matches the English name', () async {
+      // Bench press has its own German name ("Bankdrücken"), so "bench" only
+      // finds it through the English translation
+      final container = await primedContainer(isOnline: false);
+      final notifier = container.read(exercisesProvider.notifier);
+
+      expect(await notifier.searchExercise('bench', languageCode: 'de'), isEmpty);
+      expect(
+        (await notifier.searchExercise(
+          'bench',
+          languageCode: 'de',
+          searchEnglish: true,
+        )).map((e) => e.id).toList(),
+        [testBenchPress.id],
+      );
+    });
   });
 
   group('searchExerciseWithSearchMode', () {

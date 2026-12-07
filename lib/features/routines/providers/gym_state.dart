@@ -405,15 +405,42 @@ class GymModeState {
     return null;
   }
 
+  /// Forward pages, preserving the current slot's order and rest while skipping
+  /// other slots whose sets are all complete. The page list itself stays intact
+  /// so completed sets remain available through manual navigation.
+  Iterable<SlotPageEntry> _forwardSlotPagesAfter(int pageIndex) sync* {
+    final currentSlot = getPageByIndex(pageIndex);
+    for (final page in pages.where((p) => p.type == PageType.set)) {
+      if (page != currentSlot && allLogsDone(page)) {
+        continue;
+      }
+      yield* page.slotPages.where((p) => p.pageIndex > pageIndex);
+    }
+  }
+
+  /// The next page after saving a set or leaving rest. When no unfinished slot
+  /// remains ahead, continue to the session rather than wrapping backwards.
+  int getNextPageIndex(int pageIndex) {
+    for (final slotPage in _forwardSlotPagesAfter(pageIndex)) {
+      return slotPage.pageIndex;
+    }
+    for (final page in pages) {
+      if (page.type != PageType.set && page.pageIndex > pageIndex) {
+        return page.pageIndex;
+      }
+    }
+    return pageIndex;
+  }
+
   /// Returns the next log page after the slot page at [pageIndex], i.e. the
   /// set that will be performed once the current rest timer ends.
   ///
   /// This deliberately returns the next *set*, which may belong to the same
   /// exercise (e.g. when progressing weights within an exercise) or to the
-  /// next one. Returns null when the workout has no further sets.
+  /// next unfinished slot. Returns null when no further slot remains unfinished.
   SlotPageEntry? getNextLogPage(int pageIndex) {
-    for (final slotPage in pages.expand((p) => p.slotPages)) {
-      if (slotPage.pageIndex > pageIndex && slotPage.type == SlotPageType.log) {
+    for (final slotPage in _forwardSlotPagesAfter(pageIndex)) {
+      if (slotPage.type == SlotPageType.log) {
         return slotPage;
       }
     }

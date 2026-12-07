@@ -25,6 +25,7 @@ library;
 import 'dart:math';
 import 'dart:ui' show PointMode;
 
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/measurements/charts/calendar.dart';
 import 'package:wger/features/measurements/charts/colors.dart';
@@ -247,7 +248,7 @@ class SparkHeatmap extends StatelessWidget {
       size: Size.infinite,
       painter: _SparkHeatmapPainter(
         grid: buildHeatmapGrid(days, maxWeeks: weeks, today: today),
-        today: today ?? DateTime.now(),
+        today: today ?? clock.now(),
         filled: scheme.primary,
         empty: scheme.surfaceContainerHighest,
       ),

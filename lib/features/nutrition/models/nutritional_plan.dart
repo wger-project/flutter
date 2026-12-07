@@ -16,9 +16,11 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/widgets.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:logging/logging.dart';
 import 'package:wger/core/consts.dart';
 import 'package:wger/database/powersync/database.dart';
@@ -29,7 +31,12 @@ import 'package:wger/features/nutrition/models/nutritional_goals.dart';
 import 'package:wger/features/nutrition/models/nutritional_values.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
-class NutritionalPlan {
+part 'nutritional_plan.freezed.dart';
+
+final _logger = Logger('NutritionalPlan Model');
+
+@freezed
+class NutritionalPlan with _$NutritionalPlan {
   /// Inclusive upper bound for [description]
   static const maxDescriptionChars = 80;
 
@@ -40,36 +47,36 @@ class NutritionalPlan {
   static const maxGoalFat = 500;
   static const maxGoalFiber = 500;
 
-  final _logger = Logger('NutritionalPlan Model');
-
   /// Client-generated UUID, is `null` only before the first persist
-  String? id;
+  final String? id;
 
-  late String description;
+  final String description;
 
-  late DateTime creationDate;
+  final DateTime creationDate;
 
-  late DateTime startDate;
+  final DateTime startDate;
 
-  late DateTime? endDate;
+  final DateTime? endDate;
 
-  late bool onlyLogging;
+  final bool onlyLogging;
 
-  late num? goalEnergy;
+  final num? goalEnergy;
 
-  late num? goalProtein;
+  final num? goalProtein;
 
-  late num? goalCarbohydrates;
+  final num? goalCarbohydrates;
 
-  late num? goalFat;
+  final num? goalFat;
 
-  late num? goalFiber;
+  final num? goalFiber;
 
-  late bool hasGoalCalories;
+  final bool hasGoalCalories;
 
-  List<Meal> meals = [];
+  /// Not synced, filled in by the notifier from the meal stream
+  final List<Meal> meals;
 
-  List<LogItem> diaryEntries = [];
+  /// Not synced, filled in by the notifier from the diary stream
+  final List<LogItem> diaryEntries;
 
   NutritionalPlan({
     this.id,
@@ -84,33 +91,56 @@ class NutritionalPlan {
     this.goalCarbohydrates,
     this.goalFat,
     this.goalFiber,
-    List<Meal>? meals,
-    List<LogItem>? diaryEntries,
-  }) : creationDate = creationDate ?? DateTime.now() {
-    this.meals = meals ?? [];
-    this.diaryEntries = diaryEntries ?? [];
+    this.meals = const [],
+    this.diaryEntries = const [],
+  }) : creationDate = creationDate ?? clock.now();
 
-    if (endDate != null && endDate!.isBefore(startDate)) {
+  /// Default for a new plan: starts today, open-ended, goals from the meals
+  NutritionalPlan.empty() : this(description: '', startDate: clock.now());
+
+  /// Constructor used by Drift's generated row factory.
+  ///
+  /// Drops a stored end date before the start. Only here and not in the main
+  /// constructor: `copyWith` goes through that one, and the form must be able
+  /// to hold such a range so its validator can refuse it.
+  NutritionalPlan.fromDb({
+    required String id,
+    required String description,
+    required DateTime creationDate,
+    required DateTime startDate,
+    DateTime? endDate,
+    required bool onlyLogging,
+    int? goalEnergy,
+    int? goalProtein,
+    int? goalCarbohydrates,
+    int? goalFiber,
+    int? goalFat,
+    required bool hasGoalCalories,
+  }) : this(
+         id: id,
+         description: description,
+         creationDate: creationDate,
+         startDate: startDate,
+         endDate: _checkedEndDate(id, startDate, endDate),
+         onlyLogging: onlyLogging,
+         goalEnergy: goalEnergy,
+         goalProtein: goalProtein,
+         goalCarbohydrates: goalCarbohydrates,
+         goalFiber: goalFiber,
+         goalFat: goalFat,
+         hasGoalCalories: hasGoalCalories,
+       );
+
+  /// Drops an end date before the start, the server would refuse the plan
+  static DateTime? _checkedEndDate(String? id, DateTime startDate, DateTime? endDate) {
+    if (endDate != null && endDate.isBefore(startDate)) {
       _logger.warning(
         'The end date of a nutritional plan is before the start. Setting to null! '
         'PlanId: $id, startDate: $startDate, endDate: $endDate',
       );
-      endDate = null;
+      return null;
     }
-  }
-
-  NutritionalPlan.empty() {
-    creationDate = DateTime.now();
-    startDate = DateTime.now();
-    endDate = null;
-    description = '';
-    onlyLogging = false;
-    hasGoalCalories = false;
-    goalEnergy = null;
-    goalProtein = null;
-    goalCarbohydrates = null;
-    goalFiber = null;
-    goalFat = null;
+    return endDate;
   }
 
   /// Drift companion for inserts/updates against `nutrition_nutritionplan`.
@@ -194,15 +224,26 @@ class NutritionalPlan {
   }
 
   NutritionalValues get loggedNutritionalValuesToday {
-    final now = DateTime.now();
+    final now = clock.now();
     final today = DateTime(now.year, now.month, now.day);
 
     return logEntriesValues.containsKey(today) ? logEntriesValues[today]! : NutritionalValues();
   }
 
   NutritionalValues get loggedNutritionalValues7DayAvg {
-    final currentDate = DateTime.now();
-    final sevenDaysAgo = currentDate.subtract(const Duration(days: 7));
+    final now = clock.now();
+    // Seven calendar days back at the same time of day: subtracting 7 * 24
+    // hours ends an hour off when the window spans a daylight-saving switch
+    final sevenDaysAgo = DateTime(
+      now.year,
+      now.month,
+      now.day - 7,
+      now.hour,
+      now.minute,
+      now.second,
+      now.millisecond,
+      now.microsecond,
+    );
 
     return diaryEntries
             .where((obj) => obj.datetime.isAfter(sevenDaysAgo))
@@ -248,14 +289,17 @@ class NutritionalPlan {
     return out;
   }
 
-  /// returns meal items across all meals
-  /// deduped by the combination of amount and ingredient ID
+  /// The meal items across all meals, one per combination of ingredient,
+  /// amount and weight unit.
   List<MealItem> get dedupMealItems {
     final List<MealItem> out = [];
     for (final meal in meals) {
       for (final mealItem in meal.mealItems) {
         final found = out.firstWhereOrNull(
-          (e) => e.amount == mealItem.amount && e.ingredientId == mealItem.ingredientId,
+          (e) =>
+              e.amount == mealItem.amount &&
+              e.ingredientId == mealItem.ingredientId &&
+              e.weightUnitId == mealItem.weightUnitId,
         );
 
         if (found == null) {
@@ -266,26 +310,30 @@ class NutritionalPlan {
     return out;
   }
 
-  /// returns diary entries
-  /// deduped by the combination of amount and ingredient ID
+  /// The diary entries as suggestions, newest first, one per combination of
+  /// ingredient, amount and weight unit. A combination logged several times
+  /// is represented by its newest entry, so it sits where it was used last.
   List<LogItem> get dedupDiaryEntries {
+    final newestFirst = diaryEntries.sorted((a, b) => b.datetime.compareTo(a.datetime));
     final out = <LogItem>[];
-    for (final log in diaryEntries) {
+    for (final log in newestFirst) {
       final found = out.firstWhereOrNull(
-        (e) => e.amount == log.amount && e.ingredientId == log.ingredientId,
+        (e) =>
+            e.amount == log.amount &&
+            e.ingredientId == log.ingredientId &&
+            e.weightUnitId == log.weightUnitId,
       );
       if (found == null) {
         out.add(log);
       }
     }
-    out.sort((a, b) => b.datetime.compareTo(a.datetime));
     return out;
   }
 
   Meal pseudoMealOthers(String name) {
     return Meal(
       id: PSEUDO_MEAL_ID,
-      plan: id,
+      planId: id ?? '',
       name: name,
       diaryEntries: diaryEntries.where((e) => e.mealId == null).toList(),
     );

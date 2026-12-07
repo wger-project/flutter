@@ -18,24 +18,22 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/widgets/charts.dart';
 import 'package:wger/features/nutrition/widgets/nutritional_diary_detail.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/nutritional_plans.dart';
+import '../../../helpers/pump_app.dart';
 
 void main() {
-  Widget getWidget({locale = 'en'}) {
-    return MaterialApp(
-      locale: Locale(locale),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: SingleChildScrollView(
+  Widget getWidget({locale = 'en', NutritionalPlan? plan}) {
+    return testApp(
+      SingleChildScrollView(
         child: Card(
-          child: NutritionalDiaryDetailWidget(getNutritionalPlan(), DateTime(2021, 6, 1)),
+          child: NutritionalDiaryDetailWidget(plan ?? getNutritionalPlan(), DateTime(2021, 6, 1)),
         ),
       ),
+      locale: Locale(locale),
     );
   }
 
@@ -56,5 +54,19 @@ void main() {
     expect(find.text('100 g Water'), findsOneWidget, reason: 'Name of ingredient');
     expect(find.text('75 g Burger soup'), findsOneWidget, reason: 'Name of ingredient');
     expect(find.byIcon(Icons.delete_outline), findsNWidgets(2));
+  });
+
+  testWidgets('Diary entries show their comment', (WidgetTester tester) async {
+    final testPlan = getNutritionalPlan();
+    final plan = testPlan.copyWith(
+      diaryEntries: [
+        testPlan.diaryEntries.first.copyWith(comment: 'Fasting day'),
+        ...testPlan.diaryEntries.skip(1),
+      ],
+    );
+
+    await tester.pumpWidget(getWidget(plan: plan));
+
+    expect(find.text('Fasting day'), findsOneWidget);
   });
 }

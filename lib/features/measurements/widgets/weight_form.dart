@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/consts.dart';
@@ -64,7 +65,7 @@ class _WeightFormState extends riverpod.ConsumerState<WeightForm> {
         widget._entry ??
         MeasurementEntry(
           categoryId: widget._category.id!,
-          date: DateTime.now(),
+          date: clock.now(),
           value: 0,
           notes: '',
         );

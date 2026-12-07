@@ -19,17 +19,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wger/core/consts.dart';
 import 'package:wger/features/exercises/widgets/autocompleter.dart';
 import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
 class WorkoutMenu extends StatelessWidget {
-  final PageController _controller;
   final int initialIndex;
 
-  const WorkoutMenu(this._controller, {this.initialIndex = 0, super.key});
+  const WorkoutMenu({this.initialIndex = 0, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +45,8 @@ class WorkoutMenu extends StatelessWidget {
           Flexible(
             child: TabBarView(
               children: [
-                NavigationTab(_controller),
-                ProgressionTab(_controller),
+                const NavigationTab(),
+                ProgressionTab(),
               ],
             ),
           ),
@@ -59,9 +57,7 @@ class WorkoutMenu extends StatelessWidget {
 }
 
 class NavigationTab extends ConsumerWidget {
-  final PageController _controller;
-
-  const NavigationTab(this._controller);
+  const NavigationTab();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -90,11 +86,7 @@ class NavigationTab extends ConsumerWidget {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
-                _controller.animateToPage(
-                  page.pageIndex,
-                  duration: DEFAULT_ANIMATION_DURATION,
-                  curve: DEFAULT_ANIMATION_CURVE,
-                );
+                ref.read(gymStateProvider.notifier).goTo(page.pageIndex);
                 Navigator.of(context).pop();
               },
             );
@@ -107,9 +99,8 @@ class NavigationTab extends ConsumerWidget {
 
 class ProgressionTab extends ConsumerStatefulWidget {
   final _logger = Logger('ProgressionTab');
-  final PageController _controller;
 
-  ProgressionTab(this._controller, {super.key});
+  ProgressionTab({super.key});
 
   @override
   ConsumerState<ProgressionTab> createState() => _ProgressionTabState();
@@ -259,11 +250,7 @@ class _ProgressionTabState extends ConsumerState<ProgressionTab> {
                       Expanded(child: Container()),
                       IconButton(
                         onPressed: () {
-                          widget._controller.animateToPage(
-                            page.pageIndex,
-                            duration: DEFAULT_ANIMATION_DURATION,
-                            curve: DEFAULT_ANIMATION_CURVE,
-                          );
+                          ref.read(gymStateProvider.notifier).goTo(page.pageIndex);
                           Navigator.of(context).pop();
                         },
                         icon: const Icon(Icons.chevron_right),
@@ -402,12 +389,10 @@ class ExerciseAddWidget extends ConsumerWidget {
 }
 
 class WorkoutMenuDialog extends ConsumerWidget {
-  final PageController controller;
   final bool showEndWorkoutButton;
   final int initialIndex;
 
-  const WorkoutMenuDialog(
-    this.controller, {
+  const WorkoutMenuDialog({
     super.key,
     this.showEndWorkoutButton = true,
     this.initialIndex = 0,
@@ -421,12 +406,8 @@ class WorkoutMenuDialog extends ConsumerWidget {
         ? TextButton(
             child: Text(AppLocalizations.of(context).endWorkout),
             onPressed: () {
-              controller.animateToPage(
-                gymState.totalPages,
-                duration: DEFAULT_ANIMATION_DURATION,
-                curve: DEFAULT_ANIMATION_CURVE,
-              );
-
+              // The summary is the last page
+              ref.read(gymStateProvider.notifier).goTo(gymState.totalPages - 1);
               Navigator.of(context).pop();
             },
           )
@@ -440,7 +421,7 @@ class WorkoutMenuDialog extends ConsumerWidget {
       contentPadding: EdgeInsets.zero,
       content: SizedBox(
         width: double.maxFinite,
-        child: WorkoutMenu(controller, initialIndex: initialIndex),
+        child: WorkoutMenu(initialIndex: initialIndex),
       ),
       actions: [
         ?endWorkoutButton,

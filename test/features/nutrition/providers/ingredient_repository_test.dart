@@ -277,9 +277,15 @@ void main() {
     final uri = Uri.https('localhost', 'api/v2/ingredientinfo/');
 
     test('returns empty for terms <= 1 char', () async {
+      // Stubbed so a missing guard reaches the server instead of throwing a MissingStubError.
+      when(mockBase.makeUrl('ingredientinfo', query: anyNamed('query'))).thenReturn(uri);
+      when(
+        mockBase.fetch(uri, timeout: anyNamed('timeout')),
+      ).thenAnswer((_) async => {'results': []});
+
       expect(await repo.searchIngredientServer(''), isEmpty);
       expect(await repo.searchIngredientServer('a'), isEmpty);
-      verifyNever(mockBase.fetch(any));
+      verifyNever(mockBase.fetch(any, timeout: anyNamed('timeout')));
     });
 
     test('current language: passes the languageCode in the query', () async {

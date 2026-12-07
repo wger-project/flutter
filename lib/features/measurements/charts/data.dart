@@ -18,6 +18,7 @@
 
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/measurements/charts/calendar.dart';
@@ -165,7 +166,7 @@ List<MeasurementChartEntry> weeklyDeltas(
 }) {
   final byWeek = groupBy(vals, (MeasurementChartEntry e) => weekStart(e.date));
   if (summed) {
-    byWeek.remove(weekStart(today ?? DateTime.now()));
+    byWeek.remove(weekStart(today ?? clock.now()));
   }
   final weeks = byWeek.keys.toList()..sort();
 
@@ -652,7 +653,7 @@ MeasurementHeatmapGrid buildHeatmapGrid(
   DateTime? today,
 }) {
   final values = {for (final day in days) dayOf(day.date): day.value};
-  final now = dayOf(today ?? DateTime.now());
+  final now = dayOf(today ?? clock.now());
 
   if (values.isEmpty) {
     return MeasurementHeatmapGrid(

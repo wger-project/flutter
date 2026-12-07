@@ -28,10 +28,9 @@ import 'package:wger/features/routines/notifications/workout_notification_servic
 import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/widgets/gym_mode/start_page.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/routines.dart';
+import '../../../../helpers/pump_app.dart';
 import 'start_page_test.mocks.dart';
 
 @GenerateMocks([WorkoutNotificationService])
@@ -77,16 +76,12 @@ void main() {
 
   Future<void> pumpGymModeOptions(WidgetTester tester) async {
     await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(
-          locale: Locale('en'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GymModeOptions(),
-          ),
+      testApp(
+        const Scaffold(
+          body: GymModeOptions(),
         ),
+        container: container,
+        locale: const Locale('en'),
       ),
     );
     await tester.pumpAndSettle();
@@ -366,14 +361,10 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      UncontrolledProviderScope(
+      testApp(
+        Scaffold(body: StartPage(PageController())),
         container: container,
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: StartPage(PageController())),
-        ),
+        locale: const Locale('en'),
       ),
     );
     await tester.pumpAndSettle();

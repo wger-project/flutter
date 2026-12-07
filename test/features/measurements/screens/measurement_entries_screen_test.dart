@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -33,12 +33,11 @@ import 'package:wger/features/measurements/screens/measurement_entries_screen.da
 import 'package:wger/features/measurements/widgets/charts/line_chart.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/measurements.dart';
 import '../../../helpers/measurement_chart_buckets.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'measurement_entries_screen_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository, NutritionRepository, IngredientRepository])
@@ -46,15 +45,6 @@ void main() {
   late MockMeasurementRepository mockMeasurementRepo;
   late MockNutritionRepository mockNutritionRepo;
   late MockIngredientRepository mockIngredientRepo;
-
-  /// The fixture's entries moved into the last few days, for the tests that
-  /// need a chart in every range rather than only in the full history
-  Map<String, List<MeasurementEntry>> recentEntries() => {
-    '1': [
-      for (final (index, entry) in getMeasurementEntries()['1']!.indexed)
-        entry.copyWith(date: DateTime.now().subtract(Duration(days: index))),
-    ],
-  };
 
   setUp(() {
     // The shared chart range hydrates from SharedPreferences on first read
@@ -78,7 +68,16 @@ void main() {
       stubMeasurementReads(mockMeasurementRepo, [getMeasurementCategories()[0]], entries);
     }
 
-    return ProviderScope(
+    return testApp(
+      TextButton(
+        onPressed: () => key.currentState!.push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(arguments: '1'),
+            builder: (_) => const MeasurementEntriesScreen(),
+          ),
+        ),
+        child: Container(),
+      ),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockMeasurementRepo),
         // A fresh accessor per test: the app-wide singleton keeps the
@@ -89,21 +88,8 @@ void main() {
         nutritionRepositoryProvider.overrideWithValue(mockNutritionRepo),
         ingredientRepositoryProvider.overrideWithValue(mockIngredientRepo),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: TextButton(
-          onPressed: () => key.currentState!.push(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(arguments: '1'),
-              builder: (_) => const MeasurementEntriesScreen(),
-            ),
-          ),
-          child: Container(),
-        ),
-      ),
+      locale: Locale(locale),
+      navigatorKey: key,
     );
   }
 
@@ -162,20 +148,23 @@ void main() {
   testWidgets('switching the range keeps the screen it already drew', (tester) async {
     // Entries in every range, so the switch is between two ranges that both
     // have something to draw
-    await tester.pumpWidget(createEntriesScreen(entries: recentEntries()));
-    await tester.tap(find.byType(TextButton));
-    await tester.pumpAndSettle();
-    expect(find.byType(MeasurementChartWidgetFl), findsOneWidget);
+    final today = DateTime(2026, 3, 15, 12);
+    await withClock(Clock.fixed(today), () async {
+      await tester.pumpWidget(createEntriesScreen(entries: {'1': entriesEndingAt(today, 6)}));
+      await tester.tap(find.byType(TextButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(MeasurementChartWidgetFl), findsOneWidget);
 
-    // The new range watches different providers, both starting out loading:
-    // this is the frame in which the screen used to drop everything it had
-    await tester.ensureVisible(find.text('1 year'));
-    await tester.tap(find.text('1 year'));
-    await tester.pump();
+      // The new range watches different providers, both starting out loading:
+      // this is the frame in which the screen used to drop everything it had
+      await tester.ensureVisible(find.text('1 year'));
+      await tester.tap(find.text('1 year'));
+      await tester.pump();
 
-    expect(find.text('Body fat'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.byType(MeasurementChartWidgetFl), findsOneWidget);
+      expect(find.text('Body fat'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(MeasurementChartWidgetFl), findsOneWidget);
+    });
   });
 
   testWidgets('Tests the localization of dates - EN', (WidgetTester tester) async {
@@ -184,8 +173,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // From the entries list, which shows the newest first
-    expect(find.text('11/15/2022'), findsWidgets);
-    expect(find.text('11/10/2022'), findsWidgets);
+    expect(find.text('11/15/2022'), findsOneWidget);
+    expect(find.text('11/10/2022'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('11/15/2022')).dy,
+      lessThan(tester.getTopLeft(find.text('11/10/2022')).dy),
+    );
   });
 
   testWidgets('Tests the localization of dates - DE', (WidgetTester tester) async {
@@ -194,7 +187,11 @@ void main() {
     await tester.pumpAndSettle();
 
     // From the entries list, which shows the newest first
-    expect(find.text('15.11.2022'), findsWidgets);
-    expect(find.text('10.11.2022'), findsWidgets);
+    expect(find.text('15.11.2022'), findsOneWidget);
+    expect(find.text('10.11.2022'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('15.11.2022')).dy,
+      lessThan(tester.getTopLeft(find.text('10.11.2022')).dy),
+    );
   });
 }

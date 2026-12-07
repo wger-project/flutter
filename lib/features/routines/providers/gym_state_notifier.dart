@@ -492,6 +492,42 @@ class GymStateNotifier extends _$GymStateNotifier {
     startNewEntry();
   }
 
+  /// Shows [page]. Every navigation from the UI goes through here or the
+  /// helpers below: the gym state owns the current page and the PageView only
+  /// follows it. Reaching the summary ends the workout.
+  void goTo(int page) {
+    setCurrentPage(page);
+
+    final reachedSummary = state.pages.any(
+      (p) => p.type == PageType.workoutSummary && p.pageIndex == page,
+    );
+    if (reachedSummary) {
+      _logger.finer('Summary reached, clearing gym state');
+      clear();
+    }
+  }
+
+  /// Moves on like saving a set does, skipping slots whose sets are all done
+  void nextPage() => goTo(state.getNextPageIndex(state.currentPage));
+
+  /// Steps back in routine order, completed slots included
+  void previousPage() {
+    if (state.currentPage > 0) {
+      goTo(state.currentPage - 1);
+    }
+  }
+
+  /// A swipe gesture settled on [page]. Only called once the PageView came to
+  /// rest, so a swipe that was pulled back reports nothing. Forward swipes
+  /// follow the workout progression, backward ones the routine order.
+  void swipedTo(int page) {
+    if (page == state.currentPage) {
+      return;
+    }
+    final forward = state.isInitialized && page > state.currentPage;
+    goTo(forward ? state.getNextPageIndex(state.currentPage) : page);
+  }
+
   /// Seeds the log form of the current page with a fresh entry, also to log
   /// another set on a page that was already logged.
   Future<void> startNewEntry() async {
@@ -532,7 +568,7 @@ class GymStateNotifier extends _$GymStateNotifier {
     if (state.getSlotEntryPageByIndex()?.type != SlotPageType.timer) {
       return;
     }
-    setCurrentPage(state.currentPage + 1);
+    setCurrentPage(state.getNextPageIndex(state.currentPage));
   }
 
   /// Adds [extra] to the running countdown, counted from now if the rest is
@@ -579,12 +615,12 @@ class GymStateNotifier extends _$GymStateNotifier {
 
     // The user may have moved on or left gym mode during the write
     if (state.currentPage == slotPage.pageIndex) {
-      setCurrentPage(slotPage.pageIndex + 1);
+      setCurrentPage(state.getNextPageIndex(slotPage.pageIndex));
     }
   }
 
   /// Logs the set of the log page [slotPageKey] without the UI, e.g. from a
-  /// notification. From the rest right before it the planned values are logged,
+  /// notification. From a rest whose next page is the target, planned values are logged,
   /// on the page itself the current draft, in both cases the values of
   /// [valuesFrom] if given. False if stale, done or incomplete.
   Future<bool> logPlannedSet(String slotPageKey, {Log? valuesFrom}) async {
@@ -595,8 +631,8 @@ class GymStateNotifier extends _$GymStateNotifier {
 
     final onTarget = state.currentPage == target.pageIndex;
     final onRestBefore =
-        state.currentPage == target.pageIndex - 1 &&
-        state.getSlotEntryPageByIndex()?.type == SlotPageType.timer;
+        state.getSlotEntryPageByIndex()?.type == SlotPageType.timer &&
+        state.getNextPageIndex(state.currentPage) == target.pageIndex;
     if (!onTarget && !onRestBefore) {
       return false;
     }

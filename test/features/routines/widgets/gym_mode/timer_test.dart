@@ -23,13 +23,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:wger/features/routines/models/day_data.dart';
 import 'package:wger/features/routines/models/page_progress.dart';
+import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/widgets/gym_mode/timer.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
 
 import '../../../../../test_data/routines.dart' as testdata;
+import '../../../../helpers/pump_app.dart';
+
+/// The test routine with a third slot on the first gym day, repeating its
+/// first slot under a slot entry of its own
+Routine withThirdSlot(Routine routine) {
+  final firstDay = routine.dayDataGym.first;
+  final firstSlot = firstDay.slots.first;
+  return routine.copyWith(
+    dayDataGym: [
+      DayData(
+        iteration: firstDay.iteration,
+        date: firstDay.date,
+        day: firstDay.day,
+        slots: [
+          ...firstDay.slots,
+          testdata.makeSlotData(
+            comment: firstSlot.comment,
+            setConfigs: [
+              for (final config in firstSlot.setConfigs) config.copyWith(slotEntryId: 4),
+            ],
+          ),
+        ],
+      ),
+      ...routine.dayDataGym.skip(1),
+    ],
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,29 +85,25 @@ void main() {
       // No pumpAndSettle: the widgets keep a periodic UI timer alive, which
       // would never settle.
       await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            locale: const Locale('en'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: Builder(
-                builder: (context) {
-                  final controller = PageController();
-                  return PageView(
-                    controller: controller,
-                    children: [
-                      if (countsUp)
-                        TimerWidget(controller, slotPage.key)
-                      else
-                        TimerCountdownWidget(controller, 90, slotPage.key),
-                    ],
-                  );
-                },
-              ),
+        testApp(
+          Scaffold(
+            body: Builder(
+              builder: (context) {
+                final controller = PageController();
+                return PageView(
+                  controller: controller,
+                  children: [
+                    if (countsUp)
+                      TimerWidget(controller, slotPage.key)
+                    else
+                      TimerCountdownWidget(controller, 90, slotPage.key),
+                  ],
+                );
+              },
             ),
           ),
+          container: container,
+          locale: const Locale('en'),
         ),
       );
       await tester.pump();
@@ -108,6 +132,29 @@ void main() {
 
       expect(find.text('Up next'), findsNothing);
     });
+
+    for (final countsUp in [false, true]) {
+      testWidgets('up next skips a completed slot (countsUp=$countsUp)', (tester) async {
+        final routine = withThirdSlot(testdata.getTestRoutine());
+        final notifier = container.read(gymStateProvider.notifier);
+        notifier.initData(routine, routine.days.first.id!, 1);
+        notifier.calculatePages();
+        final slots = notifier.state.pages.where((p) => p.type == PageType.set).toList();
+        expect(slots, hasLength(3));
+        for (final slot in slots.take(2)) {
+          for (final log in slot.slotPages.where((p) => p.type == SlotPageType.log)) {
+            notifier.markSlotPageAsDone(log.key, isDone: true);
+          }
+        }
+
+        await pumpTimer(tester, slots.first.slotPages.last.pageIndex, countsUp: countsUp);
+
+        expect(find.text('Up next'), findsOneWidget);
+        expect(find.text('Bench press'), findsOneWidget);
+        expect(find.text('Side raises'), findsNothing);
+        expect(find.text('1 / 3'), findsOneWidget);
+      });
+    }
 
     testWidgets('countdown continues when the page is disposed and re-created', (tester) async {
       final t0 = DateTime(2024, 5, 2, 12);

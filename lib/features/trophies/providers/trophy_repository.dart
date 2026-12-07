@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wger/core/consts.dart';
 import 'package:wger/core/network/base_provider.dart';
@@ -33,10 +32,9 @@ TrophyRepository trophyRepository(Ref ref) {
   return TrophyRepository(base);
 }
 
-/// REST data access for trophy-related entities.
+/// REST data access for trophy-related entities. Failures are passed on, so
+/// the notifier can keep what it has instead of taking them for an empty list.
 class TrophyRepository {
-  final _logger = Logger('TrophyRepository');
-
   final WgerBaseProvider base;
   final trophiesPath = 'trophy';
   final userTrophiesPath = 'user-trophy';
@@ -45,14 +43,9 @@ class TrophyRepository {
   TrophyRepository(this.base);
 
   Future<List<Trophy>> fetchTrophies({String? language}) async {
-    try {
-      final url = base.makeUrl(trophiesPath, query: {'limit': API_MAX_PAGE_SIZE});
-      final trophyData = await base.fetchPaginated(url, language: language);
-      return trophyData.map((e) => Trophy.fromJson(e)).toList();
-    } catch (e, stk) {
-      _logger.warning('Error fetching trophies:', e, stk);
-      return [];
-    }
+    final url = base.makeUrl(trophiesPath, query: {'limit': API_MAX_PAGE_SIZE});
+    final trophyData = await base.fetchPaginated(url, language: language);
+    return trophyData.map((e) => Trophy.fromJson(e)).toList();
   }
 
   Future<List<UserTrophy>> fetchUserTrophies({
@@ -64,29 +57,17 @@ class TrophyRepository {
       query.addAll(filterQuery);
     }
 
-    try {
-      final url = base.makeUrl(userTrophiesPath, query: query);
-      final trophyData = await base.fetchPaginated(url, language: language);
-      return trophyData.map((e) => UserTrophy.fromJson(e)).toList();
-    } catch (e, stk) {
-      _logger.warning('Error fetching user trophies:');
-      _logger.warning(e);
-      _logger.warning(stk);
-      return [];
-    }
+    final url = base.makeUrl(userTrophiesPath, query: query);
+    final trophyData = await base.fetchPaginated(url, language: language);
+    return trophyData.map((e) => UserTrophy.fromJson(e)).toList();
   }
 
   Future<List<UserTrophyProgression>> fetchProgression({
     Map<String, String>? filterQuery,
     String? language,
   }) async {
-    try {
-      final url = base.makeUrl(userTrophyProgressionPath, query: filterQuery);
-      final List<dynamic> data = await base.fetch(url, language: language);
-      return data.map((e) => UserTrophyProgression.fromJson(e)).toList();
-    } catch (e, stk) {
-      _logger.warning('Error fetching user trophy progression:', e, stk);
-      return [];
-    }
+    final url = base.makeUrl(userTrophyProgressionPath, query: filterQuery);
+    final List<dynamic> data = await base.fetch(url, language: language);
+    return data.map((e) => UserTrophyProgression.fromJson(e)).toList();
   }
 }

@@ -24,7 +24,9 @@ import 'package:wger/core/widgets/progress_indicator.dart';
 import 'package:wger/core/widgets/svg_icon.dart';
 import 'package:wger/features/nutrition/providers/nutrition_notifier.dart';
 import 'package:wger/features/nutrition/screens/log_meals_screen.dart';
-import 'package:wger/features/nutrition/widgets/forms.dart';
+import 'package:wger/features/nutrition/widgets/forms/ingredient.dart';
+import 'package:wger/features/nutrition/widgets/forms/meal.dart';
+import 'package:wger/features/nutrition/widgets/forms/plan.dart';
 import 'package:wger/features/nutrition/widgets/nutritional_plan_detail.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 

@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -36,13 +35,12 @@ import 'package:wger/features/measurements/widgets/charts/line_chart.dart';
 import 'package:wger/features/measurements/widgets/weight_form.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/body_weight.dart';
 import '../../../../test_data/profile.dart';
 import '../../../helpers/measurement_chart_buckets.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'weight_screen_test.mocks.dart';
 
 @GenerateMocks([
@@ -81,7 +79,8 @@ void main() {
   });
 
   Widget createWeightScreen({locale = 'en'}) {
-    return ProviderScope(
+    return testApp(
+      const WeightScreen(),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockMeasurementRepository),
         // A fresh accessor per test: the app-wide singleton keeps the
@@ -93,13 +92,8 @@ void main() {
         nutritionRepositoryProvider.overrideWithValue(mockNutritionRepo),
         ingredientRepositoryProvider.overrideWithValue(mockIngredientRepo),
       ],
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const WeightScreen(),
-        routes: {FormScreen.routeName: (_) => const FormScreen()},
-      ),
+      locale: Locale(locale),
+      routes: {FormScreen.routeName: (_) => const FormScreen()},
     );
   }
 

@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:json_annotation/json_annotation.dart';
 import 'package:wger/core/date.dart';
@@ -192,7 +193,7 @@ class Routine {
   }
 
   int? getIteration({DateTime? date}) {
-    date ??= DateTime.now();
+    date ??= clock.now();
 
     for (final data in dayData) {
       if (data.date.isSameDayAs(date)) {
@@ -203,7 +204,7 @@ class Routine {
   }
 
   List<DayData> get dayDataCurrentIteration {
-    final iteration = getIteration(date: DateTime.now()) ?? 1;
+    final iteration = getIteration(date: clock.now()) ?? 1;
     return dayData.where((data) => data.iteration == iteration).toList();
   }
 
@@ -232,7 +233,7 @@ class Routine {
   }
 
   List<DayData> get dayDataCurrentIterationGym {
-    final iteration = getIteration(date: DateTime.now()) ?? 1;
+    final iteration = getIteration(date: clock.now()) ?? 1;
     return dayDataGym.where((data) => data.iteration == iteration).toList();
   }
 

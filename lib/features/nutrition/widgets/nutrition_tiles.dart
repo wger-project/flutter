@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/consts.dart';
 import 'package:wger/core/formatting/formatting.dart';
+import 'package:wger/core/widgets/core.dart';
 import 'package:wger/features/nutrition/models/ingredient.dart';
 import 'package:wger/features/nutrition/models/log.dart';
 import 'package:wger/features/nutrition/models/nutritional_plan.dart';
@@ -78,9 +79,14 @@ class DiaryEntryTile extends ConsumerWidget {
             : '${AppLocalizations.of(context).gValue(diaryEntry.amount.toStringAsFixed(0))} ${diaryEntry.ingredient?.name ?? '…'}',
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: getNutritionRow(
-        context,
-        muted(getNutritionalValues(diaryEntry.nutritionalValues, context)),
+      subtitle: Column(
+        children: [
+          getNutritionRow(
+            context,
+            muted(getNutritionalValues(diaryEntry.nutritionalValues, context)),
+          ),
+          if (diaryEntry.comment?.isNotEmpty ?? false) MutedText(diaryEntry.comment!),
+        ],
       ),
       trailing: (nutritionalPlan == null)
           ? null

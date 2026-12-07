@@ -25,10 +25,9 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/widgets/gym_mode/workout_menu.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/routines.dart';
+import '../../../../helpers/pump_app.dart';
 
 void main() {
   late GymStateNotifier notifier;
@@ -50,16 +49,12 @@ void main() {
   });
 
   Widget renderWidget({locale = 'en'}) {
-    return UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ProgressionTab(PageController()),
-        ),
+    return testApp(
+      Scaffold(
+        body: ProgressionTab(),
       ),
+      container: container,
+      locale: Locale(locale),
     );
   }
 
@@ -71,6 +66,16 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(renderWidget());
+
+      // One block per set page: the exercise name, one row per logged set, and
+      // a chevron to jump there. Nothing is done yet and the current page is
+      // the start page, so every row has the empty circle.
+      expect(find.text('Bench press'), findsOneWidget);
+      expect(find.text('3x100kg'), findsNWidgets(3));
+      expect(find.text('Side raises'), findsOneWidget);
+      expect(find.text('12x10kg'), findsNWidgets(3));
+      expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
+      expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
 
       if (Platform.isLinux) {
         await expectLater(

@@ -279,7 +279,9 @@ class SyncStatusDialog extends ConsumerWidget {
                   serverVersion: ref.read(authProvider).value?.serverVersion,
                 );
                 try {
-                  await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                  // Not externalApplication: github.com is a verified App Link of the
+                  // GitHub app, which drops the template and description
+                  await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
                 } catch (e, s) {
                   _logger.warning('Error opening issue tracker', e, s);
                 }

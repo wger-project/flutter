@@ -55,10 +55,18 @@ class _Step4TranslationState extends ConsumerState<Step4Translation> {
             title: Text(i18n.translation),
             subtitle: Text(i18n.translateExercise),
             value: translate,
-            onChanged: (_) {
+            onChanged: (value) {
               setState(() {
-                translate = !translate;
+                translate = value;
               });
+              // The hidden fields are not validated anymore, so a translation
+              // left behind here would be submitted unchecked
+              if (!value) {
+                notifier.setLanguageTranslation(null);
+                notifier.setExerciseNameTrans(null);
+                notifier.setAlternateNamesTrans([]);
+                notifier.setDescriptionTrans(null);
+              }
             },
           ),
           if (translate)

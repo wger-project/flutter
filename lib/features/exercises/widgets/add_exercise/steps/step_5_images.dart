@@ -8,7 +8,6 @@ import 'package:wger/features/account/providers/account_notifier.dart';
 import 'package:wger/features/exercises/models/exercise_submission_images.dart';
 import 'package:wger/features/exercises/providers/add_exercise_notifier.dart';
 import 'package:wger/features/exercises/widgets/add_exercise/image_details_form.dart';
-import 'package:wger/features/exercises/widgets/add_exercise/mixins/image_picker_mixin.dart';
 import 'package:wger/features/exercises/widgets/add_exercise/preview_images.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
@@ -32,7 +31,7 @@ class Step5Images extends ConsumerStatefulWidget {
   ConsumerState<Step5Images> createState() => _Step5ImagesState();
 }
 
-class _Step5ImagesState extends ConsumerState<Step5Images> with ExerciseImagePickerMixin {
+class _Step5ImagesState extends ConsumerState<Step5Images> {
   /// Currently selected image waiting for metadata input
   /// When non-null, ImageDetailsForm is displayed instead of image picker
   ExerciseSubmissionImage? _currentImageToAdd;

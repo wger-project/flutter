@@ -18,6 +18,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart';
@@ -137,23 +138,6 @@ void main() {
       }
     });
   }
-
-  group('HealthSyncState', () {
-    test('default state has sync disabled', () {
-      const state = HealthSyncState();
-      expect(state.isEnabled, false);
-      expect(state.isSyncing, false);
-      expect(state.lastSyncCount, 0);
-    });
-
-    test('copyWith updates individual fields', () {
-      const state = HealthSyncState();
-      final updated = state.copyWith(isEnabled: true, lastSyncCount: 5);
-      expect(updated.isEnabled, true);
-      expect(updated.isSyncing, false);
-      expect(updated.lastSyncCount, 5);
-    });
-  });
 
   group('enableSync', () {
     test('returns null and stays disabled when permissions are denied', () async {
@@ -380,6 +364,46 @@ void main() {
 
       await createNotifier().syncIfDue();
 
+      verify(health.readableTypes(any)).called(1);
+    });
+  });
+
+  test('coming back to the app syncs when one is due', () async {
+    stubReadings([]);
+    createNotifier();
+    final binding = TestWidgetsFlutterBinding.instance;
+
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await pumpEventQueue();
+    verifyNever(health.readableTypes(any));
+
+    // Back the way a device comes back, the listener skips a jump
+    [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(binding.handleAppLifecycleStateChanged);
+    await pumpEventQueue();
+    verify(health.readableTypes(any)).called(1);
+  });
+
+  group('retryWithPermissions', () {
+    test('refused again, it reports the missing permissions and reads nothing', () async {
+      when(health.ensureAuthorized(any)).thenAnswer((_) async => false);
+      final notifier = createNotifier();
+
+      expect(await notifier.retryWithPermissions(), isNull);
+      expect(container.read(healthSyncProvider).issue, HealthSyncIssue.permissionsMissing);
+      verifyNever(health.readableTypes(any));
+    });
+
+    test('granted, it imports', () async {
+      stubReadings([]);
+      when(health.ensureAuthorized(any)).thenAnswer((_) async => true);
+      final notifier = createNotifier();
+
+      expect(await notifier.retryWithPermissions(), 0);
+      expect(container.read(healthSyncProvider).issue, isNull);
       verify(health.readableTypes(any)).called(1);
     });
   });

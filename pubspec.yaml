@@ -41,15 +41,15 @@ dependencies:
   dynamic_color: ^2.1.0
   equatable: ^3.0.0
   extended_image: ^10.1.0
-  fl_chart: ^1.3.1
+  fl_chart: ^1.3.2
   flex_color_scheme: ^9.0.0
   flutter_secure_storage: ^11.2.0
   # 0.4.3 is the first to read keychain items across accessibility classes;
   # older versions lose the refresh token stored before the class change.
   flutter_secure_storage_darwin: ^0.4.3
   flutter_staggered_grid_view: ^0.7.0
-  flutter_svg: ^2.3.0
-  flutter_typeahead: ^6.0.0
+  flutter_svg: ^2.5.1
+  flutter_typeahead: ^7.0.1
   flutter_widget_from_html_core: ^0.17.4
   flutter_zxing: ^3.1.1
   font_awesome_flutter: ^11.0.0
@@ -81,7 +81,7 @@ dependencies:
   timezone: ^0.11.1
   material_ui: ^1.6.0
   cupertino_ui: ^1.1.5
-  flutter_local_notifications: ^23.0.2
+  flutter_local_notifications: ^23.0.4
 
 dev_dependencies:
   flutter_test:
@@ -101,13 +101,17 @@ dev_dependencies:
   flutter_native_splash: ^2.4.8
   freezed: ^4.0.2
   # Used to strip the alpha channel from the generated store screenshots
-  image: ^4.10.1
+  image: ^4.13.1
+  # Used to stub the image picker in the exercise image step
+  image_picker_platform_interface: ^2.11.2
   json_serializable: ^6.14.1
   mockito: ^5.6.4
   network_image_mock: ^2.1.1
   plugin_platform_interface: ^2.1.8
   riverpod_generator: ^4.0.4
   shared_preferences_platform_interface: ^2.4.2
+  # Used to stub the video player of the exercise videos
+  video_player_platform_interface: ^6.9.0
 
   # Script to read out unused translations
   #translations_cleaner: ^0.0.5

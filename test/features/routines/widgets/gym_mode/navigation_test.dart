@@ -19,10 +19,43 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:wger/features/routines/models/day_data.dart';
+import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/features/routines/widgets/gym_mode/elapsed_time.dart';
 import 'package:wger/features/routines/widgets/gym_mode/navigation.dart';
+
+import '../../../../../test_data/routines.dart';
+import '../../../../helpers/pump_app.dart';
+
+/// The test routine with a third slot on the first gym day, repeating its
+/// first slot under a slot entry of its own
+Routine withThirdSlot(Routine routine) {
+  final firstDay = routine.dayDataGym.first;
+  final firstSlot = firstDay.slots.first;
+  return routine.copyWith(
+    dayDataGym: [
+      DayData(
+        iteration: firstDay.iteration,
+        date: firstDay.date,
+        day: firstDay.day,
+        slots: [
+          ...firstDay.slots,
+          makeSlotData(
+            comment: firstSlot.comment,
+            setConfigs: [
+              for (final config in firstSlot.setConfigs) config.copyWith(slotEntryId: 4),
+            ],
+          ),
+        ],
+      ),
+      ...routine.dayDataGym.skip(1),
+    ],
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +63,7 @@ void main() {
   late ProviderContainer container;
 
   setUp(() {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     container = ProviderContainer(
       overrides: [
         gymStateProvider.overrideWith(() => GymStateNotifier()),
@@ -46,13 +80,11 @@ void main() {
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Scaffold(
-            body: NavigationFooter(controller),
-          ),
+      testApp(
+        Scaffold(
+          body: NavigationFooter(controller),
         ),
+        container: container,
       ),
     );
   }
@@ -70,5 +102,48 @@ void main() {
     await pumpFooter(tester);
 
     expect(find.byType(ElapsedWorkoutTimer), findsNothing);
+  });
+
+  testWidgets('continuing from rest skips a completed slot', (tester) async {
+    final routine = withThirdSlot(getTestRoutine());
+    final notifier = container.read(gymStateProvider.notifier);
+    notifier.initData(routine, routine.days.first.id!, 1);
+    final slots = notifier.state.pages.where((p) => p.type == PageType.set).toList();
+    for (final log in slots[1].slotPages.where((p) => p.type == SlotPageType.log)) {
+      notifier.markSlotPageAsDone(log.key, isDone: true);
+    }
+    final rest = slots.first.slotPages.last.pageIndex;
+    notifier.setCurrentPage(rest);
+    final controller = PageController(initialPage: rest);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: Consumer(
+            builder: (context, ref, _) {
+              ref.listen(gymStateProvider.select((state) => state.currentPage), (_, page) {
+                controller.jumpToPage(page);
+              });
+              return PageView(
+                controller: controller,
+                onPageChanged: notifier.setCurrentPage,
+                children: [
+                  for (var page = 0; page < notifier.state.totalPages; page++)
+                    if (page == rest) NavigationFooter(controller) else const SizedBox.shrink(),
+                ],
+              );
+            },
+          ),
+        ),
+        container: container,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pumpAndSettle();
+
+    expect(notifier.state.currentPage, slots.last.pageIndex);
+    expect(controller.page, slots.last.pageIndex);
   });
 }

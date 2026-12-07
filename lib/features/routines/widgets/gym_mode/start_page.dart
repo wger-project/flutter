@@ -299,7 +299,6 @@ class StartPage extends ConsumerWidget {
       children: [
         NavigationHeader(
           AppLocalizations.of(context).todaysWorkout,
-          _controller,
           showEndWorkoutButton: false,
         ),
 
@@ -361,11 +360,9 @@ class StartPage extends ConsumerWidget {
         FilledButton(
           child: Text(AppLocalizations.of(context).start),
           onPressed: () {
-            ref.read(gymStateProvider.notifier).startWorkout();
-            _controller.nextPage(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.bounceIn,
-            );
+            ref.read(gymStateProvider.notifier)
+              ..startWorkout()
+              ..nextPage();
           },
         ),
         NavigationFooter(_controller, showPrevious: false, showElapsedTime: false),

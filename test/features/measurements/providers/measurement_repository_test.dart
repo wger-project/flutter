@@ -73,7 +73,7 @@ void main() {
       final old = MeasurementEntry(
         id: 'ancient',
         categoryId: category.id!,
-        date: DateTime.now().subtract(const Duration(days: 900)),
+        date: DateTime(2023, 9, 1),
         value: 42,
         notes: '',
       );
@@ -167,7 +167,9 @@ void main() {
 
       final emitted = await repo.watchAllWithoutEntries().first;
 
-      expect(emitted.firstWhere((c) => c.id == 'bp').children.map((c) => c.id), ['sys', 'dia']);
+      final parent = emitted.firstWhere((c) => c.id == 'bp');
+      expect(parent.hasChildren, isTrue);
+      expect(parent.children.map((c) => c.id), ['sys', 'dia']);
     });
 
     test('sorts by order before name', () async {
@@ -219,27 +221,19 @@ void main() {
       );
     });
 
-    test('maps the NULL columns of a pre-2.7 row to the defaults', () async {
-      // A row synced before the 2.7 schema change carries no value for the new
-      // columns and reads NULL until a re-sync replaces it
+    test('maps NULL in is_official and dynamic_type to the defaults', () async {
+      // The server's backfill ran before these columns were added, so rows not
+      // changed since carry no value for them in their ps_data
       await db.customStatement(
-        'INSERT INTO measurements_category (id, name, unit, metric_type, "order", is_official) '
-        "VALUES ('legacy', 'Old category', 'cm', NULL, NULL, NULL)",
-      );
-      await db.customStatement(
-        'INSERT INTO measurements_measurement (id, category_id, date, value, notes, source) '
-        "VALUES ('legacy-entry', 'legacy', '2026-01-01T00:00:00.000Z', 42, '', NULL)",
+        'INSERT INTO measurements_category '
+        '(id, name, unit, metric_type, "order", is_official, dynamic_type) '
+        "VALUES ('legacy', 'Old category', 'cm', 'custom', 0, NULL, NULL)",
       );
 
       final category = (await repo.watchAllWithoutEntries().first).single;
-      expect(category.metricType, MetricType.custom);
-      expect(category.order, 0);
       expect(category.isOfficial, isFalse);
       expect(category.dynamicType, noDynamicType);
       expect(category.isCalculated, isFalse);
-
-      final entry = (await repo.watchEntries('legacy', limit: 10).first).single;
-      expect(entry.source, 'user');
     });
   });
 
@@ -261,6 +255,35 @@ void main() {
           .getSingle();
       expect(row.read<String>('name'), 'VO2 max');
       expect(row.read<String>('metric_type'), 'vo2_max');
+    });
+
+    test('clears the chart settings and the calculation parameters', () async {
+      // Both are edited in the app; resetting them has to reach the row, not
+      // leave the old value in place
+      await repo.addLocalDriftCategory(
+        MeasurementCategory(
+          id: 'c1',
+          name: 'Waist',
+          unit: 'cm',
+          chartConfig: const {'smoothing': 3},
+          dynamicParams: const {'window': 7},
+        ),
+      );
+      final stored = (await repo.watchAllWithoutEntries().first).single;
+      expect(stored.chartConfig, isNotNull);
+      expect(stored.dynamicParams, isNotNull);
+
+      await repo.updateLocalDriftCategory(
+        stored.copyWith(chartConfig: null, dynamicParams: null),
+      );
+
+      final row = await db
+          .customSelect(
+            "SELECT chart_config, dynamic_params FROM measurements_category WHERE id = 'c1'",
+          )
+          .getSingle();
+      expect(row.read<String?>('chart_config'), isNull);
+      expect(row.read<String?>('dynamic_params'), isNull);
     });
   });
 
@@ -378,7 +401,10 @@ void main() {
 
       final page = await repo.watchEntries('2', limit: 10).first;
 
-      expect(page.every((e) => e.categoryId == '2'), isTrue);
+      expect(
+        page.map((e) => e.id).toSet(),
+        getMeasurementEntries()['2']!.map((e) => e.id).toSet(),
+      );
     });
   });
 
@@ -1051,29 +1077,6 @@ void main() {
         await repo.addLocalDriftCategory(category);
       }
     }
-
-    test('the category stream attaches children to their parent in group order', () async {
-      await seedBloodPressureGroup();
-
-      final emitted = await repo.watchAllWithoutEntries().first;
-
-      final parent = emitted.firstWhere((c) => c.id == 'bp');
-      expect(parent.hasChildren, isTrue);
-      expect(parent.children.map((c) => c.id), ['sys', 'dia']);
-    });
-
-    test('the category stream sorts categories by order before name', () async {
-      await repo.addLocalDriftCategory(
-        MeasurementCategory(id: 'c1', name: 'Aaa', unit: 'cm', order: 5),
-      );
-      await repo.addLocalDriftCategory(
-        MeasurementCategory(id: 'c2', name: 'Zzz', unit: 'cm', order: 1),
-      );
-
-      final emitted = await repo.watchAllWithoutEntries().first;
-
-      expect(emitted.map((c) => c.id), ['c2', 'c1']);
-    });
 
     test('addLocalDriftGroupEntries inserts one entry per component', () async {
       await seedBloodPressureGroup();

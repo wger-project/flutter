@@ -73,7 +73,7 @@ class Slot {
     config = null;
     exercisesObj = exercises ?? [];
     exercisesIds = exercisesObj.map((e) => e.id).toList();
-    entries = entries ?? [];
+    this.entries = entries ?? [];
     if (day != null) {
       this.day = day;
     }

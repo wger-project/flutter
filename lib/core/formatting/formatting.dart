@@ -18,6 +18,7 @@
 
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
@@ -62,7 +63,7 @@ String weightUnit(bool isMetric, BuildContext context) {
 /// it (react has them from Intl) would be four more strings to translate for
 /// a case nobody is looking at.
 String relativeDate(BuildContext context, DateTime date, {DateTime? now}) {
-  final today = now ?? DateTime.now();
+  final today = now ?? clock.now();
   // Calendar arithmetic in UTC, so a DST day is not 23 or 25 hours long
   final elapsed = DateTime.utc(
     today.year,

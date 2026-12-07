@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,10 +27,9 @@ import 'package:wger/core/http_overrides.dart';
 import 'package:wger/core/network/auth_notifier.dart';
 import 'package:wger/core/network/auth_state.dart';
 import 'package:wger/features/account/widgets/settings/certs_not_verified.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../helpers/fake_auth_notifier.dart';
+import '../../../../helpers/pump_app.dart';
 
 void main() {
   const selfHosted = 'https://gym.example.com';
@@ -47,25 +45,19 @@ void main() {
 
   Future<void> pumpWidget(WidgetTester tester, {required String serverUrl}) async {
     final prefs = SharedPreferencesAsync();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appSettingsPrefsProvider.overrideWithValue(prefs),
-          authProvider.overrideWith(
-            () => FakeAuthNotifier(
-              AuthState(status: AuthStatus.loggedIn, serverUrl: serverUrl),
-            ),
+    await pumpApp(
+      tester,
+      const Scaffold(body: SettingsCertsNotVerified()),
+      overrides: [
+        appSettingsPrefsProvider.overrideWithValue(prefs),
+        authProvider.overrideWith(
+          () => FakeAuthNotifier(
+            AuthState(status: AuthStatus.loggedIn, serverUrl: serverUrl),
           ),
-        ],
-        child: const MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: Locale('en'),
-          home: Scaffold(body: SettingsCertsNotVerified()),
         ),
-      ),
+      ],
+      locale: const Locale('en'),
     );
-    await tester.pumpAndSettle();
   }
 
   final warning = find.byKey(const ValueKey('certsNotVerifiedWarning'));

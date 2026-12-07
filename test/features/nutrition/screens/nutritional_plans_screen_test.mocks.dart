@@ -4,11 +4,11 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:async' as _i4;
+import 'dart:async' as _i7;
 import 'dart:convert' as _i13;
 import 'dart:typed_data' as _i15;
 
-import 'package:http/http.dart' as _i2;
+import 'package:http/http.dart' as _i5;
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:mockito/src/dummies.dart' as _i14;
 import 'package:wger/core/search_options.dart' as _i12;
@@ -21,11 +21,11 @@ import 'package:wger/features/measurements/providers/measurement_repository.dart
 import 'package:wger/features/nutrition/models/ingredient.dart' as _i10;
 import 'package:wger/features/nutrition/models/ingredient_filters.dart' as _i11;
 import 'package:wger/features/nutrition/models/log.dart' as _i8;
-import 'package:wger/features/nutrition/models/meal.dart' as _i6;
-import 'package:wger/features/nutrition/models/meal_item.dart' as _i7;
-import 'package:wger/features/nutrition/models/nutritional_plan.dart' as _i5;
+import 'package:wger/features/nutrition/models/meal.dart' as _i3;
+import 'package:wger/features/nutrition/models/meal_item.dart' as _i4;
+import 'package:wger/features/nutrition/models/nutritional_plan.dart' as _i2;
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart' as _i9;
-import 'package:wger/features/nutrition/providers/nutrition_repository.dart' as _i3;
+import 'package:wger/features/nutrition/providers/nutrition_repository.dart' as _i6;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -43,145 +43,169 @@ import 'package:wger/features/nutrition/providers/nutrition_repository.dart' as 
 // ignore_for_file: subtype_of_sealed_class
 // ignore_for_file: invalid_use_of_internal_member
 
-class _FakeResponse_0 extends _i1.SmartFake implements _i2.Response {
-  _FakeResponse_0(Object parent, Invocation parentInvocation) : super(parent, parentInvocation);
+class _FakeNutritionalPlan_0 extends _i1.SmartFake implements _i2.NutritionalPlan {
+  _FakeNutritionalPlan_0(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
 }
 
-class _FakeStreamedResponse_1 extends _i1.SmartFake implements _i2.StreamedResponse {
-  _FakeStreamedResponse_1(Object parent, Invocation parentInvocation)
+class _FakeMeal_1 extends _i1.SmartFake implements _i3.Meal {
+  _FakeMeal_1(Object parent, Invocation parentInvocation) : super(parent, parentInvocation);
+}
+
+class _FakeMealItem_2 extends _i1.SmartFake implements _i4.MealItem {
+  _FakeMealItem_2(Object parent, Invocation parentInvocation) : super(parent, parentInvocation);
+}
+
+class _FakeResponse_3 extends _i1.SmartFake implements _i5.Response {
+  _FakeResponse_3(Object parent, Invocation parentInvocation) : super(parent, parentInvocation);
+}
+
+class _FakeStreamedResponse_4 extends _i1.SmartFake implements _i5.StreamedResponse {
+  _FakeStreamedResponse_4(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
 /// A class which mocks [NutritionRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockNutritionRepository extends _i1.Mock implements _i3.NutritionRepository {
+class MockNutritionRepository extends _i1.Mock implements _i6.NutritionRepository {
   MockNutritionRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i4.Stream<List<_i5.NutritionalPlan>> watchAllDrift() =>
+  _i7.Stream<List<_i2.NutritionalPlan>> watchAllDrift() =>
       (super.noSuchMethod(
             Invocation.method(#watchAllDrift, []),
-            returnValue: _i4.Stream<List<_i5.NutritionalPlan>>.empty(),
+            returnValue: _i7.Stream<List<_i2.NutritionalPlan>>.empty(),
           )
-          as _i4.Stream<List<_i5.NutritionalPlan>>);
+          as _i7.Stream<List<_i2.NutritionalPlan>>);
 
   @override
-  _i4.Future<void> addPlanLocalDrift(_i5.NutritionalPlan? plan) =>
+  _i7.Future<_i2.NutritionalPlan> addPlanLocalDrift(
+    _i2.NutritionalPlan? plan,
+  ) =>
       (super.noSuchMethod(
             Invocation.method(#addPlanLocalDrift, [plan]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<_i2.NutritionalPlan>.value(
+              _FakeNutritionalPlan_0(
+                this,
+                Invocation.method(#addPlanLocalDrift, [plan]),
+              ),
+            ),
           )
-          as _i4.Future<void>);
+          as _i7.Future<_i2.NutritionalPlan>);
 
   @override
-  _i4.Future<void> editLocalDrift(_i5.NutritionalPlan? plan) =>
+  _i7.Future<void> editLocalDrift(_i2.NutritionalPlan? plan) =>
       (super.noSuchMethod(
             Invocation.method(#editLocalDrift, [plan]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> deleteLocalDrift(String? id) =>
+  _i7.Future<void> deleteLocalDrift(String? id) =>
       (super.noSuchMethod(
             Invocation.method(#deleteLocalDrift, [id]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Stream<List<_i6.Meal>> watchAllMealsHydrated() =>
+  _i7.Stream<List<_i3.Meal>> watchAllMealsHydrated() =>
       (super.noSuchMethod(
             Invocation.method(#watchAllMealsHydrated, []),
-            returnValue: _i4.Stream<List<_i6.Meal>>.empty(),
+            returnValue: _i7.Stream<List<_i3.Meal>>.empty(),
           )
-          as _i4.Stream<List<_i6.Meal>>);
+          as _i7.Stream<List<_i3.Meal>>);
 
   @override
-  _i4.Future<void> addMealLocalDrift(_i6.Meal? meal) =>
+  _i7.Future<_i3.Meal> addMealLocalDrift(_i3.Meal? meal) =>
       (super.noSuchMethod(
             Invocation.method(#addMealLocalDrift, [meal]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<_i3.Meal>.value(
+              _FakeMeal_1(this, Invocation.method(#addMealLocalDrift, [meal])),
+            ),
           )
-          as _i4.Future<void>);
+          as _i7.Future<_i3.Meal>);
 
   @override
-  _i4.Future<void> editMealLocalDrift(_i6.Meal? meal) =>
+  _i7.Future<void> editMealLocalDrift(_i3.Meal? meal) =>
       (super.noSuchMethod(
             Invocation.method(#editMealLocalDrift, [meal]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> deleteMealLocalDrift(String? id) =>
+  _i7.Future<void> deleteMealLocalDrift(String? id) =>
       (super.noSuchMethod(
             Invocation.method(#deleteMealLocalDrift, [id]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> addMealItemLocalDrift(_i7.MealItem? item) =>
+  _i7.Future<_i4.MealItem> addMealItemLocalDrift(_i4.MealItem? item) =>
       (super.noSuchMethod(
             Invocation.method(#addMealItemLocalDrift, [item]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<_i4.MealItem>.value(
+              _FakeMealItem_2(
+                this,
+                Invocation.method(#addMealItemLocalDrift, [item]),
+              ),
+            ),
           )
-          as _i4.Future<void>);
+          as _i7.Future<_i4.MealItem>);
 
   @override
-  _i4.Future<void> editMealItemLocalDrift(_i7.MealItem? item) =>
+  _i7.Future<void> editMealItemLocalDrift(_i4.MealItem? item) =>
       (super.noSuchMethod(
             Invocation.method(#editMealItemLocalDrift, [item]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> deleteMealItemLocalDrift(String? id) =>
+  _i7.Future<void> deleteMealItemLocalDrift(String? id) =>
       (super.noSuchMethod(
             Invocation.method(#deleteMealItemLocalDrift, [id]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Stream<List<_i8.LogItem>> watchAllLogsHydrated() =>
+  _i7.Stream<List<_i8.LogItem>> watchAllLogsHydrated() =>
       (super.noSuchMethod(
             Invocation.method(#watchAllLogsHydrated, []),
-            returnValue: _i4.Stream<List<_i8.LogItem>>.empty(),
+            returnValue: _i7.Stream<List<_i8.LogItem>>.empty(),
           )
-          as _i4.Stream<List<_i8.LogItem>>);
+          as _i7.Stream<List<_i8.LogItem>>);
 
   @override
-  _i4.Future<void> addLogLocalDrift(_i8.LogItem? log) =>
+  _i7.Future<void> addLogLocalDrift(_i8.LogItem? log) =>
       (super.noSuchMethod(
             Invocation.method(#addLogLocalDrift, [log]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> deleteLogLocalDrift(String? id) =>
+  _i7.Future<void> deleteLogLocalDrift(String? id) =>
       (super.noSuchMethod(
             Invocation.method(#deleteLogLocalDrift, [id]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 }
 
 /// A class which mocks [IngredientRepository].
@@ -193,33 +217,33 @@ class MockIngredientRepository extends _i1.Mock implements _i9.IngredientReposit
   }
 
   @override
-  _i4.Stream<_i10.Ingredient?> watchById(int? id) =>
+  _i7.Stream<_i10.Ingredient?> watchById(int? id) =>
       (super.noSuchMethod(
             Invocation.method(#watchById, [id]),
-            returnValue: _i4.Stream<_i10.Ingredient?>.empty(),
+            returnValue: _i7.Stream<_i10.Ingredient?>.empty(),
           )
-          as _i4.Stream<_i10.Ingredient?>);
+          as _i7.Stream<_i10.Ingredient?>);
 
   @override
-  _i4.Stream<List<_i10.Ingredient>> watchAllDrift({
+  _i7.Stream<List<_i10.Ingredient>> watchAllDrift({
     _i11.IngredientFilters? filters = const _i11.IngredientFilters(),
   }) =>
       (super.noSuchMethod(
             Invocation.method(#watchAllDrift, [], {#filters: filters}),
-            returnValue: _i4.Stream<List<_i10.Ingredient>>.empty(),
+            returnValue: _i7.Stream<List<_i10.Ingredient>>.empty(),
           )
-          as _i4.Stream<List<_i10.Ingredient>>);
+          as _i7.Stream<List<_i10.Ingredient>>);
 
   @override
-  _i4.Future<_i10.Ingredient?> getById(int? id) =>
+  _i7.Future<_i10.Ingredient?> getById(int? id) =>
       (super.noSuchMethod(
             Invocation.method(#getById, [id]),
-            returnValue: _i4.Future<_i10.Ingredient?>.value(),
+            returnValue: _i7.Future<_i10.Ingredient?>.value(),
           )
-          as _i4.Future<_i10.Ingredient?>);
+          as _i7.Future<_i10.Ingredient?>);
 
   @override
-  _i4.Future<List<_i10.Ingredient>> searchIngredientLocal(
+  _i7.Future<List<_i10.Ingredient>> searchIngredientLocal(
     String? term, {
     bool? isVegan = false,
     bool? isVegetarian = false,
@@ -237,14 +261,14 @@ class MockIngredientRepository extends _i1.Mock implements _i9.IngredientReposit
                 #limit: limit,
               },
             ),
-            returnValue: _i4.Future<List<_i10.Ingredient>>.value(
+            returnValue: _i7.Future<List<_i10.Ingredient>>.value(
               <_i10.Ingredient>[],
             ),
           )
-          as _i4.Future<List<_i10.Ingredient>>);
+          as _i7.Future<List<_i10.Ingredient>>);
 
   @override
-  _i4.Future<List<_i10.Ingredient>> searchIngredientServer(
+  _i7.Future<List<_i10.Ingredient>> searchIngredientServer(
     String? name, {
     String? languageCode = 'en',
     _i12.SearchLanguage? searchLanguage = _i12.SearchLanguage.current,
@@ -264,14 +288,14 @@ class MockIngredientRepository extends _i1.Mock implements _i9.IngredientReposit
                 #nutriscoreMax: nutriscoreMax,
               },
             ),
-            returnValue: _i4.Future<List<_i10.Ingredient>>.value(
+            returnValue: _i7.Future<List<_i10.Ingredient>>.value(
               <_i10.Ingredient>[],
             ),
           )
-          as _i4.Future<List<_i10.Ingredient>>);
+          as _i7.Future<List<_i10.Ingredient>>);
 
   @override
-  _i4.Future<List<_i10.Ingredient>> search(
+  _i7.Future<List<_i10.Ingredient>> search(
     String? name, {
     required bool? isOnline,
     String? languageCode = 'en',
@@ -293,57 +317,57 @@ class MockIngredientRepository extends _i1.Mock implements _i9.IngredientReposit
                 #nutriscoreMax: nutriscoreMax,
               },
             ),
-            returnValue: _i4.Future<List<_i10.Ingredient>>.value(
+            returnValue: _i7.Future<List<_i10.Ingredient>>.value(
               <_i10.Ingredient>[],
             ),
           )
-          as _i4.Future<List<_i10.Ingredient>>);
+          as _i7.Future<List<_i10.Ingredient>>);
 
   @override
-  _i4.Future<_i10.Ingredient?> searchIngredientByBarcode(String? barcode) =>
+  _i7.Future<_i10.Ingredient?> searchIngredientByBarcode(String? barcode) =>
       (super.noSuchMethod(
             Invocation.method(#searchIngredientByBarcode, [barcode]),
-            returnValue: _i4.Future<_i10.Ingredient?>.value(),
+            returnValue: _i7.Future<_i10.Ingredient?>.value(),
           )
-          as _i4.Future<_i10.Ingredient?>);
+          as _i7.Future<_i10.Ingredient?>);
 }
 
 /// A class which mocks [Client].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockClient extends _i1.Mock implements _i2.Client {
+class MockClient extends _i1.Mock implements _i5.Client {
   MockClient() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i4.Future<_i2.Response> head(Uri? url, {Map<String, String>? headers}) =>
+  _i7.Future<_i5.Response> head(Uri? url, {Map<String, String>? headers}) =>
       (super.noSuchMethod(
             Invocation.method(#head, [url], {#headers: headers}),
-            returnValue: _i4.Future<_i2.Response>.value(
-              _FakeResponse_0(
+            returnValue: _i7.Future<_i5.Response>.value(
+              _FakeResponse_3(
                 this,
                 Invocation.method(#head, [url], {#headers: headers}),
               ),
             ),
           )
-          as _i4.Future<_i2.Response>);
+          as _i7.Future<_i5.Response>);
 
   @override
-  _i4.Future<_i2.Response> get(Uri? url, {Map<String, String>? headers}) =>
+  _i7.Future<_i5.Response> get(Uri? url, {Map<String, String>? headers}) =>
       (super.noSuchMethod(
             Invocation.method(#get, [url], {#headers: headers}),
-            returnValue: _i4.Future<_i2.Response>.value(
-              _FakeResponse_0(
+            returnValue: _i7.Future<_i5.Response>.value(
+              _FakeResponse_3(
                 this,
                 Invocation.method(#get, [url], {#headers: headers}),
               ),
             ),
           )
-          as _i4.Future<_i2.Response>);
+          as _i7.Future<_i5.Response>);
 
   @override
-  _i4.Future<_i2.Response> post(
+  _i7.Future<_i5.Response> post(
     Uri? url, {
     Map<String, String>? headers,
     Object? body,
@@ -355,8 +379,8 @@ class MockClient extends _i1.Mock implements _i2.Client {
               [url],
               {#headers: headers, #body: body, #encoding: encoding},
             ),
-            returnValue: _i4.Future<_i2.Response>.value(
-              _FakeResponse_0(
+            returnValue: _i7.Future<_i5.Response>.value(
+              _FakeResponse_3(
                 this,
                 Invocation.method(
                   #post,
@@ -366,10 +390,10 @@ class MockClient extends _i1.Mock implements _i2.Client {
               ),
             ),
           )
-          as _i4.Future<_i2.Response>);
+          as _i7.Future<_i5.Response>);
 
   @override
-  _i4.Future<_i2.Response> put(
+  _i7.Future<_i5.Response> put(
     Uri? url, {
     Map<String, String>? headers,
     Object? body,
@@ -381,8 +405,8 @@ class MockClient extends _i1.Mock implements _i2.Client {
               [url],
               {#headers: headers, #body: body, #encoding: encoding},
             ),
-            returnValue: _i4.Future<_i2.Response>.value(
-              _FakeResponse_0(
+            returnValue: _i7.Future<_i5.Response>.value(
+              _FakeResponse_3(
                 this,
                 Invocation.method(
                   #put,
@@ -392,10 +416,10 @@ class MockClient extends _i1.Mock implements _i2.Client {
               ),
             ),
           )
-          as _i4.Future<_i2.Response>);
+          as _i7.Future<_i5.Response>);
 
   @override
-  _i4.Future<_i2.Response> patch(
+  _i7.Future<_i5.Response> patch(
     Uri? url, {
     Map<String, String>? headers,
     Object? body,
@@ -407,8 +431,8 @@ class MockClient extends _i1.Mock implements _i2.Client {
               [url],
               {#headers: headers, #body: body, #encoding: encoding},
             ),
-            returnValue: _i4.Future<_i2.Response>.value(
-              _FakeResponse_0(
+            returnValue: _i7.Future<_i5.Response>.value(
+              _FakeResponse_3(
                 this,
                 Invocation.method(
                   #patch,
@@ -418,10 +442,10 @@ class MockClient extends _i1.Mock implements _i2.Client {
               ),
             ),
           )
-          as _i4.Future<_i2.Response>);
+          as _i7.Future<_i5.Response>);
 
   @override
-  _i4.Future<_i2.Response> delete(
+  _i7.Future<_i5.Response> delete(
     Uri? url, {
     Map<String, String>? headers,
     Object? body,
@@ -433,8 +457,8 @@ class MockClient extends _i1.Mock implements _i2.Client {
               [url],
               {#headers: headers, #body: body, #encoding: encoding},
             ),
-            returnValue: _i4.Future<_i2.Response>.value(
-              _FakeResponse_0(
+            returnValue: _i7.Future<_i5.Response>.value(
+              _FakeResponse_3(
                 this,
                 Invocation.method(
                   #delete,
@@ -444,44 +468,44 @@ class MockClient extends _i1.Mock implements _i2.Client {
               ),
             ),
           )
-          as _i4.Future<_i2.Response>);
+          as _i7.Future<_i5.Response>);
 
   @override
-  _i4.Future<String> read(Uri? url, {Map<String, String>? headers}) =>
+  _i7.Future<String> read(Uri? url, {Map<String, String>? headers}) =>
       (super.noSuchMethod(
             Invocation.method(#read, [url], {#headers: headers}),
-            returnValue: _i4.Future<String>.value(
+            returnValue: _i7.Future<String>.value(
               _i14.dummyValue<String>(
                 this,
                 Invocation.method(#read, [url], {#headers: headers}),
               ),
             ),
           )
-          as _i4.Future<String>);
+          as _i7.Future<String>);
 
   @override
-  _i4.Future<_i15.Uint8List> readBytes(
+  _i7.Future<_i15.Uint8List> readBytes(
     Uri? url, {
     Map<String, String>? headers,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#readBytes, [url], {#headers: headers}),
-            returnValue: _i4.Future<_i15.Uint8List>.value(_i15.Uint8List(0)),
+            returnValue: _i7.Future<_i15.Uint8List>.value(_i15.Uint8List(0)),
           )
-          as _i4.Future<_i15.Uint8List>);
+          as _i7.Future<_i15.Uint8List>);
 
   @override
-  _i4.Future<_i2.StreamedResponse> send(_i2.BaseRequest? request) =>
+  _i7.Future<_i5.StreamedResponse> send(_i5.BaseRequest? request) =>
       (super.noSuchMethod(
             Invocation.method(#send, [request]),
-            returnValue: _i4.Future<_i2.StreamedResponse>.value(
-              _FakeStreamedResponse_1(
+            returnValue: _i7.Future<_i5.StreamedResponse>.value(
+              _FakeStreamedResponse_4(
                 this,
                 Invocation.method(#send, [request]),
               ),
             ),
           )
-          as _i4.Future<_i2.StreamedResponse>);
+          as _i7.Future<_i5.StreamedResponse>);
 
   @override
   void close() => super.noSuchMethod(
@@ -499,63 +523,63 @@ class MockMeasurementRepository extends _i1.Mock implements _i16.MeasurementRepo
   }
 
   @override
-  _i4.Stream<List<_i17.MeasurementCategory>> watchAllWithoutEntries() =>
+  _i7.Stream<List<_i17.MeasurementCategory>> watchAllWithoutEntries() =>
       (super.noSuchMethod(
             Invocation.method(#watchAllWithoutEntries, []),
-            returnValue: _i4.Stream<List<_i17.MeasurementCategory>>.empty(),
+            returnValue: _i7.Stream<List<_i17.MeasurementCategory>>.empty(),
           )
-          as _i4.Stream<List<_i17.MeasurementCategory>>);
+          as _i7.Stream<List<_i17.MeasurementCategory>>);
 
   @override
-  _i4.Stream<_i17.MeasurementCategory?> watchCategoryWithoutEntries(
+  _i7.Stream<_i17.MeasurementCategory?> watchCategoryWithoutEntries(
     String? id,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#watchCategoryWithoutEntries, [id]),
-            returnValue: _i4.Stream<_i17.MeasurementCategory?>.empty(),
+            returnValue: _i7.Stream<_i17.MeasurementCategory?>.empty(),
           )
-          as _i4.Stream<_i17.MeasurementCategory?>);
+          as _i7.Stream<_i17.MeasurementCategory?>);
 
   @override
-  _i4.Stream<_i17.MeasurementCategory?> watchOfficialBodyWeightCategory() =>
+  _i7.Stream<_i17.MeasurementCategory?> watchOfficialBodyWeightCategory() =>
       (super.noSuchMethod(
             Invocation.method(#watchOfficialBodyWeightCategory, []),
-            returnValue: _i4.Stream<_i17.MeasurementCategory?>.empty(),
+            returnValue: _i7.Stream<_i17.MeasurementCategory?>.empty(),
           )
-          as _i4.Stream<_i17.MeasurementCategory?>);
+          as _i7.Stream<_i17.MeasurementCategory?>);
 
   @override
-  _i4.Stream<List<_i18.MeasurementEntry>> watchEntries(
+  _i7.Stream<List<_i18.MeasurementEntry>> watchEntries(
     String? categoryId, {
     required int? limit,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#watchEntries, [categoryId], {#limit: limit}),
-            returnValue: _i4.Stream<List<_i18.MeasurementEntry>>.empty(),
+            returnValue: _i7.Stream<List<_i18.MeasurementEntry>>.empty(),
           )
-          as _i4.Stream<List<_i18.MeasurementEntry>>);
+          as _i7.Stream<List<_i18.MeasurementEntry>>);
 
   @override
-  _i4.Stream<List<_i18.MeasurementEntry>> watchGroupEntries(
+  _i7.Stream<List<_i18.MeasurementEntry>> watchGroupEntries(
     String? parentId, {
     required int? limit,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#watchGroupEntries, [parentId], {#limit: limit}),
-            returnValue: _i4.Stream<List<_i18.MeasurementEntry>>.empty(),
+            returnValue: _i7.Stream<List<_i18.MeasurementEntry>>.empty(),
           )
-          as _i4.Stream<List<_i18.MeasurementEntry>>);
+          as _i7.Stream<List<_i18.MeasurementEntry>>);
 
   @override
-  _i4.Stream<Map<String, _i18.MeasurementEntry>> watchLatestEntries() =>
+  _i7.Stream<Map<String, _i18.MeasurementEntry>> watchLatestEntries() =>
       (super.noSuchMethod(
             Invocation.method(#watchLatestEntries, []),
-            returnValue: _i4.Stream<Map<String, _i18.MeasurementEntry>>.empty(),
+            returnValue: _i7.Stream<Map<String, _i18.MeasurementEntry>>.empty(),
           )
-          as _i4.Stream<Map<String, _i18.MeasurementEntry>>);
+          as _i7.Stream<Map<String, _i18.MeasurementEntry>>);
 
   @override
-  _i4.Stream<List<_i19.MeasurementBucket>> watchEntryBuckets(
+  _i7.Stream<List<_i19.MeasurementBucket>> watchEntryBuckets(
     String? categoryId, {
     DateTime? since,
     DateTime? until,
@@ -573,12 +597,12 @@ class MockMeasurementRepository extends _i1.Mock implements _i16.MeasurementRepo
                 #maxPoints: maxPoints,
               },
             ),
-            returnValue: _i4.Stream<List<_i19.MeasurementBucket>>.empty(),
+            returnValue: _i7.Stream<List<_i19.MeasurementBucket>>.empty(),
           )
-          as _i4.Stream<List<_i19.MeasurementBucket>>);
+          as _i7.Stream<List<_i19.MeasurementBucket>>);
 
   @override
-  _i4.Stream<Map<String, List<_i19.MeasurementBucket>>> watchGroupBuckets(
+  _i7.Stream<Map<String, List<_i19.MeasurementBucket>>> watchGroupBuckets(
     String? parentId, {
     DateTime? since,
     _i19.MeasurementBucketLevel? level = _i19.MeasurementBucketLevel.auto,
@@ -590,20 +614,20 @@ class MockMeasurementRepository extends _i1.Mock implements _i16.MeasurementRepo
               [parentId],
               {#since: since, #level: level, #maxPoints: maxPoints},
             ),
-            returnValue: _i4.Stream<Map<String, List<_i19.MeasurementBucket>>>.empty(),
+            returnValue: _i7.Stream<Map<String, List<_i19.MeasurementBucket>>>.empty(),
           )
-          as _i4.Stream<Map<String, List<_i19.MeasurementBucket>>>);
+          as _i7.Stream<Map<String, List<_i19.MeasurementBucket>>>);
 
   @override
-  _i4.Stream<Map<String, List<_i19.MeasurementBucket>>> watchDailyBuckets() =>
+  _i7.Stream<Map<String, List<_i19.MeasurementBucket>>> watchDailyBuckets() =>
       (super.noSuchMethod(
             Invocation.method(#watchDailyBuckets, []),
-            returnValue: _i4.Stream<Map<String, List<_i19.MeasurementBucket>>>.empty(),
+            returnValue: _i7.Stream<Map<String, List<_i19.MeasurementBucket>>>.empty(),
           )
-          as _i4.Stream<Map<String, List<_i19.MeasurementBucket>>>);
+          as _i7.Stream<Map<String, List<_i19.MeasurementBucket>>>);
 
   @override
-  _i4.Stream<List<_i19.MeasurementValueCount>> watchValueCounts(
+  _i7.Stream<List<_i19.MeasurementValueCount>> watchValueCounts(
     String? categoryId, {
     DateTime? since,
     bool? summedPerDay = false,
@@ -614,134 +638,134 @@ class MockMeasurementRepository extends _i1.Mock implements _i16.MeasurementRepo
               [categoryId],
               {#since: since, #summedPerDay: summedPerDay},
             ),
-            returnValue: _i4.Stream<List<_i19.MeasurementValueCount>>.empty(),
+            returnValue: _i7.Stream<List<_i19.MeasurementValueCount>>.empty(),
           )
-          as _i4.Stream<List<_i19.MeasurementValueCount>>);
+          as _i7.Stream<List<_i19.MeasurementValueCount>>);
 
   @override
-  _i4.Future<List<_i17.MeasurementCategory>> getCategoriesOnce() =>
+  _i7.Future<List<_i17.MeasurementCategory>> getCategoriesOnce() =>
       (super.noSuchMethod(
             Invocation.method(#getCategoriesOnce, []),
-            returnValue: _i4.Future<List<_i17.MeasurementCategory>>.value(
+            returnValue: _i7.Future<List<_i17.MeasurementCategory>>.value(
               <_i17.MeasurementCategory>[],
             ),
           )
-          as _i4.Future<List<_i17.MeasurementCategory>>);
+          as _i7.Future<List<_i17.MeasurementCategory>>);
 
   @override
-  _i4.Future<Set<String>> getExternalIds(String? categoryId) =>
+  _i7.Future<Set<String>> getExternalIds(String? categoryId) =>
       (super.noSuchMethod(
             Invocation.method(#getExternalIds, [categoryId]),
-            returnValue: _i4.Future<Set<String>>.value(<String>{}),
+            returnValue: _i7.Future<Set<String>>.value(<String>{}),
           )
-          as _i4.Future<Set<String>>);
+          as _i7.Future<Set<String>>);
 
   @override
-  _i4.Future<Map<String, _i18.MeasurementEntry>> getEntriesByExternalId(
+  _i7.Future<Map<String, _i18.MeasurementEntry>> getEntriesByExternalId(
     String? categoryId,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#getEntriesByExternalId, [categoryId]),
-            returnValue: _i4.Future<Map<String, _i18.MeasurementEntry>>.value(
+            returnValue: _i7.Future<Map<String, _i18.MeasurementEntry>>.value(
               <String, _i18.MeasurementEntry>{},
             ),
           )
-          as _i4.Future<Map<String, _i18.MeasurementEntry>>);
+          as _i7.Future<Map<String, _i18.MeasurementEntry>>);
 
   @override
-  _i4.Future<bool> hasEntries(String? categoryId) =>
+  _i7.Future<bool> hasEntries(String? categoryId) =>
       (super.noSuchMethod(
             Invocation.method(#hasEntries, [categoryId]),
-            returnValue: _i4.Future<bool>.value(false),
+            returnValue: _i7.Future<bool>.value(false),
           )
-          as _i4.Future<bool>);
+          as _i7.Future<bool>);
 
   @override
-  _i4.Future<void> deleteLocalDrift(String? id) =>
+  _i7.Future<void> deleteLocalDrift(String? id) =>
       (super.noSuchMethod(
             Invocation.method(#deleteLocalDrift, [id]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> updateLocalDrift(_i18.MeasurementEntry? entry) =>
+  _i7.Future<void> updateLocalDrift(_i18.MeasurementEntry? entry) =>
       (super.noSuchMethod(
             Invocation.method(#updateLocalDrift, [entry]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> addLocalDrift(_i18.MeasurementEntry? entry) =>
+  _i7.Future<void> addLocalDrift(_i18.MeasurementEntry? entry) =>
       (super.noSuchMethod(
             Invocation.method(#addLocalDrift, [entry]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> addLocalDriftGroupEntries(
+  _i7.Future<void> addLocalDriftGroupEntries(
     List<_i18.MeasurementEntry>? entries,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#addLocalDriftGroupEntries, [entries]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> deleteLocalDriftCategory(String? id) =>
+  _i7.Future<void> deleteLocalDriftCategory(String? id) =>
       (super.noSuchMethod(
             Invocation.method(#deleteLocalDriftCategory, [id]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> updateLocalDriftCategory(
+  _i7.Future<void> updateLocalDriftCategory(
     _i17.MeasurementCategory? category,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#updateLocalDriftCategory, [category]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> addLocalDriftCategory(_i17.MeasurementCategory? category) =>
+  _i7.Future<void> addLocalDriftCategory(_i17.MeasurementCategory? category) =>
       (super.noSuchMethod(
             Invocation.method(#addLocalDriftCategory, [category]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> addLocalDriftCategoryGroup(
+  _i7.Future<void> addLocalDriftCategoryGroup(
     List<_i17.MeasurementCategory>? categories,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#addLocalDriftCategoryGroup, [categories]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> reorderCategories(List<String>? orderedIds) =>
+  _i7.Future<void> reorderCategories(List<String>? orderedIds) =>
       (super.noSuchMethod(
             Invocation.method(#reorderCategories, [orderedIds]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 }
 
 /// A class which mocks [UserProfileRepository].
@@ -753,28 +777,28 @@ class MockUserProfileRepository extends _i1.Mock implements _i20.UserProfileRepo
   }
 
   @override
-  _i4.Stream<_i21.UserProfile?> watchDrift() =>
+  _i7.Stream<_i21.UserProfile?> watchDrift() =>
       (super.noSuchMethod(
             Invocation.method(#watchDrift, []),
-            returnValue: _i4.Stream<_i21.UserProfile?>.empty(),
+            returnValue: _i7.Stream<_i21.UserProfile?>.empty(),
           )
-          as _i4.Stream<_i21.UserProfile?>);
+          as _i7.Stream<_i21.UserProfile?>);
 
   @override
-  _i4.Future<void> updateTimeZoneDrift(int? id, String? timeZone) =>
+  _i7.Future<void> updateTimeZoneDrift(int? id, String? timeZone) =>
       (super.noSuchMethod(
             Invocation.method(#updateTimeZoneDrift, [id, timeZone]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i4.Future<void> editLocalDrift(_i21.UserProfile? profile) =>
+  _i7.Future<void> editLocalDrift(_i21.UserProfile? profile) =>
       (super.noSuchMethod(
             Invocation.method(#editLocalDrift, [profile]),
-            returnValue: _i4.Future<void>.value(),
-            returnValueForMissingStub: _i4.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i4.Future<void>);
+          as _i7.Future<void>);
 }

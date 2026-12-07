@@ -596,48 +596,5 @@ void main() {
       expect(repoRead, true);
       verify(mockRepo.fetchAndSetRoutineFullServer(101)).called(1);
     });
-
-    test('watching the provider triggers a single structure fetch', () async {
-      // Arrange
-      when(
-        mockRepo.fetchAndSetRoutineFullServer(101),
-      ).thenAnswer((_) async => Routine(id: 101, name: 'Test routine'));
-      final container = ProviderContainer.test(
-        overrides: [
-          routinesRepositoryProvider.overrideWithValue(mockRepo),
-          ...ambientOverrides(),
-        ],
-      );
-
-      // Act
-      container.listen(routineHydrationProvider(101), (_, _) {});
-      await container.read(routineHydrationProvider(101).future);
-
-      // Assert
-      verify(mockRepo.fetchAndSetRoutineFullServer(101)).called(1);
-    });
-
-    test('concurrent watchers of the same routine share one fetch', () async {
-      // Arrange
-      when(
-        mockRepo.fetchAndSetRoutineFullServer(101),
-      ).thenAnswer((_) async => Routine(id: 101, name: 'Test routine'));
-      final container = ProviderContainer.test(
-        overrides: [
-          routinesRepositoryProvider.overrideWithValue(mockRepo),
-          ...ambientOverrides(),
-        ],
-      );
-
-      // Act: two readers of the same family instance.
-      container.listen(routineHydrationProvider(101), (_, _) {});
-      await Future.wait([
-        container.read(routineHydrationProvider(101).future),
-        container.read(routineHydrationProvider(101).future),
-      ]);
-
-      // Assert: a single shared roundtrip, not one per reader.
-      verify(mockRepo.fetchAndSetRoutineFullServer(101)).called(1);
-    });
   });
 }

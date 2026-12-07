@@ -18,7 +18,6 @@
 
 import 'package:clock/clock.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -31,12 +30,11 @@ import 'package:wger/features/measurements/providers/measurement_repository.dart
 import 'package:wger/features/measurements/screens/measurement_entries_screen.dart';
 import 'package:wger/features/measurements/widgets/charts/spark_charts.dart';
 import 'package:wger/features/measurements/widgets/measurement_tile.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/measurements.dart';
 import '../../../helpers/measurement_chart_buckets.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'measurement_tile_test.mocks.dart';
 
 /// The calendar day [daysAgo] days back, at midnight like a day bucket.
@@ -64,7 +62,16 @@ Widget _wrap(
   final mockRepo = MockMeasurementRepository();
   stubMeasurementReads(mockRepo, categories.isEmpty ? [category] : categories, entries);
 
-  return ProviderScope(
+  return testApp(
+    Scaffold(
+      body: Center(
+        child: SizedBox(
+          width: 180,
+          height: measurementTileExtent,
+          child: MeasurementTile(category, range: range),
+        ),
+      ),
+    ),
     overrides: [
       measurementRepositoryProvider.overrideWithValue(mockRepo),
       measurementChartBucketsProvider.overrideWith(chartBucketsFrom(entries)),
@@ -72,23 +79,10 @@ Widget _wrap(
         groupBucketsFrom(categories.isEmpty ? [category] : categories, entries),
       ),
     ],
-    child: MaterialApp(
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      routes: {
-        MeasurementEntriesScreen.routeName: (_) => const Text('entries-screen'),
-        FormScreen.routeName: (_) => const Text('form-screen'),
-      },
-      home: Scaffold(
-        body: Center(
-          child: SizedBox(
-            width: 180,
-            height: measurementTileExtent,
-            child: MeasurementTile(category, range: range),
-          ),
-        ),
-      ),
-    ),
+    routes: {
+      MeasurementEntriesScreen.routeName: (_) => const Text('entries-screen'),
+      FormScreen.routeName: (_) => const Text('form-screen'),
+    },
   );
 }
 
@@ -285,27 +279,8 @@ void main() {
     });
 
     testWidgets('sleep tile: the total leads, stacked bars behind it', (tester) async {
-      final group = MeasurementCategory(
-        id: 'sleep',
-        name: 'Sleep',
-        unit: 'min',
-        metricType: MetricType.sleep,
-        children: [
-          MeasurementCategory(
-            id: 'total',
-            name: 'Total sleep',
-            unit: 'min',
-            metricType: MetricType.sleepTotal,
-            parentId: 'sleep',
-          ),
-          MeasurementCategory(
-            id: 'deep',
-            name: 'Deep sleep',
-            unit: 'min',
-            metricType: MetricType.sleepDeep,
-            parentId: 'sleep',
-          ),
-        ],
+      final group = getSleepGroup(
+        components: const [MetricType.sleepTotal, MetricType.sleepDeep],
       );
       final entries = {
         'total': [_entry('total', 432, _day(1))],

@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
@@ -40,6 +42,8 @@ class _FixedAuthNotifier extends AuthNotifier {
 
   @override
   Future<AuthState> build() async => _initial;
+
+  void switchTo(AuthStatus status) => state = AsyncData(AuthState(status: status));
 }
 
 @GenerateMocks([SharedPreferencesAsync, WgerBaseProvider])
@@ -227,19 +231,25 @@ void main() {
     });
 
     test('probe does not write back when the user logged out during the await', () async {
-      // fetch returns a valid prefix, but auth is loggedOut throughout.
+      // fetch returns a valid prefix, but only after the user has logged out.
       // The notifier must not persist the value.
-      stubFetch(
-        responseBody: {
-          'results': [
-            {'image': 'https://wger.de/media/exercise-images/1/foo.png'},
-          ],
-        },
-      );
+      final response = Completer<dynamic>();
+      final uri = Uri.parse('https://example/api/v2/exerciseimage/?limit=1');
+      when(mockBase.makeUrl(any, query: anyNamed('query'))).thenReturn(uri);
+      when(mockBase.fetch(uri)).thenAnswer((_) => response.future);
 
-      final container = makeContainer(authStatus: AuthStatus.loggedOut);
+      final container = makeContainer();
       await container.read(mediaUrlPrefixProvider.future);
-      await container.read(mediaUrlPrefixProvider.notifier).probe();
+      final probe = container.read(mediaUrlPrefixProvider.notifier).probe();
+
+      (container.read(authProvider.notifier) as _FixedAuthNotifier).switchTo(AuthStatus.loggedOut);
+      response.complete({
+        'results': [
+          {'image': 'https://wger.de/media/exercise-images/1/foo.png'},
+        ],
+      });
+      await probe;
+      await pumpEventQueue();
 
       expect(container.read(mediaUrlPrefixProvider).asData?.value, isNull);
       verifyNever(mockPrefs.setString(any, any));

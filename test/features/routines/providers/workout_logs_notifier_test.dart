@@ -1,6 +1,6 @@
 /*
  * This file is part of wger Workout Manager <https://github.com/wger-project>.
- * Copyright (c) 2026 wger Team
+ * Copyright (c) 2026 - 2026 wger Team
  *
  * wger Workout Manager is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -25,6 +25,7 @@ import 'package:wger/features/routines/models/log.dart';
 import 'package:wger/features/routines/providers/workout_logs_notifier.dart';
 import 'package:wger/features/routines/providers/workout_logs_repository.dart';
 
+import '../../../../test_data/routines.dart';
 import 'workout_logs_notifier_test.mocks.dart';
 
 @GenerateMocks([WorkoutLogRepository])
@@ -38,24 +39,6 @@ void main() {
       overrides: [workoutLogRepositoryProvider.overrideWithValue(mockRepo)],
     );
   });
-
-  Log makeLog({
-    num repetitions = 10,
-    int repetitionsUnitId = 1,
-    num weight = 50,
-    int weightUnitId = 1,
-    DateTime? date,
-  }) {
-    return Log(
-      exerciseId: 1,
-      routineId: 100,
-      repetitions: repetitions,
-      repetitionsUnitId: repetitionsUnitId,
-      weight: weight,
-      weightUnitId: weightUnitId,
-      date: date ?? DateTime.utc(2026, 4, 15),
-    );
-  }
 
   void stubLogs(List<Log> logs) {
     when(

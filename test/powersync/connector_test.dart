@@ -20,7 +20,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show GeneratedColumnWithTypeConverter;
+import 'package:drift/drift.dart' show GeneratedColumnWithTypeConverter, TypeConverter;
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -29,10 +29,10 @@ import 'package:logging/logging.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:powersync/powersync.dart';
-import 'package:wger/database/converters/date_only_text_converter.dart';
 import 'package:wger/powersync/api_client.dart';
 import 'package:wger/powersync/connector.dart';
 
+import '../helpers/fake_auth_backend.dart';
 import '../helpers/in_memory_drift.dart';
 import 'connector_test.mocks.dart';
 
@@ -48,18 +48,6 @@ void main() {
   setUp(() {
     connector = DjangoConnector(baseUrl: 'http://example.invalid', apiClient: MockApiClient());
   });
-
-  /// Builds a JWT-shaped string with the given payload (signature is a sham,
-  /// we only ever decode the middle segment).
-  String makeJwt(Map<String, dynamic> payload) {
-    String enc(Map<String, dynamic> m) => base64Url
-        .encode(utf8.encode(jsonEncode(m)))
-        .replaceAll(
-          '=',
-          '',
-        );
-    return '${enc({'alg': 'HS256', 'typ': 'JWT'})}.${enc(payload)}.signature';
-  }
 
   group('genericTransform', () {
     test('injects the row id and copies all fields', () {
@@ -190,16 +178,30 @@ void main() {
         final db = await openTestDatabase();
         addTearDown(db.close);
 
+        // Recognized by what the converter writes, not by its class: Drift
+        // wraps the converter of a nullable column, so an `is` check misses
+        // every open-ended date such as `nutrition_nutritionplan.end`.
+        final probe = DateTime.utc(2024, 11, 1, 13, 45);
         final dateOnlyColumns = <(String, String)>[];
         for (final table in db.allTables) {
           for (final column in table.$columns) {
-            if (column is GeneratedColumnWithTypeConverter &&
-                column.converter is DateOnlyTextConverter) {
-              dateOnlyColumns.add((table.actualTableName, column.name));
+            if (column is GeneratedColumnWithTypeConverter) {
+              final converter = column.converter;
+              if (converter is TypeConverter<DateTime?, String?> &&
+                  converter.toSql(probe) == '2024-11-01') {
+                dateOnlyColumns.add((table.actualTableName, column.name));
+              }
             }
           }
         }
-        expect(dateOnlyColumns, isNotEmpty);
+        expect(
+          dateOnlyColumns,
+          containsAll([
+            ('manager_routine', 'start'),
+            ('nutrition_nutritionplan', 'end'),
+            ('gallery_image', 'date'),
+          ]),
+        );
 
         for (final (table, column) in dateOnlyColumns) {
           final out = connector.genericTransform(table, {column: '2024-11-01T00:00:00.000Z'}, '1');

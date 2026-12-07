@@ -23,14 +23,42 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:wger/core/consts.dart';
 import 'package:wger/features/exercises/models/image.dart';
+import 'package:wger/features/routines/models/day_data.dart';
 import 'package:wger/features/routines/models/log.dart';
 import 'package:wger/features/routines/models/page_progress.dart';
+import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/notifications/workout_notification_content.dart';
 import 'package:wger/features/routines/providers/gym_state.dart';
 import 'package:wger/features/routines/providers/gym_state_notifier.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
 import '../../../../test_data/routines.dart';
+
+/// The test routine with a third slot on the first gym day, repeating its
+/// first slot under a slot entry of its own
+Routine withThirdSlot(Routine routine) {
+  final firstDay = routine.dayDataGym.first;
+  final firstSlot = firstDay.slots.first;
+  return routine.copyWith(
+    dayDataGym: [
+      DayData(
+        iteration: firstDay.iteration,
+        date: firstDay.date,
+        day: firstDay.day,
+        slots: [
+          ...firstDay.slots,
+          makeSlotData(
+            comment: firstSlot.comment,
+            setConfigs: [
+              for (final config in firstSlot.setConfigs) config.copyWith(slotEntryId: 4),
+            ],
+          ),
+        ],
+      ),
+      ...routine.dayDataGym.skip(1),
+    ],
+  );
+}
 
 void main() {
   final now = DateTime.utc(2025, 3, 29, 14, 33);
@@ -88,6 +116,53 @@ void main() {
   });
 
   group('Rest', () {
+    for (final overviews in [false, true]) {
+      test('next notification skips completed slots (overviews=$overviews)', () {
+        final routine = withThirdSlot(getTestRoutine());
+        notifier.state = notifier.state.copyWith(routine: routine, showExercisePages: overviews);
+        notifier.calculatePages();
+        final slots = notifier.state.pages.where((p) => p.type == PageType.set).toList();
+        for (final slot in slots.take(2)) {
+          for (final log in slot.slotPages.where((p) => p.type == SlotPageType.log)) {
+            notifier.markSlotPageAsDone(log.key, isDone: true);
+          }
+        }
+        final rest = slots.first.slotPages.last;
+        final nextLog = slots.last.slotPages.firstWhere((p) => p.type == SlotPageType.log);
+        onPage(rest, restEndsAt: now.add(const Duration(seconds: 60)));
+
+        final target = build();
+
+        expect(target.controls!.body, 'Next: Bench press 3x100kg');
+        expect(target.alarm!.canLogSet, !overviews);
+        expect(target.alarm!.payload.logSlotKey, overviews ? null : nextLog.key);
+        expect(
+          target.alarm!.body,
+          overviews ? 'Next: Bench press 3x100kg' : 'Set 1 of 3 · 3x100kg',
+        );
+
+        onPage(rest, restEndsAt: now.subtract(const Duration(seconds: 1)));
+        final ended = build().controls!;
+        expect(ended.canLogSet, !overviews);
+        expect(ended.payload.logSlotKey, overviews ? null : nextLog.key);
+      });
+    }
+
+    test('does not announce a completed slot when only the session remains', () {
+      final slots = notifier.state.pages.where((p) => p.type == PageType.set).toList();
+      for (final log in slots.last.slotPages.where((p) => p.type == SlotPageType.log)) {
+        notifier.markSlotPageAsDone(log.key, isDone: true);
+      }
+      onPage(slots.first.slotPages.last, restEndsAt: now.add(const Duration(seconds: 60)));
+
+      final target = build();
+
+      expect(target.controls!.body, isEmpty);
+      expect(target.alarm!.body, isEmpty);
+      expect(target.alarm!.canLogSet, isFalse);
+      expect(target.alarm!.payload.logSlotKey, isNull);
+    });
+
     test('A running countdown gets an alarm at its end and counting down controls', () {
       final endsAt = now.add(const Duration(seconds: 90));
       final timer = timers().first;

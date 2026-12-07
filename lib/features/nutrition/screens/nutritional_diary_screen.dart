@@ -50,11 +50,14 @@ class NutritionalDiaryScreen extends StatelessWidget {
       body: WidescreenWrapper(
         child: Consumer(
           builder: (context, ref, child) {
-            ref.watch(nutritionProvider);
+            // The plan from the arguments is a snapshot: take the streamed
+            // one, so a deleted log disappears
+            final plan =
+                ref.watch(nutritionProvider).value?.findByIdOrNull(args.plan.id) ?? args.plan;
             return SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.all(8.0),
-                child: NutritionalDiaryDetailWidget(args.plan, args.date),
+                child: NutritionalDiaryDetailWidget(plan, args.date),
               ),
             );
           },

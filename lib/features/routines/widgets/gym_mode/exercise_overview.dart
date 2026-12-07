@@ -48,7 +48,6 @@ class ExerciseOverview extends ConsumerWidget {
       children: [
         NavigationHeader(
           exercise.getTranslation(Localizations.localeOf(context).languageCode).name,
-          _controller,
         ),
         Expanded(
           child: SingleChildScrollView(

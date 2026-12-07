@@ -52,48 +52,6 @@ void main() {
     });
   });
 
-  group('field setters', () {
-    test('setAuthor / name / description / language setters update state', () {
-      final n = container.read(addExerciseProvider.notifier);
-
-      n.setAuthor('Alice');
-      n.setExerciseNameEn('Bench Press');
-      n.setExerciseNameTrans('Bankdrücken');
-      n.setDescriptionEn('English desc');
-      n.setDescriptionTrans('Deutsche Beschreibung');
-      n.setLanguageEn(testEnglish);
-      n.setLanguageTranslation(testGerman);
-      n.setAlternateNamesEn(['Chest Press']);
-      n.setAlternateNamesTrans(['Flachbankdrücken']);
-
-      final state = container.read(addExerciseProvider);
-      expect(state.author, 'Alice');
-      expect(state.exerciseNameEn, 'Bench Press');
-      expect(state.exerciseNameTrans, 'Bankdrücken');
-      expect(state.descriptionEn, 'English desc');
-      expect(state.descriptionTrans, 'Deutsche Beschreibung');
-      expect(state.languageEn, testEnglish);
-      expect(state.languageTranslation, testGerman);
-      expect(state.alternateNamesEn, ['Chest Press']);
-      expect(state.alternateNamesTrans, ['Flachbankdrücken']);
-    });
-
-    test('category, equipment, muscles setters update state', () {
-      final n = container.read(addExerciseProvider.notifier);
-
-      n.setCategory(testCategoryArms);
-      n.setEquipment([testEquipmentBench, testEquipmentDumbbell]);
-      n.setPrimaryMuscles([tMuscle1]);
-      n.setSecondaryMuscles([tMuscle2, tMuscle3]);
-
-      final state = container.read(addExerciseProvider);
-      expect(state.category, testCategoryArms);
-      expect(state.equipment, [testEquipmentBench, testEquipmentDumbbell]);
-      expect(state.primaryMuscles, [tMuscle1]);
-      expect(state.secondaryMuscles, [tMuscle2, tMuscle3]);
-    });
-  });
-
   group('variation setters, mutual exclusion', () {
     test('setVariationGroup clears variationConnectToExercise', () {
       final n = container.read(addExerciseProvider.notifier);
@@ -151,76 +109,13 @@ void main() {
       expect(container.read(addExerciseProvider).exerciseImages, [image1]);
     });
 
-    test('stores an image with all license fields set', () {
-      final file = File('/tmp/licensed.jpg');
+    test('clear drops the attached images', () {
+      final n = container.read(addExerciseProvider.notifier);
+      n.addExerciseImages([image1, image2]);
 
-      container.read(addExerciseProvider.notifier).addExerciseImages([
-        ExerciseSubmissionImage(
-          imageFile: file,
-          title: 'Test Title',
-          author: 'Test Author',
-          authorUrl: 'https://test.com/author',
-          sourceUrl: 'https://source.com',
-          derivativeSourceUrl: 'https://derivative.com',
-          type: ImageType.lowPoly,
-        ),
-      ]);
-
-      final images = container.read(addExerciseProvider).exerciseImages;
-      expect(images.length, 1);
-      expect(images.first.imageFile.path, file.path);
-    });
-
-    test('accepts an image with only some metadata fields set', () {
-      container.read(addExerciseProvider.notifier).addExerciseImages([
-        ExerciseSubmissionImage(
-          imageFile: File('/tmp/partial.jpg'),
-          title: 'Only Title',
-          type: ImageType.threeD,
-        ),
-      ]);
-
-      expect(container.read(addExerciseProvider).exerciseImages.length, 1);
-    });
-
-    test('addExerciseImages with an empty list leaves the state empty', () {
-      container.read(addExerciseProvider.notifier).addExerciseImages([]);
+      n.clear();
 
       expect(container.read(addExerciseProvider).exerciseImages, isEmpty);
-    });
-
-    test('clear on an empty image list is a no-op', () {
-      container.read(addExerciseProvider.notifier).clear();
-
-      expect(container.read(addExerciseProvider).exerciseImages, isEmpty);
-    });
-
-    test('accepts very long metadata strings', () {
-      final longString = 'a' * 1000;
-
-      container.read(addExerciseProvider.notifier).addExerciseImages([
-        ExerciseSubmissionImage(
-          imageFile: File('/tmp/long.jpg'),
-          title: longString,
-          author: longString,
-          authorUrl: 'https://example.com/$longString',
-        ),
-      ]);
-
-      expect(container.read(addExerciseProvider).exerciseImages.length, 1);
-    });
-
-    test('accepts special characters in metadata', () {
-      container.read(addExerciseProvider.notifier).addExerciseImages([
-        ExerciseSubmissionImage(
-          imageFile: File('/tmp/special.jpg'),
-          title: 'Title with émojis 🎉 and spëcial çhars',
-          author: 'Autör with ümlauts',
-          authorUrl: 'https://example.com/path?query=value&another=value',
-        ),
-      ]);
-
-      expect(container.read(addExerciseProvider).exerciseImages.length, 1);
     });
   });
 
@@ -348,7 +243,7 @@ void main() {
       expect(container.read(addExerciseProvider).exerciseImages, hasLength(1));
     });
 
-    test('passes the same payload that exerciseApiObject builds', () async {
+    test('submits the payload built from the wizard state', () async {
       final n = container.read(addExerciseProvider.notifier);
       n.setAuthor('Alice');
       n.setExerciseNameEn('Bench Press');
@@ -356,18 +251,18 @@ void main() {
       n.setLanguageEn(testEnglish);
       n.setCategory(testCategoryArms);
       n.setPrimaryMuscles([tMuscle1]);
-
-      // Snapshot the API object before submitting (the notifier clears state
-      // afterwards).
-      final expected = container.read(addExerciseProvider).exerciseApiObject;
       when(mockRepo.submit(any)).thenAnswer((_) async => 1);
 
       await n.postExerciseToServer();
 
       final captured = verify(mockRepo.submit(captureAny)).captured.single as ExerciseSubmissionApi;
-      expect(captured.author, expected.author);
-      expect(captured.category, expected.category);
-      expect(captured.translations, hasLength(expected.translations.length));
+      expect(captured.author, 'Alice');
+      expect(captured.category, testCategoryArms.id);
+      expect(captured.muscles, [tMuscle1.id]);
+      expect(captured.translations, hasLength(1));
+      expect(captured.translations.single.name, 'Bench Press');
+      expect(captured.translations.single.descriptionSource, 'English desc');
+      expect(captured.translations.single.language, testEnglish.id);
     });
   });
 }

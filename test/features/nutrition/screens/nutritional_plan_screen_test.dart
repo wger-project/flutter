@@ -33,8 +33,6 @@ import 'package:wger/features/nutrition/models/nutritional_plan.dart';
 import 'package:wger/features/nutrition/providers/ingredient_repository.dart';
 import 'package:wger/features/nutrition/providers/nutrition_repository.dart';
 import 'package:wger/features/nutrition/screens/nutritional_plan_screen.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/body_weight.dart';
 import '../../../../test_data/nutritional_plans.dart';
@@ -42,6 +40,7 @@ import '../../../fixtures/fixture_reader.dart';
 import '../../../helpers/fake_auth_environment.dart';
 import '../../../helpers/fake_connectivity.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'nutritional_plan_screen_test.mocks.dart';
 
 @GenerateMocks([
@@ -111,33 +110,26 @@ void main() {
     final key = GlobalKey<NavigatorState>();
     final plan = getNutritionalPlan();
 
-    return UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        key: GlobalKey(),
-        locale: Locale(locale),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        navigatorKey: key,
-        home: TextButton(
-          onPressed: () => key.currentState!.push(
-            MaterialPageRoute<void>(
-              settings: RouteSettings(arguments: plan.id),
-              builder: (_) => const NutritionalPlanScreen(),
-            ),
+    return testApp(
+      TextButton(
+        onPressed: () => key.currentState!.push(
+          MaterialPageRoute<void>(
+            settings: RouteSettings(arguments: plan.id),
+            builder: (_) => const NutritionalPlanScreen(),
           ),
-          child: const SizedBox(),
         ),
+        child: const SizedBox(),
       ),
+      container: container,
+      locale: Locale(locale),
+      navigatorKey: key,
     );
   }
 
   testWidgets(
     'Test the widgets on the nutritional plan screen',
     (tester) async {
-      tester.view.physicalSize = const Size(500, 1000);
-      tester.view.devicePixelRatio = 1.0; // Ensure correct pixel ratio
-      addTearDown(tester.view.reset);
+      setTestViewSize(tester, const Size(500, 1000));
 
       final container = makeContainer();
       await tester.pumpWidget(createNutritionalPlan(container: container));
@@ -211,12 +203,7 @@ void main() {
   );
 
   testWidgets('Logging and meal actions stay enabled when offline', (tester) async {
-    tester.view.physicalSize = const Size(500, 1000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+    setTestViewSize(tester, const Size(500, 1000));
 
     final container = makeContainer(isOnline: false);
     await tester.pumpWidget(createNutritionalPlan(container: container));
@@ -265,12 +252,7 @@ void main() {
   testWidgets('a plan deleted from the stream routes away instead of showing a phantom', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(500, 1000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+    setTestViewSize(tester, const Size(500, 1000));
 
     final plan = getNutritionalPlan();
     final plansController = StreamController<List<NutritionalPlan>>();

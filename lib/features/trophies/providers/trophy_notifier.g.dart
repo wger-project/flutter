@@ -41,7 +41,7 @@ final class TrophyStateNotifierProvider
   }
 }
 
-String _$trophyStateNotifierHash() => r'c0fa3bbb7d791efe84ae6c71d8e380894eae7753';
+String _$trophyStateNotifierHash() => r'e36a872ff37dc00b4947a857212eb093612b24fa';
 
 abstract class _$TrophyStateNotifier extends $Notifier<TrophyState> {
   TrophyState build();

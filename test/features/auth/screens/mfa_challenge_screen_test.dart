@@ -18,7 +18,6 @@
 
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
@@ -30,10 +29,10 @@ import 'package:wger/core/network/secure_token_storage.dart';
 import 'package:wger/core/update_app_screen.dart';
 import 'package:wger/core/update_server_screen.dart';
 import 'package:wger/features/auth/screens/mfa_challenge_screen.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
+import '../../../helpers/fake_auth_backend.dart';
 import '../../../helpers/fake_auth_environment.dart';
+import '../../../helpers/pump_app.dart';
 import 'mfa_challenge_screen_test.mocks.dart';
 
 @GenerateMocks([http.Client, SecureTokenStorage])
@@ -43,45 +42,33 @@ void main() {
   late MockClient mockClient;
   late MockSecureTokenStorage mockSecureStorage;
 
-  const serverUrl = 'https://wger.example';
-  const powerSyncUrl = 'https://ps.example/';
-  final tMfa = Uri.parse('$serverUrl/allauth/app/v1/auth/2fa/authenticate');
-  final tVersion = Uri.parse('$serverUrl/api/v2/version/');
-  final tMinAppVersion = Uri.parse('$serverUrl/api/v2/min-app-version/');
-  final tPowerSyncToken = Uri.parse('$serverUrl/api/v2/powersync-token');
-  final tLiveness = Uri.parse('${powerSyncUrl}probes/liveness');
-
-  String makeJwt(Map<String, dynamic> payload) {
-    String enc(Map<String, dynamic> m) =>
-        base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
-    return '${enc({'alg': 'HS256', 'typ': 'JWT'})}.${enc(payload)}.signature';
-  }
+  const serverUrl = testServerUrl;
+  const uris = AuthBackendUris();
+  final tMfa = uris.mfaAuthenticate;
+  final tVersion = uris.version;
+  final tMinAppVersion = uris.minAppVersion;
 
   Widget wrap(Widget child) {
-    return ProviderScope(
-      overrides: [
-        authHttpClientProvider.overrideWithValue(mockClient),
-        secureTokenStorageProvider.overrideWithValue(mockSecureStorage),
-      ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('en'),
-        // Pop targets need a parent route to pop to; use a Builder so the
-        // child screen can be pushed onto a regular navigator stack.
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute<void>(builder: (_) => child)),
-                child: const Text('OPEN'),
-              ),
+    // Pop targets need a parent route to pop to; use a Builder so the
+    // child screen can be pushed onto a regular navigator stack.
+    return testApp(
+      Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => child)),
+              child: const Text('OPEN'),
             ),
           ),
         ),
       ),
+      overrides: [
+        authHttpClientProvider.overrideWithValue(mockClient),
+        secureTokenStorageProvider.overrideWithValue(mockSecureStorage),
+      ],
+      locale: const Locale('en'),
     );
   }
 
@@ -92,33 +79,13 @@ void main() {
     when(mockSecureStorage.readRefreshToken()).thenAnswer((_) async => null);
     when(mockSecureStorage.writeRefreshToken(any)).thenAnswer((_) async {});
 
-    // Gating-chain happy-path stubs so a successful completeMfa reaches
-    // AuthStatus.loggedIn rather than getting stuck on a probe.
-    when(mockClient.get(tVersion)).thenAnswer((_) async => Response('"99.99.99"', 200));
-    when(mockClient.get(tMinAppVersion)).thenAnswer((_) async => Response('"0.0.1"', 200));
-    when(
-      mockClient.get(tPowerSyncToken, headers: anyNamed('headers')),
-    ).thenAnswer(
-      (_) async => Response(
-        jsonEncode({'token': 'ps', 'powersync_url': powerSyncUrl}),
-        200,
-      ),
-    );
-    when(mockClient.get(tLiveness)).thenAnswer((_) async => Response('OK', 200));
     when(
       mockClient.get(any, headers: anyNamed('headers')),
     ).thenAnswer((_) async => Response(jsonEncode({'next': null}), 200));
-    when(mockClient.get(tVersion)).thenAnswer((_) async => Response('"99.99.99"', 200));
-    when(mockClient.get(tMinAppVersion)).thenAnswer((_) async => Response('"0.0.1"', 200));
-    when(
-      mockClient.get(tPowerSyncToken, headers: anyNamed('headers')),
-    ).thenAnswer(
-      (_) async => Response(
-        jsonEncode({'token': 'ps', 'powersync_url': powerSyncUrl}),
-        200,
-      ),
-    );
-    when(mockClient.get(tLiveness)).thenAnswer((_) async => Response('OK', 200));
+    // Gating-chain happy-path stubs so a successful completeMfa reaches
+    // AuthStatus.loggedIn rather than getting stuck on a probe. After the
+    // any-match above, so they win.
+    stubAuthBackend(mockClient, uris: uris);
   });
 
   Future<void> openScreen(WidgetTester tester, Widget screen) async {

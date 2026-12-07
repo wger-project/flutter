@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -31,9 +30,9 @@ import 'package:wger/features/measurements/screens/measurement_entries_screen.da
 import 'package:wger/features/measurements/widgets/forms/category.dart';
 import 'package:wger/features/measurements/widgets/metric_picker.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'metric_picker_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository, AuthCredentialsStorage])
@@ -53,20 +52,16 @@ void main() {
   });
 
   Widget wrap() {
-    return ProviderScope(
+    return testApp(
+      const Scaffold(body: MetricPickerSheet()),
       overrides: [
         measurementRepositoryProvider.overrideWithValue(mockRepo),
         authCredentialsStorageProvider.overrideWithValue(mockCredentials),
       ],
-      child: MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        routes: {
-          FormScreen.routeName: (_) => const FormScreen(),
-          MeasurementEntriesScreen.routeName: (_) => const MeasurementEntriesScreen(),
-        },
-        home: const Scaffold(body: MetricPickerSheet()),
-      ),
+      routes: {
+        FormScreen.routeName: (_) => const FormScreen(),
+        MeasurementEntriesScreen.routeName: (_) => const MeasurementEntriesScreen(),
+      },
     );
   }
 
@@ -85,8 +80,12 @@ void main() {
   testWidgets('offers neither body weight nor the components', (tester) async {
     // Body weight is the server's category and a component comes with its
     // group, so neither is something to start here
+    // Tall enough for the whole list: the ListView only builds what is in
+    // view, and findsNothing on an unbuilt tile would prove nothing
+    setTestViewSize(tester, const Size(800, 5000));
     await tester.pumpWidget(wrap());
     await tester.pumpAndSettle();
+    expect(tester.state<ScrollableState>(find.byType(Scrollable)).position.maxScrollExtent, 0);
 
     final context = tester.element(find.byType(MetricPickerSheet));
     for (final hidden in [

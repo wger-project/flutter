@@ -21,26 +21,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/measurements/charts/range.dart';
 import 'package:wger/features/measurements/widgets/chart_range_selector.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../../helpers/pump_app.dart';
 
 void main() {
   late ChartRange picked;
 
   Future<void> pumpSelector(WidgetTester tester, ChartRange selected) async {
     picked = selected;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ChartRangeSelector(
-            value: selected,
-            onChanged: (range) => picked = range,
-          ),
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: ChartRangeSelector(
+          value: selected,
+          onChanged: (range) => picked = range,
         ),
       ),
     );
-    await tester.pumpAndSettle();
   }
 
   testWidgets('every range is offered', (tester) async {

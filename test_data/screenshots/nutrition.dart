@@ -204,28 +204,28 @@ NutritionalPlan getNutritionalPlanScreenshot() {
   final meals = [
     Meal(
       id: _mealUuids[0],
-      plan: _planUuid,
+      planId: _planUuid,
       time: const TimeOfDay(hour: 7, minute: 0),
       name: 'Breakfast',
       mealItems: [item(_oats, 80), item(_milk, 300), item(_banana, 120)],
     ),
     Meal(
       id: _mealUuids[1],
-      plan: _planUuid,
+      planId: _planUuid,
       time: const TimeOfDay(hour: 12, minute: 30),
       name: 'Lunch',
       mealItems: [item(_chicken, 180), item(_rice, 250), item(_broccoli, 150)],
     ),
     Meal(
       id: _mealUuids[2],
-      plan: _planUuid,
+      planId: _planUuid,
       time: const TimeOfDay(hour: 16, minute: 0),
       name: 'Snack',
       mealItems: [item(_skyr, 300), item(_apple, 180)],
     ),
     Meal(
       id: _mealUuids[3],
-      plan: _planUuid,
+      planId: _planUuid,
       time: const TimeOfDay(hour: 19, minute: 0),
       name: 'Dinner',
       mealItems: [item(_salmon, 200), item(_potatoes, 300), item(_broccoli, 150)],
@@ -244,17 +244,18 @@ NutritionalPlan getNutritionalPlanScreenshot() {
     goalCarbohydrates: 250,
     goalFat: 80,
     goalFiber: 30,
-    meals: meals,
   );
 
   // A meal logged on [date]: one diary entry per planned item, attached to
   // the plan and, for today, to the meal so its card shows the progress
+  final planLogs = <LogItem>[];
+  final mealLogsToday = <String, List<LogItem>>{};
   void logMeal(Meal meal, DateTime date) {
     for (final mealItem in meal.mealItems) {
       final log = LogItem.fromMealItem(mealItem, _planUuid, meal.id, date);
-      plan.diaryEntries.add(log);
+      planLogs.add(log);
       if (date.day == today.day && date.month == today.month && date.year == today.year) {
-        meal.diaryEntries.add(log);
+        mealLogsToday.putIfAbsent(meal.id!, () => []).add(log);
       }
     }
   }
@@ -278,5 +279,10 @@ NutritionalPlan getNutritionalPlanScreenshot() {
     }
   }
 
-  return plan;
+  return plan.copyWith(
+    meals: [
+      for (final meal in meals) meal.copyWith(diaryEntries: mealLogsToday[meal.id] ?? const []),
+    ],
+    diaryEntries: planLogs,
+  );
 }

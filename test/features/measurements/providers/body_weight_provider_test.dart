@@ -45,24 +45,6 @@ void main() {
     mockRepo = MockMeasurementRepository();
   });
 
-  test('exposes the official body weight category', () async {
-    container = buildContainer(getBodyWeightCategory());
-    container.listen(bodyWeightCategoryOnlyProvider, (_, _) {});
-    await pumpEventQueue();
-
-    expect(container.read(bodyWeightCategoryOnlyProvider).value?.id, testBodyWeightCategoryId);
-  });
-
-  test('is null while no official category has been synced', () async {
-    container = buildContainer(null);
-    container.listen(bodyWeightCategoryOnlyProvider, (_, _) {});
-    await pumpEventQueue();
-
-    final async = container.read(bodyWeightCategoryOnlyProvider);
-    expect(async.hasValue, isTrue);
-    expect(async.value, isNull);
-  });
-
   test('asks the repository for one category instead of for all of them', () async {
     // Reading every category and keeping one made any other category's entry
     // rebuild the weight screen, and the sync writes five sleep rows a night

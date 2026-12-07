@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -29,12 +28,11 @@ import 'package:wger/features/measurements/models/measurement_calculation.dart';
 import 'package:wger/features/measurements/models/measurement_category.dart';
 import 'package:wger/features/measurements/providers/measurement_repository.dart';
 import 'package:wger/features/measurements/widgets/calculation_params.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/exercises.dart';
 import '../../../helpers/fake_auth_environment.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'calculation_params_test.mocks.dart';
 
 @GenerateMocks([MeasurementRepository, ExerciseRepository])
@@ -69,36 +67,30 @@ void main() {
     saved = {...params};
     final formKey = GlobalKey<FormState>();
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          measurementRepositoryProvider.overrideWithValue(measurementRepo),
-          exerciseRepositoryProvider.overrideWithValue(exerciseRepo),
-          // The search then reads the local catalogue instead of the API
-          networkStatusProvider.overrideWithValue(false),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: Form(
-              key: formKey,
-              child: StatefulBuilder(
-                builder: (context, setState) => SingleChildScrollView(
-                  child: CalculationParamsBlock(
-                    type: calculationTypeOf(slug)!,
-                    params: saved,
-                    categoryId: categoryId,
-                    onChanged: (next) => setState(() => saved = next),
-                  ),
-                ),
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: Form(
+          key: formKey,
+          child: StatefulBuilder(
+            builder: (context, setState) => SingleChildScrollView(
+              child: CalculationParamsBlock(
+                type: calculationTypeOf(slug)!,
+                params: saved,
+                categoryId: categoryId,
+                onChanged: (next) => setState(() => saved = next),
               ),
             ),
           ),
         ),
       ),
+      overrides: [
+        measurementRepositoryProvider.overrideWithValue(measurementRepo),
+        exerciseRepositoryProvider.overrideWithValue(exerciseRepo),
+        // The search then reads the local catalogue instead of the API
+        networkStatusProvider.overrideWithValue(false),
+      ],
     );
-    await tester.pumpAndSettle();
     return formKey;
   }
 

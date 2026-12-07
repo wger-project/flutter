@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/annotations.dart';
@@ -33,14 +32,13 @@ import 'package:wger/features/measurements/providers/measurement_repository.dart
 import 'package:wger/features/measurements/widgets/categories.dart';
 import 'package:wger/features/measurements/widgets/categories_card.dart';
 import 'package:wger/features/measurements/widgets/measurement_tile.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../test_data/body_weight.dart';
 import '../../../../test_data/measurements.dart';
 import '../../../../test_data/profile.dart';
 import '../../../helpers/measurement_chart_buckets.dart';
 import '../../../helpers/measurement_repository_stubs.dart';
+import '../../../helpers/pump_app.dart';
 import 'categories_test.mocks.dart';
 
 Widget _wrap(
@@ -53,7 +51,8 @@ Widget _wrap(
   final mockProfileRepo = MockUserProfileRepository();
   when(mockProfileRepo.watchDrift()).thenAnswer((_) => Stream.value(tUserProfile1));
 
-  return ProviderScope(
+  return testApp(
+    const Scaffold(body: CategoriesList()),
     overrides: [
       measurementRepositoryProvider.overrideWithValue(mockRepo),
       userProfileRepositoryProvider.overrideWithValue(mockProfileRepo),
@@ -64,11 +63,6 @@ Widget _wrap(
       measurementChartBucketsProvider.overrideWith(chartBucketsFrom(entries)),
       measurementGroupBucketsProvider.overrideWith(groupBucketsFrom(categories, entries)),
     ],
-    child: const MaterialApp(
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: CategoriesList()),
-    ),
   );
 }
 

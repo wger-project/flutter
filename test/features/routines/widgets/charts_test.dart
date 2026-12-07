@@ -21,16 +21,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/routines/models/log.dart';
 import 'package:wger/features/routines/widgets/charts.dart';
-import 'package:wger/l10n/generated/app_localizations.dart';
-import 'package:wger/l10n/localizations_delegates.dart';
+
+import '../../../../test_data/routines.dart';
+import '../../../helpers/pump_app.dart';
 
 void main() {
   Widget createChartScreen(Map<num, List<Log>> data) {
-    return MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
+    return testApp(
+      Scaffold(
         body: Center(
           child: SizedBox(
             height: 300,
@@ -39,24 +37,18 @@ void main() {
           ),
         ),
       ),
+      locale: const Locale('en'),
     );
   }
-
-  Log makeLog(num repetitions, num weight, DateTime date) => Log(
-    exerciseId: 1,
-    repetitions: repetitions,
-    weight: weight,
-    date: date,
-  );
 
   testWidgets('renders a chart with logs', (WidgetTester tester) async {
     await tester.pumpWidget(
       createChartScreen({
         10: [
-          makeLog(10, 100, DateTime(2026, 7, 1)),
-          makeLog(10, 110, DateTime(2026, 7, 8)),
+          makeLog(repetitions: 10, weight: 100, date: DateTime(2026, 7, 1)),
+          makeLog(repetitions: 10, weight: 110, date: DateTime(2026, 7, 8)),
         ],
-        8: [makeLog(8, 120, DateTime(2026, 7, 15))],
+        8: [makeLog(repetitions: 8, weight: 120, date: DateTime(2026, 7, 15))],
       }),
     );
     await tester.pumpAndSettle();
@@ -102,10 +94,13 @@ void main() {
       createChartScreen({
         // Insertion order decides what `keys.first` and `keys.last` are, and
         // both of these sit on the same July day
-        10: [makeLog(10, 100, DateTime(2026, 7, 1))],
+        10: [makeLog(repetitions: 10, weight: 100, date: DateTime(2026, 7, 1))],
         // while the series that spans the axis is neither of them
-        5: [makeLog(5, 140, start), makeLog(5, 150, end)],
-        8: [makeLog(8, 120, DateTime(2026, 7, 1))],
+        5: [
+          makeLog(repetitions: 5, weight: 140, date: start),
+          makeLog(repetitions: 5, weight: 150, date: end),
+        ],
+        8: [makeLog(repetitions: 8, weight: 120, date: DateTime(2026, 7, 1))],
       }),
     );
     await tester.pumpAndSettle();

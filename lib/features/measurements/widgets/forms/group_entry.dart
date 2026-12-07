@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/widgets/datetime_input.dart';
@@ -40,7 +41,7 @@ class GroupMeasurementEntryForm extends ConsumerStatefulWidget {
 class _GroupMeasurementEntryFormState extends ConsumerState<GroupMeasurementEntryForm> {
   final _form = GlobalKey<FormState>();
 
-  DateTime _date = DateTime.now();
+  DateTime _date = clock.now();
   late final Map<String, num?> _values = {
     for (final child in widget._group.children) child.id!: null,
   };

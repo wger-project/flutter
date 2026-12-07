@@ -92,7 +92,6 @@ class LogPage extends ConsumerWidget {
       children: [
         NavigationHeader(
           setConfigData.exercise.getTranslation(languageCode).name,
-          _controller,
         ),
 
         Container(
