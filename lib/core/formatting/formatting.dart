@@ -18,18 +18,26 @@
 
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
+
+/// The locale to hand intl: the app's, or English for a language Flutter has
+/// no strings for (Shona). intl has no number or date data for those either
+/// and throws, the app's own texts and the framework ones fall back the same way.
+Locale formatLocale(BuildContext context) {
+  final locale = Localizations.localeOf(context);
+  return GlobalMaterialLocalizations.delegate.isSupported(locale) ? locale : const Locale('en');
+}
 
 /// A short date format (`DateFormat.yMd`) bound to the current locale's
 /// language. Chain further patterns (e.g. `.add_Hm()`) as needed.
 DateFormat localizedDate(BuildContext context) =>
-    DateFormat.yMd(Localizations.localeOf(context).languageCode);
+    DateFormat.yMd(formatLocale(context).languageCode);
 
 /// A decimal number format bound to the current locale.
 NumberFormat localizedNumberFormat(BuildContext context) =>
-    NumberFormat.decimalPattern(Localizations.localeOf(context).toString());
+    NumberFormat.decimalPattern(formatLocale(context).toString());
 
 /// The number format of an editable field: as [localizedNumberFormat], without
 /// thousands grouping. LocalizedDecimalInputFormatter drops grouping on every
@@ -104,7 +112,7 @@ String hoursAndMinutes(num minutes, String locale) {
 /// minutes have no decimals to cap.
 String measurementValue(BuildContext context, num value, String unit, {int? decimals}) =>
     unit == durationUnit
-    ? hoursAndMinutes(value, Localizations.localeOf(context).toString())
+    ? hoursAndMinutes(value, formatLocale(context).toString())
     : (decimals == null
               ? localizedNumberFormat(context)
               : (localizedNumberFormat(context)..maximumFractionDigits = decimals))

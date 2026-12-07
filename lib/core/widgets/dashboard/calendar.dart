@@ -244,7 +244,7 @@ class _DashboardCalendarWidgetState extends riverpod.ConsumerState<DashboardCale
         children: [
           LegacyMaterialScope(
             child: TableCalendar<Event>(
-              locale: Localizations.localeOf(context).languageCode,
+              locale: formatLocale(context).languageCode,
               firstDay: DateTime.now().subtract(const Duration(days: 1000)),
               lastDay: DateTime.now().add(const Duration(days: 365)),
               focusedDay: _focusedDay,

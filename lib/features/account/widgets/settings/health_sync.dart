@@ -166,7 +166,7 @@ class _HealthSyncSettingsTileState extends ConsumerState<HealthSyncSettingsTile>
         Expanded(child: LinearProgressIndicator(value: fraction)),
         const SizedBox(width: 8),
         Text(
-          NumberFormat.percentPattern(Localizations.localeOf(context).toString()).format(fraction),
+          NumberFormat.percentPattern(formatLocale(context).toString()).format(fraction),
         ),
       ],
     );

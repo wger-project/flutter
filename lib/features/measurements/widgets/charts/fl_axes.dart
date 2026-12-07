@@ -95,7 +95,7 @@ AxisTitles _dateIndexTitles(BuildContext context, List<DateTime> dates) {
         if (spansYears) {
           return Text(localizedDate(context).format(date));
         }
-        return Text(DateFormat.Md(Localizations.localeOf(context).languageCode).format(date));
+        return Text(DateFormat.Md(formatLocale(context).languageCode).format(date));
       },
     ),
   );

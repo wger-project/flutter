@@ -250,7 +250,7 @@ class MeasurementChartWidgetFl extends StatelessWidget {
             final msSinceEpoch = touchedSpot.x.toInt();
             final DateTime date = DateTime.fromMillisecondsSinceEpoch(touchedSpot.x.toInt());
             final dateStr = DateFormat.Md(
-              Localizations.localeOf(context).languageCode,
+              formatLocale(context).languageCode,
             ).format(date);
 
             // Check if this is an interpolated point (milliseconds ending with 123)
@@ -361,7 +361,7 @@ class MeasurementChartWidgetFl extends StatelessWidget {
                 );
               }
               return Text(
-                DateFormat.Md(Localizations.localeOf(context).languageCode).format(date),
+                DateFormat.Md(formatLocale(context).languageCode).format(date),
               );
             },
             interval: dates.isNotEmpty

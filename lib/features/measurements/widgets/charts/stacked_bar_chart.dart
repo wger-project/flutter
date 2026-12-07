@@ -56,7 +56,7 @@ class MeasurementStackedBarChartWidgetFl extends StatelessWidget {
     return barTooltipData(context, _entries.length, (groupIndex, rod) {
       final entry = _entries[groupIndex];
       final dateStr = DateFormat.Md(
-        Localizations.localeOf(context).languageCode,
+        formatLocale(context).languageCode,
       ).format(entry.date);
       final parts = [
         for (final (index, value) in entry.values.indexed)

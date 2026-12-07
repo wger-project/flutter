@@ -405,7 +405,7 @@ class _WeekdayAxis extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final format = DateFormat('EEEEE', Localizations.localeOf(context).toString());
+    final format = DateFormat('EEEEE', formatLocale(context).toString());
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
@@ -454,7 +454,7 @@ class _MonthAxis extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = formatLocale(context).languageCode;
     final today = DateTime.now();
 
     final monthFormat = DateFormat.MMM(locale);

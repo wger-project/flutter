@@ -58,7 +58,7 @@ class MeasurementBarChartWidgetFl extends StatelessWidget {
     return barTooltipData(context, _entries.length, (groupIndex, rod) {
       final entry = _entries[groupIndex];
       final dateStr = DateFormat.Md(
-        Localizations.localeOf(context).languageCode,
+        formatLocale(context).languageCode,
       ).format(entry.date);
       // A range is quoted as high over low, the way a blood pressure
       // reading is written. A change carries its sign, and the plus has to

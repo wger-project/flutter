@@ -21,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:wger/core/consts.dart';
+import 'package:wger/core/formatting/formatting.dart';
 import 'package:wger/core/widgets/legacy_material_scope.dart';
 import 'package:wger/features/account/providers/user_profile_notifier.dart';
 import 'package:wger/features/routines/models/routine.dart';
@@ -129,7 +130,7 @@ class _WorkoutLogCalendarState extends State<WorkoutLogCalendar> {
       children: [
         LegacyMaterialScope(
           child: TableCalendar(
-            locale: Localizations.localeOf(context).languageCode,
+            locale: formatLocale(context).languageCode,
             firstDay: clock.now().subtract(const Duration(days: 1000)),
             lastDay: clock.now(),
             focusedDay: _focusedDay,

@@ -90,7 +90,7 @@ class _MeasurementHeatmapWidgetFlState extends State<MeasurementHeatmapWidgetFl>
                     labelStyle:
                         theme.textTheme.bodySmall?.copyWith(fontSize: 9) ??
                         const TextStyle(fontSize: 9),
-                    locale: Localizations.localeOf(context).toString(),
+                    locale: formatLocale(context).toString(),
                   ),
                 ),
               );

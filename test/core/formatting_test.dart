@@ -44,6 +44,47 @@ void main() {
     }
   });
 
+  group('formatLocale', () {
+    Future<BuildContext> contextIn(WidgetTester tester, Locale locale) async {
+      late BuildContext captured;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: locale,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              captured = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return captured;
+    }
+
+    testWidgets('keeps a locale Flutter knows', (tester) async {
+      final context = await contextIn(tester, const Locale('de'));
+
+      expect(formatLocale(context), const Locale('de'));
+    });
+
+    testWidgets('uses English for a language intl has no data for', (tester) async {
+      final context = await contextIn(tester, const Locale('sn'));
+
+      expect(formatLocale(context), const Locale('en'));
+    });
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      testWidgets('formats numbers and dates in $locale', (tester) async {
+        final context = await contextIn(tester, locale);
+
+        expect(localizedNumberFormat(context).format(1500.5), isNotEmpty);
+        expect(localizedDate(context).format(DateTime(2026, 1, 2)), isNotEmpty);
+      });
+    }
+  });
+
   group('hoursAndMinutes', () {
     test('splits the minutes into hours and minutes', () {
       expect(hoursAndMinutes(452, 'en'), '7:32');
