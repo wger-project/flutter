@@ -128,7 +128,7 @@ class _DashboardRoutineWidgetState extends ConsumerState<DashboardRoutineWidget>
             child: NothingFound(
               i18n.noRoutines,
               i18n.newRoutine,
-              RoutineForm(Routine.empty()),
+              RoutineForm(Routine.empty(), useListView: true),
             ),
           );
         }

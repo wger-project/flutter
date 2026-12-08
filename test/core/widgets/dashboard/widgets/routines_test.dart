@@ -23,6 +23,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wger/core/consts.dart';
+import 'package:wger/core/form_screen.dart';
 import 'package:wger/core/network/network_provider.dart';
 import 'package:wger/core/widgets/dashboard/widgets/routines.dart';
 import 'package:wger/core/widgets/error.dart';
@@ -30,9 +32,12 @@ import 'package:wger/features/routines/models/routine.dart';
 import 'package:wger/features/routines/providers/routines_notifier.dart';
 import 'package:wger/features/routines/screens/gym_mode.dart';
 import 'package:wger/features/routines/screens/routine_screen.dart';
+import 'package:wger/l10n/generated/app_localizations.dart';
 import 'package:wger/l10n/generated/app_localizations_en.dart';
+import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../../../test_data/routines.dart';
+import '../../../../features/routines/helpers/routine_form_test_overrides.dart';
 import '../../../../helpers/pump_app.dart';
 
 /// Feeds a fixed [RoutinesState] into the widget without touching the repo or
@@ -211,5 +216,59 @@ void main() {
       expect(find.text(i18n.labelWorkoutPlan), findsOneWidget);
       expect(find.byType(StreamErrorIndicator), findsOneWidget);
     });
+  });
+
+  testWidgets('new routine form from the empty dashboard keeps Save reachable at a large font', (
+    tester,
+  ) async {
+    // A small phone screen and a very large font setting.
+    tester.view.physicalSize = const Size(400, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final container = ProviderContainer.test(
+      overrides: [
+        networkStatusProvider.overrideWithValue(true),
+        routinesRiverpodProvider.overrideWith(() => _StubRoutinesRiverpod([])),
+        ...routineFormAmbientOverrides(),
+      ],
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2.5)),
+            child: child!,
+          ),
+          routes: {FormScreen.routeName: (_) => const FormScreen()},
+          home: const Scaffold(
+            body: SingleChildScrollView(child: DashboardRoutineWidget()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    // Open the new routine form from the empty state.
+    await tester.tap(find.byIcon(Icons.add_box));
+    await tester.pumpAndSettle();
+
+    // No layout overflow, and the Save button is on screen after scrolling down.
+    expect(tester.takeException(), isNull);
+    // Drag the form up to the end so the last widget (the Save button) is built.
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+
+    final save = find.byKey(const Key(SUBMIT_BUTTON_KEY_NAME));
+    expect(save, findsOneWidget);
+    final rect = tester.getRect(save);
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(700));
   });
 }
