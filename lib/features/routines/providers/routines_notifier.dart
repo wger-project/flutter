@@ -65,14 +65,30 @@ class RoutinesState {
     return RoutinesState(routines: routines ?? this.routines);
   }
 
-  /// Returns the current active routine. At the moment this is just
-  /// the latest, but this might change in the future.
-  Routine? get currentRoutine {
-    if (routines.isNotEmpty) {
+  /// The routine that is active on [now]: the one whose dates include that
+  /// day, counting its first and last day. When several do, the one that
+  /// started last wins, and the first in the list breaks a tie. When none does,
+  /// this falls back to the first routine, so the dashboard still shows
+  /// something.
+  Routine? activeRoutineAt(DateTime now) {
+    if (routines.isEmpty) {
+      return null;
+    }
+
+    DateTime dayOf(DateTime date) => DateTime(date.year, date.month, date.day);
+    final today = dayOf(now);
+
+    final active = routines.where(
+      (routine) => !today.isBefore(dayOf(routine.start)) && !today.isAfter(dayOf(routine.end)),
+    );
+    if (active.isEmpty) {
       return routines.first;
     }
-    return null;
+    return active.reduce((a, b) => b.start.isAfter(a.start) ? b : a);
   }
+
+  /// The routine that is active today, see [activeRoutineAt].
+  Routine? get currentRoutine => activeRoutineAt(DateTime.now());
 
   /// The routine with [id], or null when it isn't in the current list. Null is
   /// expected (not an error): the list is a live stream, so a routine deleted on
