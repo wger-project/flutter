@@ -1,6 +1,6 @@
 # Mobile app for wger
 
-wger is a free, open-source flutter application that manages and tracks/logs
+wger is a free, open-source Flutter application that manages and tracks/logs
 your exercises and personal workouts, weight, and diet plans. This is the mobile
 app written with Flutter, it talks via REST with the main server.
 
@@ -50,7 +50,7 @@ in [AUTHORS.md](AUTHORS.md).
 flutter run
 ```
 
-This is a regular flutter application, so there's no magic. You will need a backend
+This is a regular Flutter application, so there's no magic. You will need a backend
 for this, so feel free to use the test server for this (the db is reset daily):
 
 * URL: `https://dev.wger.de`
