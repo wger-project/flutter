@@ -37,21 +37,29 @@ class MuscleGroupsCard extends StatelessWidget {
   const MuscleGroupsCard(this.logs, {super.key});
 
   List<MuscleGroup> _getMuscleGroups(BuildContext context) {
-    final allMuscles = logs
-        .expand((log) => [...log.exerciseObj.muscles, ...log.exerciseObj.musclesSecondary])
-        .toList();
-    if (allMuscles.isEmpty) {
+    final scores = <String, double>{};
+
+    for (final log in logs) {
+      for (final muscle in log.exerciseObj.muscles) {
+        scores.update(muscle.nameTranslated(context), (s) => s + 1, ifAbsent: () => 1);
+      }
+      for (final muscle in log.exerciseObj.musclesSecondary) {
+        scores.update(muscle.nameTranslated(context), (s) => s + 0.5, ifAbsent: () => 0.5);
+      }
+    }
+
+    if (scores.isEmpty) {
       return [];
     }
-    final muscleCounts = allMuscles.groupListsBy((muscle) => muscle.nameTranslated(context));
-    final total = allMuscles.length;
-    final colors = chartColorPalette(muscleCounts.length, Theme.of(context).colorScheme);
 
-    return muscleCounts.entries.mapIndexed((index, entry) {
-      final percentage = (entry.value.length / total) * 100;
+    final total = scores.values.sum;
+    final colors = chartColorPalette(scores.length, Theme.of(context).colorScheme);
 
-      return MuscleGroup(entry.key, percentage, colors[index]);
-    }).toList();
+    return scores.entries
+        .mapIndexed(
+          (index, element) => MuscleGroup(element.key, element.value / total * 100, colors[index]),
+        )
+        .toList();
   }
 
   @override
