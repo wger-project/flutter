@@ -1406,5 +1406,9 @@
     "chartTypeHeatmap": "Mapa de calor",
     "@chartTypeHeatmap": {
         "description": "Chart type option: a calendar grid with one coloured cell per day"
+    },
+    "weightChangeLabel": "Mudança de peso:",
+    "@weightChangeLabel": {
+        "description": "Label in the list of nutritional plans, followed by the body weight change (e.g. '+1.5 kg') over the plan's period"
     }
 }
