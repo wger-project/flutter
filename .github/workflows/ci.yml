@@ -30,6 +30,7 @@ on:
       - 'build.yaml'
       - 'l10n.yaml'
       - 'analysis_options.yaml'
+      - '.fvmrc'
       - '.github/actions/flutter-common/action.yml'
       - '.github/workflows/ci.yml'
   workflow_call:

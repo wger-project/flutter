@@ -52,7 +52,7 @@ jobs:
       - name: Read Flutter SDK version
         id: flutter-version
         run: |
-          flutter_sdk_version=$(grep 'flutter-version:' .github/actions/flutter-common/action.yml | awk '{print $2}')
+          flutter_sdk_version=$(jq -er '.flutter' .fvmrc)
           echo "flutter_sdk_version=$flutter_sdk_version" >> "$GITHUB_OUTPUT"
 
       - name: Common setup
