@@ -20,6 +20,7 @@ on:
       - 'lib/l10n/**'
       - 'ios/Runner/Info.plist'
       - 'android/app/src/main/res/xml/locales_config.xml'
+      - '.fvmrc'
       - '.github/actions/flutter-common/action.yml'
       - '.github/workflows/analyze.yml'
   workflow_call:
