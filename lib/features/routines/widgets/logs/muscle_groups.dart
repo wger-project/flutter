@@ -107,7 +107,7 @@ class MuscleGroupsCard extends StatelessWidget {
                       color: muscle.color,
                     ),
                     const SizedBox(width: 8),
-                    Text(muscle.name),
+                    Flexible(child: Text(muscle.name)),
                   ],
                 );
               }).toList(),
